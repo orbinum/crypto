@@ -96,7 +96,7 @@ needs `gh` signed in as a repository admin.
 
 | Ruleset | Applies to | Rules |
 |---|---|---|
-| `main` | the default branch | pull request required; `All Checks Passed` required and the branch up to date; review threads resolved; linear history (squash or rebase); no force push; no deletion; no bypass |
+| `main` | the default branch | pull request required; `All Checks Passed` required and the branch up to date; review threads resolved; linear history (squash or rebase); no force push; no deletion; organization owners may bypass it and push to `main` directly |
 | `release-tags` | `refs/tags/v*` | a release tag, once created, is never moved or deleted; no bypass |
 
 - The `main` ruleset requires 0 approvals, so a single maintainer can merge their own pull
