@@ -390,9 +390,9 @@ dependencies = [
 
 [[package]]
 name = "ml-kem"
-version = "0.3.6"
+version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd90346602d5cf17b207768c9117aa04318be97a332cf29a00f25643d03ea312"
+checksum = "db23cb70644d33429056b818d723b97a1c4f830086d8240a6650c6e87331f7f1"
 dependencies = [
  "hybrid-array",
  "kem",
