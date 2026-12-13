@@ -11,7 +11,7 @@ publish = false
 [dependencies]
 orbinum-keys = { path = "../keys" }
 orbinum-primitives = { path = "../primitives" }
-chacha20poly1305 = { version = "0.10", default-features = false }
+chacha20poly1305 = { version = "0.11", default-features = false }
 shake = { version = "0.1", default-features = false }
 zeroize = { version = "1", default-features = false, features = ["derive"] }
 p3-field.workspace = true

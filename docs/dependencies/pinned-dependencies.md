@@ -31,14 +31,14 @@ licences. The plan to upstream both changes and drop the patch is in
 
 | Crate | Version | Use |
 |---|---|---|
-| `ml-kem` | 0.3.4, `zeroize` | ML-KEM-768 inside X-Wing |
+| `ml-kem` | 0.3.7, `zeroize` | ML-KEM-768 inside X-Wing |
 | `ml-dsa` | 0.1.3, `alloc`, `zeroize` | ML-DSA-44 account signatures (FIPS 204). Not independently audited yet |
 | `zeroize` (in `orbinum-wasm`) | 1 | Zeroes the copy of the wallet root the wasm API makes |
 | `x25519-dalek` | 3, `static_secrets`, `zeroize` | X25519 inside X-Wing |
 | `sha3` | 0.12 | SHA3-256: the X-Wing combiner and `orbpq1` addresses |
 | `shake` | 0.1 | SHAKE256: key derivation, X-Wing key expansion, the memo KDF and post-quantum accounts |
 | `tiny-keccak` | 2, `sha3` | SHA3-384 and SHA3-256 for the STARK commitments and the transcript |
-| `chacha20poly1305` | 0.10 | the memo AEAD |
+| `chacha20poly1305` | 0.11 (`aead` 0.6, `AeadInOut`) | the memo AEAD |
 | `bech32` | 0.12 | `orbpq1` addresses |
 | `zeroize` | 1, `derive` | clearing secret intermediates |
 | `wasm-bindgen` | `=0.2.100` | the npm package; `wasm-bindgen-cli` must match it exactly |

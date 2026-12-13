@@ -2,7 +2,7 @@
 //! rebuilt here from `chacha20poly1305` directly, deterministic, and another key or
 //! another `aad` gives another output.
 
-use chacha20poly1305::aead::{AeadInPlace, KeyInit};
+use chacha20poly1305::aead::{AeadInOut, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use orbinum_memo::aead;
 use orbinum_memo::layout::MAC_LEN;
@@ -19,8 +19,8 @@ fn sealed(key: &[u8; 32], aad: &[u8], plaintext: &[u8; N]) -> [u8; N + MAC_LEN] 
 fn it_is_chacha20_poly1305_under_the_zero_nonce() {
     let (key, aad, plaintext) = ([3u8; 32], b"header", [0x5au8; N]);
     let mut body = plaintext;
-    let tag = ChaCha20Poly1305::new(Key::from_slice(&key))
-        .encrypt_in_place_detached(Nonce::from_slice(&[0u8; 12]), aad, &mut body)
+    let tag = ChaCha20Poly1305::new(&Key::from(key))
+        .encrypt_inout_detached(&Nonce::from([0u8; 12]), aad, body.as_mut_slice().into())
         .unwrap();
     let out = sealed(&key, aad, &plaintext);
     assert_eq!(out[..N], body);
