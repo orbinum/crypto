@@ -11,6 +11,14 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+### Changed
+
+- `orbinum-memo`: `chacha20poly1305` 0.11 (`aead` 0.6): the memo AEAD seals and opens
+  through `AeadInOut`, with fixed-size keys, nonces and tags instead of the deprecated
+  `from_slice`. The dependency tree drops `opaque-debug` and `version_check`.
+- `orbinum-keys`: `ml-kem` 0.3.7 (declared minimum raised from 0.3.4). `rand` 0.10.5.
+- Keys, addresses, memos and proofs are unchanged: every vector passes as it is.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
