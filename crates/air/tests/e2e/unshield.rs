@@ -1,0 +1,120 @@
+//! The unshield's proofs, end to end.
+//!
+//! `every_public_value_is_bound_and_proofs_are_randomized`: with cheap parameters
+//! (plumbing, not security), two entropies give two proofs that both verify, and
+//! each field the pallet supplies, changed alone, breaks verification, including
+//! recipient and memo hash, which the AIR never reads: the Fiat–Shamir transcript
+//! absorbs every public value.
+//!
+//! `production_prove_and_verify`: under `PARAMS`, through `verify` and a kept
+//! `Verifier`: another recipient or a missing change commitment is `Invalid`; a
+//! trailing byte or half a proof `Malformed`; an oversized one `TooLarge`; a
+//! flipped byte refused.
+//!
+//! `rejects_a_proof_of_another_height`: an honest proof of the same statement
+//! over another trace height is refused before the STARK check. Plonky3 alone
+//! also rejects it (the periodic schedule no longer matches): the height check
+//! is defense in depth with a clear error.
+
+use orbinum_air::config::{self, rows_for_zk, PARAMS};
+use orbinum_air::unshield::*;
+use orbinum_primitives::F;
+use p3_field::PrimeCharacteristicRing;
+
+use crate::support::unshield::{raw, witness};
+use crate::support::{ORB, TEST_FRI};
+
+#[test]
+fn every_public_value_is_bound_and_proofs_are_randomized() {
+    let rows = rows_for_zk(TEST_FRI.num_queries).max(MIN_ROWS);
+    let air = UnshieldAir::with_rows(rows);
+    let w = witness(10 * ORB, 5 * ORB, ORB / 1000);
+    let pv = w.statement().unwrap().public_values().unwrap();
+    let trace = || raw(&w).trace(rows);
+    let a = p3_uni_stark::prove(&config::config(&TEST_FRI, &[1; 64]), &air, trace(), &pv).unwrap();
+    let b = p3_uni_stark::prove(&config::config(&TEST_FRI, &[2; 64]), &air, trace(), &pv).unwrap();
+    let verifier = config::config(&TEST_FRI, &[0; 64]);
+    p3_uni_stark::verify(&verifier, &air, &a, &pv).expect("verify");
+    p3_uni_stark::verify(&verifier, &air, &b, &pv).expect("verify");
+    assert_ne!(
+        postcard::to_allocvec(&a).unwrap(),
+        postcard::to_allocvec(&b).unwrap()
+    );
+
+    for (name, index) in [
+        ("root", PV_ROOT),
+        ("nullifier", PV_NF + 2),
+        ("amount", PV_AMOUNT),
+        ("fee", PV_FEE + 1),
+        ("asset", PV_ASSET),
+        ("change commitment", PV_CHANGE_CM + 4),
+        ("recipient", PV_RECIPIENT + 9),
+        ("memo hash", PV_MEMO + 15),
+    ] {
+        let mut bad = pv.clone();
+        bad[index] += F::ONE;
+        assert!(
+            p3_uni_stark::verify(&verifier, &air, &a, &bad).is_err(),
+            "{name} is not bound"
+        );
+    }
+}
+
+#[test]
+fn production_prove_and_verify() {
+    let w = witness(10 * ORB, 5 * ORB, ORB / 1000);
+    let (statement, proof) = prove(&w, &[7; 64]).expect("prove");
+    assert_eq!(statement, w.statement().unwrap());
+    assert!(proof.len() < MAX_PROOF_BYTES, "{} bytes", proof.len());
+    verify(&statement, &proof).expect("verify");
+    let verifier = Verifier::new();
+    verifier.verify(&statement, &proof).expect("Verifier");
+
+    let mut other = statement.clone();
+    other.recipient[0] ^= 1;
+    assert_eq!(verify(&other, &proof), Err(VerifyError::Invalid));
+    assert_eq!(verifier.verify(&other, &proof), Err(VerifyError::Invalid));
+    let mut other = statement.clone();
+    other.change_commitment = None;
+    assert_eq!(verify(&other, &proof), Err(VerifyError::Invalid));
+
+    let mut trailing = proof.clone();
+    trailing.push(0);
+    assert_eq!(verify(&statement, &trailing), Err(VerifyError::Malformed));
+    assert_eq!(
+        verify(&statement, &proof[..proof.len() / 2]),
+        Err(VerifyError::Malformed)
+    );
+    assert_eq!(
+        verify(&statement, &vec![0; MAX_PROOF_BYTES + 1]),
+        Err(VerifyError::TooLarge)
+    );
+    let mut flipped = proof.clone();
+    let mid = flipped.len() / 2;
+    flipped[mid] ^= 1;
+    assert!(verify(&statement, &flipped).is_err());
+}
+
+#[test]
+fn rejects_a_proof_of_another_height() {
+    let w = witness(100, 50, 1);
+    let statement = w.statement().unwrap();
+    let pv = statement.public_values().unwrap();
+    let rows = 2 * TRACE_ROWS;
+    let proof = p3_uni_stark::prove(
+        &config::config(&PARAMS, &[3; 64]),
+        &UnshieldAir::with_rows(rows),
+        raw(&w).trace(rows),
+        &pv,
+    )
+    .expect("prove");
+    let bytes = postcard::to_allocvec(&proof).unwrap();
+    assert_eq!(verify(&statement, &bytes), Err(VerifyError::WrongHeight));
+    let alone = p3_uni_stark::verify(
+        &config::config(&PARAMS, &[0; 64]),
+        &UnshieldAir::new(),
+        &proof,
+        &pv,
+    );
+    assert!(alone.is_err());
+}

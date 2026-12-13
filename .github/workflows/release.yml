@@ -1,0 +1,303 @@
+name: Release
+
+# The second half of a push to main. CI checks the commit (format, version, Clippy, tests,
+# no_std, the package, dependencies); only if all of it passes does this workflow run, in
+# three stages, each only after the one before it passed:
+#
+#   1. Verify       the version is new, has a CHANGELOG section, and CI passed on it.
+#   2. GitHub       the tag `vX.Y.Z` and the GitHub release: the tarball and wasm CI
+#                   built and tested, their checksums and build-provenance attestations.
+#                   The tag is what the node and the other Rust consumers pin.
+#   3. npm          that same tarball, taken from the GitHub release, published as
+#                   `@orbinum/crypto` with provenance, by trusted publishing (OIDC).
+#
+# A commit whose version is already on GitHub and on npm does nothing and stays green.
+# "Run workflow" on main finishes a release that failed: stages already done are skipped.
+on:
+    workflow_run:
+        workflows: [CI]
+        types: [completed]
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# Never cancel a release in flight: a run killed between the tag and the GitHub release
+# leaves a tag with no release. A re-run finishes it, but a half-finished release is
+# still worth not creating on purpose.
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+# The commit to release: the one CI tested, not main's tip.
+env:
+    SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    PACKAGE: "@orbinum/crypto"
+
+jobs:
+    verify:
+        name: Verify version
+        # Only after CI passed on a push to main; a manual run releases main, never
+        # another branch.
+        if: >-
+            github.ref == 'refs/heads/main' &&
+            (github.event_name == 'workflow_dispatch' ||
+             (github.event.workflow_run.conclusion == 'success' &&
+              github.event.workflow_run.event == 'push'))
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            actions: read
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            tag: ${{ steps.version.outputs.tag }}
+            tag_exists: ${{ steps.check.outputs.tag_exists }}
+            github_released: ${{ steps.check.outputs.github_released }}
+            npm_published: ${{ steps.check.outputs.npm_published }}
+            ci_run: ${{ steps.ci.outputs.run }}
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  ref: ${{ env.SHA }}
+                  fetch-depth: 0
+                  # `fetch-depth: 0` fetches history, not tags.
+                  fetch-tags: true
+
+            - name: Read the version
+              id: version
+              run: |
+                  VERSION=$(bash scripts/check-version.sh)
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+                  echo "📦 Version: $VERSION"
+
+            # Which stages are left. The GitHub release is the record of what shipped; npm
+            # follows it. `tag_exists` only decides whether tagging runs, so a retry after a
+            # failure past the tag gets to what is left.
+            - name: Check release state
+              id: check
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  VERSION="${{ steps.version.outputs.version }}"
+                  TAG="${{ steps.version.outputs.tag }}"
+                  if git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+                    echo "ℹ️  Tag $TAG already exists — tagging will be skipped."
+                    echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+                  fi
+                  if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                    echo "ℹ️  GitHub release $TAG already exists."
+                    echo "github_released=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "github_released=false" >> "$GITHUB_OUTPUT"
+                  fi
+                  if [ "$(npm view "$PACKAGE@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+                    echo "ℹ️  $PACKAGE@$VERSION is already on npm."
+                    echo "npm_published=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "npm_published=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            # A tag that exists must be this commit's: a tag is never moved.
+            - name: Require an existing tag to point at this commit
+              if: steps.check.outputs.tag_exists == 'true' && steps.check.outputs.github_released == 'false'
+              run: |
+                  TAGGED=$(git rev-list -n 1 "${{ steps.version.outputs.tag }}")
+                  if [ "$TAGGED" != "$SHA" ]; then
+                    echo "::error::${{ steps.version.outputs.tag }} points at $TAGGED, not $SHA. Bump the version instead of moving the tag."
+                    exit 1
+                  fi
+
+            - name: Require CI to have passed on this commit
+              if: github.event_name == 'workflow_dispatch' && steps.check.outputs.github_released == 'false'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  PASSED=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --branch main \
+                    --event push --status success --json databaseId --jq 'length')
+                  if [ "$PASSED" -eq 0 ]; then
+                    echo "::error::CI has not passed on $SHA. Re-run it: the release follows when it passes."
+                    exit 1
+                  fi
+
+            # The CI run that tested this commit: its package is the one released.
+            - name: Find the CI run of this commit
+              id: ci
+              if: steps.check.outputs.github_released == 'false'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  RUN="${{ github.event.workflow_run.id }}"
+                  if [ -z "$RUN" ]; then
+                    RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --branch main \
+                      --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+                  fi
+                  if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+                    echo "::error::No passed CI run of $SHA to take the package from."
+                    exit 1
+                  fi
+                  echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
+            # The CHANGELOG section is the release notes: a release without one is a mistake.
+            - name: Require a CHANGELOG entry for this version
+              if: steps.check.outputs.github_released == 'false'
+              run: bash scripts/check-version.sh --release
+
+    github:
+        name: GitHub release
+        needs: verify
+        if: needs.verify.outputs.github_released == 'false'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            actions: read
+            id-token: write
+            attestations: write
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  ref: ${{ env.SHA }}
+                  fetch-depth: 0
+                  fetch-tags: true
+
+            # Not rebuilt: the package released is byte for byte the one CI built.
+            - name: Download the package CI built
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: orbinum-crypto
+                  path: release
+                  run-id: ${{ needs.verify.outputs.ci_run }}
+                  github-token: ${{ github.token }}
+
+            - name: Check the downloaded assets
+              run: |
+                  cd release
+                  ls -lh
+                  sha256sum -c "checksums-${{ needs.verify.outputs.tag }}.txt"
+
+            # `gh attestation verify <file> -R orbinum/crypto` shows where an asset was built.
+            - name: Attest the release assets
+              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+              with:
+                  subject-path: |
+                      release/*.tgz
+                      release/*.wasm
+
+            - name: Write the release notes
+              run: |
+                  VERSION="${{ needs.verify.outputs.version }}"
+                  TAG="${{ needs.verify.outputs.tag }}"
+                  # The section of this version, by exact heading.
+                  awk -v head="## [$VERSION]" '
+                    index($0, head) == 1   { flag = 1; next }
+                    flag && /^## \[/       { exit }
+                    flag && /^\[[^]]+\]:/  { exit }
+                    flag
+                  ' CHANGELOG.md > notes_body.md
+                  {
+                    echo "## $TAG"
+                    echo ""
+                    cat notes_body.md
+                    echo ""
+                    echo "## Use"
+                    echo ""
+                    echo "JavaScript: \`npm install $PACKAGE@$VERSION\`"
+                    echo ""
+                    echo "Rust (the node pins the crates and the p3-air patch at the same tag):"
+                    echo ""
+                    echo '```toml'
+                    echo "orbinum-air = { git = \"https://github.com/${GITHUB_REPOSITORY}\", tag = \"$TAG\", default-features = false }"
+                    echo ""
+                    echo "[patch.crates-io]"
+                    echo "p3-air = { git = \"https://github.com/${GITHUB_REPOSITORY}\", tag = \"$TAG\" }"
+                    echo '```'
+                    echo ""
+                    echo "## Assets"
+                    echo ""
+                    echo "- \`orbinum-crypto-$VERSION.tgz\`: the \`$PACKAGE\` npm package, the one on npm"
+                    echo "- \`orbinum_crypto_bg.wasm\`: its WebAssembly module"
+                    echo "- \`checksums-$TAG.txt\`: SHA-256 checksums"
+                  } > release_notes.md
+                  cat release_notes.md
+
+            # Tags the commit only if the tag is not already on the remote, so a retry
+            # gets past this step.
+            - name: Create and push the tag
+              if: needs.verify.outputs.tag_exists == 'false'
+              run: |
+                  TAG="${{ needs.verify.outputs.tag }}"
+                  if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+                    echo "ℹ️  Tag $TAG is already on the remote — leaving it as is."
+                    exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "github-actions[bot]@users.noreply.github.com"
+                  git tag -a "$TAG" -m "Release $TAG" "$SHA"
+                  git push origin "$TAG"
+
+            - name: Create the GitHub release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  TAG="${{ needs.verify.outputs.tag }}"
+                  gh release create "$TAG" release/* \
+                    -R "$GITHUB_REPOSITORY" \
+                    --verify-tag \
+                    --title "Release $TAG" \
+                    --notes-file release_notes.md
+
+    npm:
+        name: npm publish
+        needs: [verify, github]
+        # After the GitHub release passed, or on a retry where it already existed. Never
+        # when it failed: npm only ever gets a version that is released on GitHub.
+        if: >-
+            always() &&
+            needs.verify.result == 'success' &&
+            (needs.github.result == 'success' || needs.github.result == 'skipped') &&
+            needs.verify.outputs.npm_published == 'false'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+
+        steps:
+            # The tarball attached to the GitHub release, checked against its checksums:
+            # npm gets the same bytes as GitHub.
+            - name: Download the released package
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  TAG="${{ needs.verify.outputs.tag }}"
+                  gh release download "$TAG" -R "$GITHUB_REPOSITORY" --dir release \
+                    --pattern '*.tgz' --pattern '*.wasm' --pattern "checksums-$TAG.txt"
+                  cd release
+                  ls -lh
+                  sha256sum -c "checksums-$TAG.txt"
+
+            # Trusted publishing (OIDC) needs npm 11.5.1 or later and the runner's Node ships
+            # an older one, so npm 11 runs through npx: a global install would write to
+            # /usr/local, which the runner user cannot.
+            #
+            # Trusted publishing: npmjs.com trusts this repository's release.yml (with
+            # `npm publish` allowed), and the provenance is signed by this run. npm only lets
+            # a package that exists trust a workflow, so the first release publishes with the
+            # `NPM_TOKEN` secret; once the trusted publisher is set, the secret is deleted and
+            # no token is stored. npm never takes the same version twice: a bad package is
+            # fixed with a new version.
+            - name: Publish to npm
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+              run: |
+                  VERSION="${{ needs.verify.outputs.version }}"
+                  if [ -n "$NODE_AUTH_TOKEN" ]; then
+                    echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
+                  fi
+                  # `./`: without it npm reads `release/<file>` as a GitHub `owner/repo`.
+                  npx --yes npm@11 publish "./release/orbinum-crypto-$VERSION.tgz" --access public --provenance
+                  echo "✅ Published $PACKAGE@$VERSION"

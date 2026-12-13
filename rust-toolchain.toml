@@ -1,0 +1,6 @@
+[toolchain]
+# Same toolchain as the node, so the runtime verifier builds identically in both repos.
+channel = "1.93.0"
+components = ["cargo", "clippy", "rustc", "rustfmt"]
+profile = "minimal"
+targets = ["wasm32v1-none", "wasm32-unknown-unknown", "wasm32-wasip1"]

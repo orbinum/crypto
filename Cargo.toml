@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = ["crates/primitives", "crates/keys", "crates/memo", "crates/air", "crates/wasm", "crates/arch"]
+exclude = ["patches"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/orbinum/crypto"
+rust-version = "1.93"
+
+[workspace.dependencies]
+# Plonky3 is pinned exactly: the AIR and its parameters are the verification key,
+# so prover and verifier must build from the same code.
+p3-field = { version = "=0.8.0", default-features = false }
+p3-koala-bear = { version = "=0.8.0", default-features = false }
+p3-monty-31 = { version = "=0.8.0", default-features = false }
+p3-poseidon1 = { version = "=0.8.0", default-features = false }
+p3-symmetric = { version = "=0.8.0", default-features = false }
+
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+serde_json = "1"
+
+[profile.release]
+debug = false
+
+# See patches/p3-air/ORBINUM.md: the AIRs declare their constraint degree.
+[patch.crates-io]
+p3-air = { path = "patches/p3-air" }

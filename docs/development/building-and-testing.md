@@ -1,0 +1,68 @@
+# Building and testing
+
+## Toolchain
+
+`rust-toolchain.toml` pins Rust 1.93.0, the node's toolchain, so the runtime verifier builds
+identically in both repositories. It also installs the targets the crates ship to:
+
+| Target | For |
+|---|---|
+| `wasm32v1-none` | the node's runtime (`no_std`) |
+| `wasm32-unknown-unknown` | `@orbinum/crypto` |
+| `wasm32-wasip1` | measuring the prover under Node's WASI |
+
+## Commands
+
+```sh
+cargo test --release --workspace --all-features   # every test; release, because production-parameter proofs are slow in debug
+cargo build --release -p orbinum-air --target wasm32v1-none   # what the runtime builds (also primitives, memo)
+scripts/build-wasm.sh                             # @orbinum/crypto into crates/wasm/pkg
+scripts/check.sh                                  # everything below
+```
+
+`scripts/check.sh` is what "ready to commit" means:
+- one version across Cargo and npm (`scripts/check-version.sh`);
+- formatting (`cargo fmt --check`);
+- Clippy on every target and feature, with warnings as errors;
+- every test, including the architecture tests;
+- the pinned proofs: the sequential prover the wallet ships must reproduce
+  byte-identical proofs (parallel proofs differ);
+- the `no_std` build for `wasm32v1-none` of the crates the runtime uses
+  (`orbinum-primitives`, `orbinum-memo` and `orbinum-air`);
+- the npm package build.
+
+It stops at the first failure. CI runs the same checks, plus `cargo deny check` (see
+[CI and releases](releasing.md)); run that one locally with
+`cargo install cargo-deny && cargo deny check`.
+
+## Tests
+
+Each crate's tests follow [the architecture](architecture.md):
+
+| Folder | Holds |
+|---|---|
+| `tests/unit/` | one file per source file, mirroring `src/`, through the public API |
+| `tests/e2e/` | whole flows: a proof from the prover accepted by the verifier, malformed proofs refused, memos sealed and opened end to end, the pinned [vectors](../protocol/test-vectors.md) |
+| `tests/support/` | shared fixtures |
+
+`crates/arch` holds the architecture rules, written as tests over every crate's sources.
+
+## Measurements
+
+Measurements are examples you run by hand. They are not tests.
+
+```sh
+cargo run --release -p orbinum-air --example measure            # unshield
+cargo run --release -p orbinum-air --example measure_transfer   # transfer, every shape
+cargo run --release -p orbinum-primitives --example hash_rate   # the permutation
+```
+
+## Generated constants
+
+The Poseidon1 round constants in `orbinum-primitives` come from the Grain LFSR of the
+Poseidon paper:
+- `scripts/grain.py` prints them;
+- `scripts/grain_rs.py` writes them as a Rust file.
+
+Regenerate them only on purpose: new constants change every digest, every vector and every
+proof.

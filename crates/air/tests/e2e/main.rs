@@ -1,0 +1,32 @@
+//! The end-to-end tests of `orbinum-air`: whole witnesses against whole AIRs,
+//! and proofs from `prove` through `verify`. Run with `--release` (and
+//! `--features samples` for `pinned_proofs`): the production parameters take
+//! seconds per proof in a debug build.
+//!
+//! ```text
+//! unshield_soundness        the unshield AIR: honest cases and every attack
+//! unshield_call_soundness   the call spend's AIR: honest call spends and stolen calls
+//! transfer_soundness        the transfer AIR, every shape: honest cases and every attack
+//! unshield                  unshield proofs: bound public values, randomized, production
+//! unshield_call             call proofs: kinds that do not mix, production
+//! transfer                  transfer proofs, every shape, and shapes that do not mix
+//! malformed_proofs          reshaped, flipped and cut proofs: refused, never a panic
+//! pinned_proofs             the sample proofs, byte for byte (feature `samples`, and
+//!                           the sequential prover: not with `parallel`)
+//! support                   fixtures (`../support`), and the e2e tests' own (`../support/e2e`)
+//! ```
+
+#[path = "../support/e2e/mod.rs"]
+mod e2e_support;
+#[path = "../support/mod.rs"]
+mod support;
+
+mod malformed_proofs;
+#[cfg(all(feature = "samples", not(feature = "parallel")))]
+mod pinned_proofs;
+mod transfer;
+mod transfer_soundness;
+mod unshield;
+mod unshield_call;
+mod unshield_call_soundness;
+mod unshield_soundness;

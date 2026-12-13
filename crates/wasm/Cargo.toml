@@ -1,0 +1,25 @@
+[package]
+name = "orbinum-wasm"
+description = "wasm-bindgen surface of orbinum/crypto, published as the npm package @orbinum/crypto: keys, addresses, memos, account signatures, and the unshield/transfer prover and verifier."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+orbinum-primitives = { path = "../primitives" }
+orbinum-keys = { path = "../keys" }
+orbinum-memo = { path = "../memo" }
+orbinum-air = { path = "../air" }
+p3-field.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json.workspace = true
+hex = "0.4"
+zeroize = { version = "1", default-features = false }
+wasm-bindgen = "=0.2.100"
+

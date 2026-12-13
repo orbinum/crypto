@@ -1,0 +1,39 @@
+//! An unshield through the JSON surface. The pool's view of a shield gives the note's
+//! commitment, and any change to a statement breaks its proof.
+//!
+//! `unshield_round_trip_and_statement_matches_primitives`: the statement's root,
+//! nullifier and commitment are the ones the note functions compute from the witness;
+//! the commitment from the hidden owner is the same; an amount changed is refused.
+
+use orbinum_wasm::api::{self, UnshieldStatementJson};
+
+use crate::support::{path, unshield_witness};
+
+#[test]
+fn unshield_round_trip_and_statement_matches_primitives() {
+    let w = unshield_witness();
+    let (statement, proof) = api::prove_unshield(&w.to_string(), &[1u8; 64]).unwrap();
+    api::verify_unshield(&statement, &proof).unwrap();
+
+    let s: UnshieldStatementJson = serde_json::from_str(&statement).unwrap();
+    let sk = w["sk"].as_str().unwrap();
+    let owner = api::owner(sk).unwrap();
+    let cm = api::note_commitment(
+        "1000000000000000000000",
+        0,
+        &owner,
+        w["blinding"].as_str().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(s.root, api::merkle_root(&cm, &path().to_string()).unwrap());
+    assert_eq!(s.nullifier, api::nullifier(&cm, sk).unwrap());
+    let hidden = api::hidden_owner(&owner, w["blinding"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        api::commitment_from_hidden("1000000000000000000000", 0, &hidden).unwrap(),
+        cm
+    );
+
+    let mut bad = s;
+    bad.amount = "400000000000000000001".into();
+    assert!(api::verify_unshield(&serde_json::to_string(&bad).unwrap(), &proof).is_err());
+}

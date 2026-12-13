@@ -1,0 +1,61 @@
+//! `open_outgoing` recovers the channel and the recipient's owner from the sender's
+//! outgoing secret, and nothing from another secret, a recovery block changed under the
+//! right tag, a note the recipient sealed again, or a memo that is not a handshake.
+
+use orbinum_memo::layout::{FORMAT_TAGGED, HS_NOTE_CT, HS_OUT_CT};
+use orbinum_memo::{account, aead, handshake};
+
+use crate::support::{note_of, owner_bytes, root, sent_handshake};
+
+#[test]
+fn the_sender_recovers_the_channel_and_the_owner() {
+    let (memo, channel, out) = sent_handshake(2);
+    let sent = handshake::open_outgoing(&out, &memo).expect("Alice's");
+    assert!(sent.channel == channel);
+    assert_eq!(sent.owner, owner_bytes(&root(2), 0));
+}
+
+#[test]
+fn another_secret_recovers_nothing() {
+    let (memo, _, _) = sent_handshake(2);
+    for index in [0, 6, 8] {
+        let other = account::outgoing_secret(&root(1), 0, index);
+        assert!(handshake::open_outgoing(&other, &memo).is_none());
+    }
+    assert!(handshake::open_outgoing(&account::outgoing_secret(&root(2), 0, 7), &memo).is_none());
+}
+
+#[test]
+fn a_changed_block_or_another_format_recovers_nothing() {
+    let (memo, _, out) = sent_handshake(2);
+    for i in [HS_OUT_CT, HS_NOTE_CT - 1] {
+        let mut bad = memo;
+        bad[i] ^= 1;
+        assert!(handshake::open_outgoing(&out, &bad).is_none(), "byte {i}");
+    }
+    let mut other = memo;
+    other[0] = FORMAT_TAGGED;
+    assert!(handshake::open_outgoing(&out, &other).is_none());
+    assert!(handshake::open_outgoing(&out, &memo[..HS_NOTE_CT]).is_none());
+}
+
+#[test]
+fn a_note_the_recipient_sealed_again_recovers_nothing() {
+    let (memo, _, out) = sent_handshake(2);
+    let channel = handshake::open(&root(2).kem_key(0), &memo).unwrap().channel;
+    let mut forged = memo;
+    {
+        let (head, body) = forged.split_at_mut(HS_NOTE_CT);
+        aead::seal(
+            &channel.message(0).key,
+            &head[..HS_OUT_CT],
+            &note_of(999_999).encode(),
+            body,
+        );
+    }
+    assert_eq!(
+        handshake::open(&root(2).kem_key(0), &forged).unwrap().note,
+        note_of(999_999)
+    );
+    assert!(handshake::open_outgoing(&out, &forged).is_none());
+}

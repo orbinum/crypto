@@ -1,0 +1,20 @@
+[package]
+name = "orbinum-primitives"
+description = "Orbinum post-quantum primitives: width-24 Poseidon1 over KoalaBear, notes, nullifiers and the pool Merkle tree."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+p3-field.workspace = true
+p3-koala-bear.workspace = true
+p3-monty-31.workspace = true
+p3-poseidon1.workspace = true
+p3-symmetric.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true

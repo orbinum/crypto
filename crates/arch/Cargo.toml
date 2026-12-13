@@ -1,0 +1,11 @@
+[package]
+name = "orbinum-arch"
+description = "The workspace's architecture rules (docs/development/architecture.md), as tests over every crate's sources."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]

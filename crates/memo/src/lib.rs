@@ -1,0 +1,42 @@
+//! Orbinum post-quantum memos (D6, `PQ_MIGRATION.md` 7.5).
+//!
+//! ```text
+//! layout      format bytes, sizes and offsets: all the chain reads
+//! kdf         the SHAKE256 key derivation every key and tag comes from
+//! plaintext   the 68 bytes a note needs: value, asset, blinding
+//! aead        ChaCha20-Poly1305 with a key used once
+//! channel     a hash-ratchet chain: message n's key and tag
+//! tagged      the 101-byte memo of an open channel
+//! handshake   the 1317-byte memo that opens one, with the sender's recovery block
+//! account     the channels and outgoing secrets of an account, from its root
+//! ```
+//!
+//! ```text
+//! TAGGED     0x11 ‖ tag(16) ‖ AEAD(mk_n, plaintext)
+//! HANDSHAKE  0x12 ‖ ct_xwing(1120) ‖ out_tag(16) ‖ AEAD(k_out, ss ‖ owner) ‖ AEAD(mk_0, plaintext)
+//! ```
+//!
+//! A handshake is message 0 of the channel it opens, so tagged memos start at message
+//! `FIRST_TAGGED` (1) on every channel. Its recovery key `k_out` derives from the
+//! sender's outgoing secret and the X-Wing ciphertext, and binds the sealed note.
+//!
+//! Every function that opens a memo returns `None` for one that is not the caller's:
+//! a wallet tries memos it cannot tell apart from noise, so failing is the common
+//! case, never an error.
+
+#![no_std]
+#![forbid(unsafe_code)]
+
+extern crate alloc;
+
+pub mod account;
+pub mod aead;
+pub mod channel;
+pub mod handshake;
+pub mod kdf;
+pub mod layout;
+pub mod plaintext;
+pub mod tagged;
+
+pub use channel::{ChainKey, Message, FIRST_TAGGED};
+pub use plaintext::NotePlaintext;

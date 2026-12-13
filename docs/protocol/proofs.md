@@ -1,0 +1,118 @@
+# Proofs
+
+Crate: `orbinum-air` (`no_std` + `alloc`). It holds:
+- Orbinum's AIRs, written for Plonky3's uni-STARK;
+- the pinned parameters every proof uses;
+- the two entry points both sides share: the wallet calls `prove`, the runtime calls
+  `verify`.
+
+With a STARK, the AIR and its parameters are the verification key. Prover and verifier
+must build from the same code at the same exact version, so every Plonky3 crate is pinned
+with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
+
+## Statements
+
+| AIR id | Statement | Public values |
+|---|---|---|
+| `orbinum/unshield/v2` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
+| `orbinum/unshield-call/v1` | The same spend into a keyless call account | the above, plus the call digest |
+| `orbinum/transfer/v3-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
+
+`shield` has no proof. The pool computes the commitment from the hidden owner it is given
+(see [primitives](primitives.md)).
+
+### Unshield
+
+- The AIR proves, from the same `sk`:
+  - ownership of the note;
+  - its membership under `root`;
+  - its nullifier;
+  - the change commitment.
+- Conservation `note = amount + fee + change` is checked limb by limb, with carries bounded
+  to {0, 1, 2}. Without that bound it would only hold modulo p.
+- A whole-note exit has no change. Its change commitment is zero in the AIR and `None` in
+  the statement, and `Some(0)` is refused.
+- `recipient` and `memo_hash` are public values the AIR never reads. The Fiat–Shamir
+  transcript absorbs every public value before any challenge, so they are bound anyway.
+- The call variant also derives `view = C(tag(VIEW), sk)` and publishes
+  `call = C(view, [CALL, index, 0…])`. Only the note's owner can spend into, or out of,
+  that call account.
+
+### Transfer
+
+- Each shape (`Shape`: 2, 4 or 8) is its own AIR. A wallet pads a smaller payment to the
+  smallest shape that fits, using value-0 notes. A transaction reveals its shape, not how
+  many of its notes are real.
+- Real inputs: each is proven against its own root and reveals its nullifier.
+- Dummy inputs (value 0): a dummy proves no membership, and its public nullifier must be
+  zero.
+- Conservation: `Σ in = Σ out + fee` holds exactly over `u128`. Accumulated limbs and signed
+  carries never wrap around p.
+- `TransferPublic::public_values` refuses, before any proof is read, what the circuit leaves
+  to the statement:
+  - lists of different lengths, or a shape other than 2, 4 or 8;
+  - a non-canonical asset;
+  - no real input;
+  - a dummy whose root is not the first real input's;
+  - two equal real nullifiers.
+- The pallet still checks that every real root is known and that no real nullifier is
+  spent.
+
+## Trace design
+
+Both AIRs embed the width-24 Poseidon1 permutation, one permutation every two rows
+(`common::permutation`). The order of the hash calls is fixed, so periodic selector columns
+give each permutation its role. Those columns are public and never committed. The module
+docs of `unshield` and `transfer` list the schedule row by row.
+
+Each AIR declares its constraint degree (`max_constraint_degree`), and a test checks the
+declaration against Plonky3's symbolic walk. With our
+[p3-air patch](../../patches/p3-air/ORBINUM.md) the declaration replaces the walk, which
+cuts verification from ~60 ms to ~2–3 ms.
+
+## STARK configuration
+
+| Part | Choice |
+|---|---|
+| Field | KoalaBear. FRI challenges are in its degree-5 extension (`X^5 + X^2 − 1`). |
+| Commitments | Merkle trees over SHA3-384 (192 bits of collision resistance, ~128 against a quantum adversary) |
+| Transcript | Fiat–Shamir over SHA3-256 |
+| Zero knowledge | `HidingFriPcs` with salted leaves (5 elements) |
+| Parameters (`PARAMS`) | `log_blowup` 5, 52 queries, folding arity up to 4, final polynomial length 16. Grinding: batch 12, commit 4, query 12, out-of-domain 12 bits. |
+
+- `PARAMS` gives at least 128 proven bits for every statement: 131, 130 and 130 for the
+  2, 4 and 8 transfers.
+- `config::security` computes the proven and conjectured soundness of any AIR under any
+  settings, and tests require at least 128 proven bits.
+- Changing any field of `PARAMS` changes every proof.
+
+## Entry points
+
+| Function | Caller | Notes |
+|---|---|---|
+| `unshield::prove`, `transfer::prove` | wallet | They take the witness and `PROVER_ENTROPY_BYTES` (64) of randomness, which the caller draws from a CSPRNG. They return the statement and the proof bytes. |
+| `unshield::verify`, `transfer::verify` | runtime | They check a statement and a proof, building the AIR they need. |
+| `unshield::Verifier`, `transfer::Verifier` | runtime, many proofs | They build the AIRs once. |
+
+Every refusal is a typed error (`ProveError`, `VerifyError` and the statement and witness
+errors). Malformed proof bytes are refused without panicking; the e2e test
+`malformed_proofs` checks every kind of change to a proof's shape.
+
+## Cost
+
+Measured on 2026-12-11: native release build, AMD Ryzen 5 4600H, WSL2. Each figure is the
+median of 5 runs, made with `cargo run --release -p orbinum-air --example
+measure_transfer`.
+
+| Shape | Rows × columns | Prove | Verify (`Verifier`) | Proof |
+|---|---|---|---|---|
+| 2 → 2 | 128 × 220 | 165 ms | 2.2 ms | 180 KB |
+| 4 → 4 | 256 × 224 | 293 ms | 2.7 ms | 199 KB |
+| 8 → 8 | 512 × 228 | 677 ms | 3.1 ms | 219 KB |
+
+`examples/measure.rs` measures the unshield.
+
+## Test helpers
+
+The `samples` feature provides deterministic honest witnesses for the node's tests. Every
+secret in it is public, so production builds never enable it.

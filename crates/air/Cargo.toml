@@ -1,0 +1,43 @@
+[package]
+name = "orbinum-air"
+description = "Orbinum's AIRs (Plonky3), their pinned 128-bit parameters, and the prove/verify entry points shared by the wallet and the runtime."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+orbinum-primitives = { path = "../primitives" }
+p3-air = "=0.8.0"
+p3-challenger = "=0.8.0"
+p3-commit = "=0.8.0"
+p3-dft = "=0.8.0"
+p3-field = "=0.8.0"
+p3-fri = "=0.8.0"
+p3-koala-bear = "=0.8.0"
+p3-matrix = "=0.8.0"
+p3-merkle-tree = "=0.8.0"
+p3-poseidon2-air = "=0.8.0"
+p3-poseidon1 = "=0.8.0"
+p3-poseidon1-air = "=0.8.0"
+p3-monty-31 = "=0.8.0"
+p3-security = "=0.8.0"
+p3-symmetric = "=0.8.0"
+p3-uni-stark = "=0.8.0"
+# Never used directly: pinned so that the prover and every verifier that links this
+# crate resolve the same Plonky3, the crates the ones above depend on included.
+p3-keccak = { version = "=0.8.0", default-features = false }
+p3-maybe-rayon = { version = "=0.8.0", default-features = false }
+p3-mds = { version = "=0.8.0", default-features = false }
+p3-poseidon2 = { version = "=0.8.0", default-features = false }
+p3-util = { version = "=0.8.0", default-features = false }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+rand = { version = "0.10", default-features = false, features = ["std_rng"] }
+tiny-keccak = { version = "2", default-features = false, features = ["sha3"] }
+
+[features]
+parallel = ["p3-uni-stark/parallel"]
+# Deterministic honest witnesses for downstream tests and benchmarks.
+samples = []

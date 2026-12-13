@@ -1,0 +1,18 @@
+//! `open_sent_note`: the note of a handshake the sender recovered with
+//! `open_outgoing`, opened as message 0 of the recovered channel. `None` for a memo
+//! that is not a handshake. The recovery block binds the sealed note, so a memo that
+//! `open_outgoing` accepted carries the note its sender sealed.
+
+use super::outgoing::Outgoing;
+use crate::aead;
+use crate::layout::{format_of, Format, HS_NOTE_CT, HS_OUT_CT};
+use crate::plaintext::NotePlaintext;
+
+pub fn open_sent_note(outgoing: &Outgoing, memo: &[u8]) -> Option<NotePlaintext> {
+    if format_of(memo)? != Format::Handshake {
+        return None;
+    }
+    let message = outgoing.channel.message(0);
+    let plain = aead::open(&message.key, &memo[..HS_OUT_CT], &memo[HS_NOTE_CT..])?;
+    NotePlaintext::decode(&plain)
+}

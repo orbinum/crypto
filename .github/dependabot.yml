@@ -1,0 +1,19 @@
+version: 2
+
+updates:
+    - package-ecosystem: github-actions
+      directory: "/"
+      schedule:
+          interval: weekly
+
+    - package-ecosystem: cargo
+      directory: "/"
+      schedule:
+          interval: weekly
+      ignore:
+          # Pinned exactly on purpose: the AIR and its parameters are the verification
+          # key, and p3-air is patched (docs/dependencies/pinned-dependencies.md). Moved
+          # by hand, on both sides at once.
+          - dependency-name: "p3-*"
+          # Must match wasm-bindgen-cli exactly (scripts/build-wasm.sh, CI).
+          - dependency-name: "wasm-bindgen"
