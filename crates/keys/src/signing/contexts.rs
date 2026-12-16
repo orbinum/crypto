@@ -6,6 +6,10 @@
 //!
 //! `BIND_KEY_CONTEXT`: the proof that the key's holder binds it to an account
 //! (`genesis_hash ‖ account`).
+//!
+//! `ROTATE_KEY_CONTEXT`: the bound key's consent to its replacement
+//! (`genesis_hash ‖ account ‖ nonce ‖ new_public_key`, the nonce as a little-endian u32).
 
 pub const EXTRINSIC_CONTEXT: &[u8] = b"orbinum/v1/extrinsic";
 pub const BIND_KEY_CONTEXT: &[u8] = b"orbinum/v1/bind-key";
+pub const ROTATE_KEY_CONTEXT: &[u8] = b"orbinum/v1/rotate-key";

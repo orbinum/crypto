@@ -6,7 +6,8 @@
 
 use orbinum_keys::derive::WalletRoot;
 use orbinum_keys::signing::{
-    PublicKey1312, BIND_KEY_CONTEXT, EXTRINSIC_CONTEXT, PUBLIC_KEY_BYTES, SIGNATURE_BYTES,
+    PublicKey1312, BIND_KEY_CONTEXT, EXTRINSIC_CONTEXT, PUBLIC_KEY_BYTES, ROTATE_KEY_CONTEXT,
+    SIGNATURE_BYTES,
 };
 use serde_json::{json, Value};
 
@@ -37,6 +38,13 @@ fn built() -> Value {
                 .map(|m| signed(&root, account, EXTRINSIC_CONTEXT, m, [0; 32]))
                 .collect();
             signatures.push(signed(&root, account, BIND_KEY_CONTEXT, b"bind", [0; 32]));
+            signatures.push(signed(
+                &root,
+                account,
+                ROTATE_KEY_CONTEXT,
+                b"rotate",
+                [0; 32],
+            ));
             signatures.push(signed(
                 &root,
                 account,

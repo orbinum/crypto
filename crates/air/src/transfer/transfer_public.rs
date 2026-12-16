@@ -1,5 +1,5 @@
-//! `TransferPublic`: what the pallet knows and checks. A zero in `nullifiers` marks a
-//! dummy input.
+//! `TransferPublic`: what the pallet knows and checks. Nothing in it tells a dummy
+//! input from a real one.
 //!
 //! `shape`: the shape of its lists, `WrongShape` unless all three have N entries
 //! of one shape.
@@ -9,19 +9,16 @@
 //!
 //! - a shape other than 2, 4 or 8, or lists of different lengths;
 //! - an asset id that is not a canonical field element;
-//! - no real input (every nullifier zero): outputs backed by nothing;
-//! - a dummy whose root is not the first real input's: the circuit leaves a
-//!   dummy's root free;
-//! - two equal real nullifiers: the same note spent twice in one transfer.
+//! - two equal nullifiers: the same note spent twice in one transfer.
 //!
-//! The pallet still checks that every real root is known and no real nullifier is
-//! spent.
+//! The pallet still checks that every root is known (the circuit leaves a dummy's
+//! free) and no nullifier is spent.
 
 use alloc::vec::Vec;
 
 use orbinum_primitives::value::limbs;
 use orbinum_primitives::{Digest, F};
-use p3_field::{Field, PrimeCharacteristicRing, PrimeField32};
+use p3_field::{PrimeCharacteristicRing, PrimeField32};
 
 use super::shape::Shape;
 use super::statement_error::StatementError;
@@ -51,16 +48,9 @@ impl TransferPublic {
         if self.asset >= F::ORDER_U32 {
             return Err(StatementError::AssetOutOfRange);
         }
-        let real = |i: usize| self.nullifiers[i].iter().any(|x| !x.is_zero());
-        let first = (0..shape.notes())
-            .find(|&i| real(i))
-            .ok_or(StatementError::NoRealInput)?;
         for i in 0..shape.notes() {
-            if !real(i) && self.roots[i] != self.roots[first] {
-                return Err(StatementError::DummyRoot);
-            }
             for j in i + 1..shape.notes() {
-                if real(i) && self.nullifiers[i] == self.nullifiers[j] {
+                if self.nullifiers[i] == self.nullifiers[j] {
                     return Err(StatementError::SameNoteTwice);
                 }
             }

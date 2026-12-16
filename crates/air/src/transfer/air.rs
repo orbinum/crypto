@@ -7,8 +7,8 @@
 //!    first half from permutation to permutation;
 //! 5. per input: the owner permutation hashes `tag(OWNER) ‖ SK`; the header is
 //!    `[NOTE, LIMB, asset, 0]` and its commitment is CM; a real input's tree folds
-//!    to ROOT_i; the nullifier `C(C(tag(NF), CM), SK)` is public for a real input
-//!    and zero for a dummy; NZ = 1 iff LIMB ≠ 0;
+//!    to ROOT_i; the nullifier `C(C(tag(NF), CM), SK)` is public for every input,
+//!    a dummy's too; NZ = 1 iff LIMB ≠ 0;
 //! 6. per output: `C(hdr(LIMB), hidden_j) == CM_j`, `hidden_j` free;
 //! 7. Merkle levels;
 //! 8. on the final row, conservation limb by limb with signed carries;
@@ -191,9 +191,7 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
                 let root = w.pv[s.pv_root(i) + k].clone();
                 builder.assert_zero(w.per[P_ROOT0 + i].clone() * nz.clone() * (w.output(k) - root));
                 let nf = w.pv[s.pv_nf(i) + k].clone();
-                let sel = w.per[p_nf0(s) + i].clone();
-                builder.assert_zero(sel.clone() * nz.clone() * (w.output(k) - nf.clone()));
-                builder.assert_zero(sel * (AB::Expr::ONE - nz.clone()) * nf);
+                builder.assert_zero(w.per[p_nf0(s) + i].clone() * (w.output(k) - nf));
             }
         }
         for j in 0..n {

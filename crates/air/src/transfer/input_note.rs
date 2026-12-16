@@ -1,5 +1,6 @@
 //! `InputNote`: a note being spent; value 0 makes it a dummy, whose other fields
-//! are free.
+//! are free. A dummy's nullifier comes from its key and blinding as a real
+//! input's does: a wallet draws both at random.
 
 use alloc::vec::Vec;
 

@@ -5,18 +5,15 @@
 //! field elements.
 //!
 //! `input_commitment`, `output_commitment`: input i's and output j's commitment.
-//! `is_real`: input i has a nonzero limb.
 //!
 //! `public_values`: the public values these inputs imply, with each dummy's own
-//! root and a zero nullifier, for soundness tests. It skips the statement's
-//! checks.
+//! root, for soundness tests. It skips the statement's checks.
 
 use alloc::vec::Vec;
 
 use orbinum_primitives::merkle::{self, PathStep};
 use orbinum_primitives::value::LIMBS;
-use orbinum_primitives::{note, Digest, Hasher, DIGEST_ELEMS as DIGEST, F};
-use p3_field::{Field, PrimeCharacteristicRing};
+use orbinum_primitives::{note, Digest, Hasher, F};
 
 use super::shape::Shape;
 use crate::common::{bytes_to_limbs16, header};
@@ -49,10 +46,6 @@ impl RawTransfer {
         h.compress(&header(&self.output[j], self.asset), &self.out_hidden[j])
     }
 
-    fn is_real(&self, i: usize) -> bool {
-        self.input[i].iter().any(|x| !x.is_zero())
-    }
-
     pub fn public_values(&self) -> Vec<F> {
         let h = Hasher::new();
         let n = self.shape.notes();
@@ -61,12 +54,8 @@ impl RawTransfer {
         for (cm, path) in cms.iter().zip(&self.path) {
             pv.extend(path.iter().fold(*cm, |cur, s| merkle::step(&h, &cur, s)));
         }
-        for (i, (cm, sk)) in cms.iter().zip(&self.sk).enumerate() {
-            pv.extend(if self.is_real(i) {
-                note::nullifier(&h, cm, sk)
-            } else {
-                [F::ZERO; DIGEST]
-            });
+        for (cm, sk) in cms.iter().zip(&self.sk) {
+            pv.extend(note::nullifier(&h, cm, sk));
         }
         for j in 0..n {
             pv.extend(self.output_commitment(&h, j));

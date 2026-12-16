@@ -11,6 +11,31 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- `orbinum-keys`: `ROTATE_KEY_CONTEXT` (`orbinum/v1/rotate-key`), the bound key's
+  consent to its replacement: `genesis_hash ‖ account ‖ nonce ‖ new_public_key`, the nonce
+  of the extrinsic that rotates as a little-endian u32. The node's `account-keys` pallet
+  requires it to replace a bound key.
+- `@orbinum/crypto`: `signRotateKey(root, account, genesisHash, target, nonce,
+  newPublicKey, randomness)`.
+- `vectors/account.json`: a `rotate-key` signature per case.
+
+### Changed
+
+- **Breaking** `orbinum-air` transfer: a dummy input (value 0) publishes its own nullifier
+  `C(C(tag(NF), CM), SK)` instead of zero, so a transfer no longer shows how many of its
+  inputs are real. The circuit binds every input's nullifier; only a real input's root is
+  bound. `TransferPublic::public_values` drops `NoRealInput` and `DummyRoot`
+  (`StatementError`) and refuses any two equal nullifiers. The pallet must require every
+  root to be known and spend every nullifier. `TransferWitness::statement` still refuses a
+  transfer with no real input (`WitnessError::NoRealInput`). A wallet draws a dummy's key
+  and blinding at random. The transfer proofs change (`pinned_proofs`), the statements do
+  not. The AIRs keep their v1 names: no chain had verified a v1 transfer, so the node stays
+  at statement version 1.
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed
@@ -65,6 +90,7 @@ changes are marked **breaking**.
 - Secrets are zeroed: the copy of the wallet root the API makes, the ML-DSA seed and its
   expanded key on drop; `signing::SecretKey` is not `Clone`.
 
-[Unreleased]: https://github.com/orbinum/crypto/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/orbinum/crypto/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/orbinum/crypto/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/orbinum/crypto/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/orbinum/crypto/releases/tag/v0.1.0

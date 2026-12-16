@@ -93,8 +93,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/common/proof/decode.rs` `decode`.
   - I2 An unshield statement refuses an asset at or above p and `Some` all-zero change commitment; public values come
     from the statement only. Enforced: `crates/air/src/unshield/unshield_public.rs` `UnshieldPublic::public_values`.
-  - I3 A transfer statement refuses a shape other than 2/4/8 or lists of unequal length, an asset at or above p, no real
-    input, a dummy root different from the first real input's, two equal real nullifiers. Enforced:
+  - I3 A transfer statement refuses a shape other than 2/4/8 or lists of unequal length, an asset at or above p, two
+    equal nullifiers. Enforced:
     `crates/air/src/transfer/transfer_public.rs` `TransferPublic::shape`, `TransferPublic::public_values`.
   - I4 The statement picks the AIR: `call` present selects the call AIR; a transfer is checked against the AIR of its
     shape and that AIR's height (`WrongShape`). Enforced: `crates/air/src/unshield/verifier.rs` `Verifier::verify`;
@@ -124,8 +124,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   - I9 A note header is exactly `[NOTE, limbs, public asset, 0…]`. Enforced:
     `crates/air/src/common/constraints/note_header.rs` `note_header`.
   - I10 The nullifier is `C(C(tag(NF), CM), SK)` with the `SK` whose owner opens the note; in a transfer `NZ = 1` iff the
-    input's limbs are non-zero, a real input's nullifier and root equal the public ones, a dummy's public nullifier is
-    zero. Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `right_half_is.rs`
+    input's limbs are non-zero, every input's nullifier equals the public one, a real input's root equals the public one.
+    Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `right_half_is.rs`
     `right_half_is`, `output_is.rs` `output_is`, `nonzero_flag.rs` `nonzero_flag`; `TransferAir::eval`.
   - I11 Each Merkle level orders `(cur, SIB)` by a boolean BIT and the last output is the public root. Enforced:
     `crates/air/src/common/constraints/merkle_level.rs` `merkle_level`; `UnshieldAir::eval` (`P_ROOT_OUT`).
@@ -154,7 +154,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 - input: witness and statement JSON, hex digests, decimal u128, entropy bytes, proof bytes to verify locally.
 - invariants:
   - I16 A witness is refused before proving when sums differ or overflow u128, the asset is at or above p, a path is not
-    20 levels, the shape is not 2/4/8 with equal counts, no input is real, or two real inputs spend one note. Enforced:
+    20 levels, the shape is not 2/4/8 with equal counts, no input is real, or two inputs share a nullifier. Enforced:
     `crates/air/src/transfer/transfer_witness.rs` `TransferWitness::raw`, `TransferWitness::statement`;
     `crates/air/src/unshield/unshield_witness.rs` (`WitnessError`); `crates/wasm/src/api/transfer/shape.rs` `shape`.
   - I17 `prove` takes exactly 64 caller bytes: the first 32 seed the hiding leaf salts, the last 32 the FRI masks of

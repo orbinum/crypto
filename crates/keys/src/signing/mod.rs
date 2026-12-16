@@ -34,7 +34,7 @@ mod sizes;
 
 pub use account_id::{account_id, ACCOUNT_SUFFIX};
 pub use address::{address, ADDRESS_LABEL};
-pub use contexts::{BIND_KEY_CONTEXT, EXTRINSIC_CONTEXT};
+pub use contexts::{BIND_KEY_CONTEXT, EXTRINSIC_CONTEXT, ROTATE_KEY_CONTEXT};
 pub use public_key::PublicKey1312;
 pub use scheme::ML_DSA_44;
 pub use secret_key::SecretKey;

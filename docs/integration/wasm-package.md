@@ -49,6 +49,7 @@ its caller (`crypto.getRandomValues`).
 | | `pqAccountId(publicKey)` | the account of a key |
 | | `signExtrinsic(root, account, signer, payload, randomness)` | the signature over `signer ‖ payload` (hex): `signer` the 32-byte account it is for, `randomness` 32 fresh random bytes |
 | | `signBindKey(root, account, genesisHash, target, randomness)` | the proof that binds the key to `target` |
+| | `signRotateKey(root, account, genesisHash, target, nonce, newPublicKey, randomness)` | the bound key's consent to its replacement by `newPublicKey` (1312 bytes in hex), for the extrinsic with `nonce` |
 | | `verifyExtrinsic(publicKey, signer, payload, signature)` | whether the signature verifies, as the runtime checks it |
 | Call accounts | `callDigest(view, index)`, `callAccount(call)` | the call digest; its EVM address |
 | Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, sk)`, `merkleRoot(leaf, path)` | digest |
