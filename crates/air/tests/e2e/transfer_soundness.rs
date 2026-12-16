@@ -11,7 +11,11 @@
 //! last output changed alone.
 //!
 //! `a_dummy_proves_no_membership`: any root for the dummy, and a corrupted dummy
-//! path, still verify: the statement and the pallet pin the dummy's root.
+//! path, still verify: the pallet requires every root to be known.
+//!
+//! `real_notes_and_dummies_in_any_slot`: a dummy publishes its own nullifier,
+//! nonzero and not the real input's. `rejects_a_dummy_with_another_nullifier`: a
+//! dummy publishing zero, or the real input's nullifier, instead of its own.
 //!
 //! Conservation covers every limb boundary carrying in both directions, the
 //! pre-gasless balance (outputs equal inputs with a fee on top) and theft (the
@@ -29,9 +33,9 @@
 //! input and an output); one value split non-canonically (limb 0 of 27 bits,
 //! limb 1 minus one).
 //!
-//! `rejects_a_dummy_that_adds_value`: a dummy (public nullifier 0, pinned root)
-//! that adds value: NZ = 1 is forced by its limbs, and then its nullifier must be
-//! the real one.
+//! `rejects_a_dummy_that_adds_value`: a dummy that adds value under the real
+//! input's root: NZ = 1 is forced by its limbs, and then its path must reach that
+//! root.
 //!
 //! `rejects_tampered_public_values`: every root, nullifier, commitment, the asset
 //! and the fee; the memo hash is bound by Fiat–Shamir (`production_prove_and_verify`
@@ -39,12 +43,12 @@
 //!
 //! The same note twice (`the_same_note_twice_is_refused_by_the_statement`): every
 //! hash is consistent and the circuit alone accepts it, both nullifiers being
-//! right; the statement, which the verifier reads first, refuses equal real
+//! right; the statement, which the verifier reads first, refuses equal
 //! nullifiers.
 
 use orbinum_air::transfer::*;
 use orbinum_primitives::value::{limbs, LIMBS, LIMB_BITS};
-use orbinum_primitives::{note, Hasher, DIGEST_ELEMS as DIGEST, F};
+use orbinum_primitives::{DIGEST_ELEMS as DIGEST, F};
 use p3_field::{Field, PrimeCharacteristicRing, PrimeField32};
 
 use crate::e2e_support::transfer::{assert_ok, assert_rejected, check, R};
@@ -163,8 +167,8 @@ fn rejects_a_dummy_that_adds_value() {
         raw.input[n - 1] = limbs(7);
         raw.output[0] = limbs(107);
         let mut bad = raw.public_values();
-        let nf = shape.pv_nf(n - 1);
-        bad[nf..nf + DIGEST].copy_from_slice(&pv[nf..nf + DIGEST]);
+        let root = shape.pv_root(n - 1);
+        bad[root..root + DIGEST].copy_from_slice(&pv[root..root + DIGEST]);
         assert_rejected(&raw, &bad);
     }
 }
@@ -249,7 +253,8 @@ fn real_notes_and_dummies_in_any_slot() {
             assert_ok(&w);
             let s = w.statement().unwrap();
             for i in (0..n).filter(|&i| i != slot) {
-                assert_eq!(s.nullifiers[i], [F::ZERO; DIGEST]);
+                assert_ne!(s.nullifiers[i], [F::ZERO; DIGEST]);
+                assert_ne!(s.nullifiers[i], s.nullifiers[slot]);
                 assert_eq!(s.roots[i], s.roots[slot], "a dummy repeats the real root");
             }
         }
@@ -268,14 +273,16 @@ fn a_dummy_proves_no_membership() {
 }
 
 #[test]
-fn rejects_a_dummy_with_a_nullifier() {
+fn rejects_a_dummy_with_another_nullifier() {
     for shape in Shape::ALL {
-        let (raw, mut pv) = honest(&witness(shape, &[100], &[100], 0));
-        let h = Hasher::new();
-        let nf = note::nullifier(&h, &raw.input_commitment(&h, 1), &raw.sk[1]);
+        let (raw, pv) = honest(&witness(shape, &[100], &[100], 0));
         let at = shape.pv_nf(1);
-        pv[at..at + DIGEST].copy_from_slice(&nf);
-        assert_rejected(&raw, &pv);
+        let mut zero = pv.clone();
+        zero[at..at + DIGEST].copy_from_slice(&[F::ZERO; DIGEST]);
+        assert_rejected(&raw, &zero);
+        let mut real = pv.clone();
+        real.copy_within(shape.pv_nf(0)..shape.pv_nf(0) + DIGEST, at);
+        assert_rejected(&raw, &real);
     }
 }
 

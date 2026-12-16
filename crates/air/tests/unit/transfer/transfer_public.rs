@@ -1,7 +1,10 @@
 //! `TransferPublic`.
 //!
-//! `statement_errors`: lists of different lengths, a non-canonical asset, no real
-//! input, and a dummy whose root is not the first real input's.
+//! `statement_errors`: lists of different lengths, a non-canonical asset, and two
+//! equal nullifiers.
+//!
+//! `a_dummy_is_not_told_apart`: a statement with one real input and dummies (any
+//! root, every nullifier nonzero) is accepted.
 //!
 //! `the_shape_is_three_lists_of_one_shape`: N roots, nullifiers and commitments
 //! for N ∈ {2, 4, 8}, and nothing else.
@@ -32,13 +35,21 @@ fn statement_errors() {
             Some(StatementError::AssetOutOfRange)
         );
         let mut bad = s.clone();
-        bad.nullifiers
-            .iter_mut()
-            .for_each(|x| *x = [F::ZERO; DIGEST]);
-        assert_eq!(bad.public_values().err(), Some(StatementError::NoRealInput));
-        let mut bad = witness(shape, &[100], &[100], 0).statement().unwrap();
-        bad.roots[1] = digest(77);
-        assert_eq!(bad.public_values().err(), Some(StatementError::DummyRoot));
+        bad.nullifiers[1] = bad.nullifiers[0];
+        assert_eq!(
+            bad.public_values().err(),
+            Some(StatementError::SameNoteTwice)
+        );
+    }
+}
+
+#[test]
+fn a_dummy_is_not_told_apart() {
+    for shape in Shape::ALL {
+        let mut s = witness(shape, &[100], &[100], 0).statement().unwrap();
+        assert!(s.nullifiers.iter().all(|x| *x != [F::ZERO; DIGEST]));
+        s.roots[1] = digest(77);
+        assert!(s.public_values().is_ok());
     }
 }
 

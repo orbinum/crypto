@@ -30,12 +30,15 @@
 //!
 //! - Each real input is proven against its own root (the notes may sit in
 //!   different trees) and reveals its nullifier.
-//! - An input of value 0 is a dummy: it proves no membership and its public
-//!   nullifier must be zero. The statement requires at least one real input and
-//!   pins a dummy's root to the first real input's.
-//! - Real nullifiers are public, so their distinctness is checked by the
-//!   statement (and the pallet), not the circuit: the same note twice gives the
-//!   same nullifier.
+//! - An input of value 0 is a dummy: it proves no membership, but reveals its
+//!   nullifier as a real input does, from its own key and blinding, so the
+//!   statement does not show how many inputs are real. Its root is free: the
+//!   pallet requires every root to be known, and a wallet repeats its real
+//!   input's. Outputs backed by dummies alone are worth nothing: their values and
+//!   the fee sum to zero, and the pallet charges a fee.
+//! - Nullifiers are public, so their distinctness is checked by the statement
+//!   (and the pallet), not the circuit: the same note twice gives the same
+//!   nullifier. A dummy's cannot be made another note's without that note's key.
 //! - `Σ in = Σ out + fee` over the integers, every value u128.
 //!
 //! Every permutation spans two rows (`common::permutation`). Input i takes the 25
@@ -48,7 +51,7 @@
 //!                      +2   cm    = C(hdr(NOTE, LIMB, asset), hid)   out == CM
 //!                      +3…  Merkle, 20 levels         +22: NZ·(out − ROOT_i) == 0
 //!                      +23  u     = C(tag(NF), CM)
-//!                      +24  nf    = C(u, SK)          NZ·(out − NF_i) == 0, (1 − NZ)·NF_i == 0
+//!                      +24  nf    = C(u, SK)          out == NF_i
 //! output j                  C(hdr(NOTE, LIMB, asset), hidden_j) == CM_j
 //! final row                 conservation
 //! ```

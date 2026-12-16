@@ -15,15 +15,15 @@ use crate::support::transfer::full;
 fn the_statement_comes_first_then_the_size_then_the_encoding() {
     let verifier = Verifier::new();
     let s = full(Shape::N2).statement().unwrap();
-    let mut empty = s.clone();
-    empty.nullifiers = vec![[F::ZERO; DIGEST]; 2];
+    let mut twice = s.clone();
+    twice.nullifiers = vec![[F::ZERO; DIGEST]; 2];
     let oversized = vec![0; MAX_PROOF_BYTES + 1];
     type Check = fn(&TransferPublic, &[u8]) -> Result<(), VerifyError>;
     let checks: [Check; 2] = [verify, |s, p| Verifier::new().verify(s, p)];
     for check in checks {
         assert_eq!(
-            check(&empty, &oversized),
-            Err(VerifyError::Statement(StatementError::NoRealInput))
+            check(&twice, &oversized),
+            Err(VerifyError::Statement(StatementError::SameNoteTwice))
         );
         assert_eq!(check(&s, &oversized), Err(VerifyError::TooLarge));
         assert_eq!(check(&s, &[9; 32]), Err(VerifyError::Malformed));

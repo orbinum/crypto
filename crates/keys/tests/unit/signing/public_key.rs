@@ -4,6 +4,7 @@
 
 use orbinum_keys::signing::{
     account_id, address, PublicKey1312, SecretKey, BIND_KEY_CONTEXT, EXTRINSIC_CONTEXT, ML_DSA_44,
+    ROTATE_KEY_CONTEXT,
 };
 
 const MSG: &[u8] = b"payload";
@@ -15,6 +16,7 @@ fn a_signature_verifies_under_its_key_message_and_context_only() {
     let sig = sk.sign(EXTRINSIC_CONTEXT, MSG, &[0; 32]).unwrap();
     assert!(pk.verify(EXTRINSIC_CONTEXT, MSG, &sig));
     assert!(!pk.verify(BIND_KEY_CONTEXT, MSG, &sig));
+    assert!(!pk.verify(ROTATE_KEY_CONTEXT, MSG, &sig));
     assert!(!pk.verify(EXTRINSIC_CONTEXT, b"payloae", &sig));
     assert!(!SecretKey::from_seed([2; 32])
         .public_key()

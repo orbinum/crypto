@@ -37,7 +37,8 @@ pub use memo::{
 pub use notes::{commitment_from_hidden, hidden_owner, merkle_root, note_commitment, nullifier};
 pub use prove_result::ProveResult;
 pub use signing::{
-    account_signer, pq_account_id, pq_address, sign_bind_key, sign_extrinsic, verify_extrinsic,
+    account_signer, pq_account_id, pq_address, sign_bind_key, sign_extrinsic, sign_rotate_key,
+    verify_extrinsic,
 };
 pub use transfer::{prove_transfer, verify_transfer};
 pub use unshield::{prove_unshield, verify_unshield};

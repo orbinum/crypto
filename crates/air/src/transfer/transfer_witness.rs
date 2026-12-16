@@ -6,16 +6,16 @@
 //! `raw`: the field form, with the signed carries an honest prover computes. The
 //! shape is the number of inputs, which must equal the number of outputs.
 //!
-//! `statement`: the statement as the pallet will see it: a dummy's nullifier is
-//! zero and its root repeats the first real input's. Refuses a transfer with no
-//! real input (`NoRealInput`) and two real inputs spending one note
-//! (`SameNoteTwice`).
+//! `statement`: the statement as the pallet will see it: every input's nullifier,
+//! a dummy's too, and a dummy's root repeating the first real input's. Refuses a
+//! transfer with no real input (`NoRealInput`: an honest one spends a note) and
+//! two inputs with one nullifier (`SameNoteTwice`).
 
 use alloc::vec::Vec;
 
 use orbinum_primitives::merkle::{self, TREE_DEPTH};
 use orbinum_primitives::value::{limbs, LIMBS, LIMB_BITS};
-use orbinum_primitives::{note, Hasher, DIGEST_ELEMS as DIGEST, F};
+use orbinum_primitives::{note, Hasher, F};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
 
 use super::input_note::InputNote;
@@ -115,16 +115,12 @@ impl TransferWitness {
         let h = Hasher::new();
         let mut roots = Vec::with_capacity(n);
         let mut nullifiers = Vec::with_capacity(n);
-        for (i, &is_real) in real.iter().enumerate() {
+        for i in 0..n {
             let cm = raw.input_commitment(&h, i);
             roots.push(
                 merkle::root(&h, &cm, &raw.path[i]).map_err(|_| WitnessError::WrongPathLength)?,
             );
-            nullifiers.push(if is_real {
-                note::nullifier(&h, &cm, &raw.sk[i])
-            } else {
-                [F::ZERO; DIGEST]
-            });
+            nullifiers.push(note::nullifier(&h, &cm, &raw.sk[i]));
         }
         let first_root = roots[first];
         for (root, _) in roots.iter_mut().zip(&real).filter(|(_, &r)| !r) {
@@ -141,11 +137,8 @@ impl TransferWitness {
         match statement.public_values() {
             Ok(_) => Ok(statement),
             Err(StatementError::SameNoteTwice) => Err(WitnessError::SameNoteTwice),
-            Err(StatementError::NoRealInput) => Err(WitnessError::NoRealInput),
             Err(StatementError::AssetOutOfRange) => Err(WitnessError::AssetOutOfRange),
-            Err(StatementError::WrongShape | StatementError::DummyRoot) => {
-                Err(WitnessError::WrongShape)
-            }
+            Err(StatementError::WrongShape) => Err(WitnessError::WrongShape),
         }
     }
 }

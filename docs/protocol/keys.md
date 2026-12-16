@@ -88,6 +88,7 @@ account     address ‖ 00×12
 |---|---|
 | `orbinum/v1/extrinsic` | `account ‖ payload`: the 32-byte account the extrinsic is signed for, then its signing payload as the runtime's `Verify` receives it (its blake2_256 when longer than 256 bytes). Naming the account keeps a signature for one account from being replayed for another bound to the same key. |
 | `orbinum/v1/bind-key` | `genesis_hash ‖ account`: the holder of the key binds it to that account |
+| `orbinum/v1/rotate-key` | `genesis_hash ‖ account ‖ nonce ‖ new_public_key`: the key bound to the account consents to its replacement by `new_public_key` (1312 bytes). `nonce` is the little-endian u32 nonce of the extrinsic that rotates, so the consent is spent with it. |
 
 - The context strings keep a signature for one kind of message from verifying as another.
 - A post-quantum account is an EVM account. The runtime maps an `H160` to
@@ -102,7 +103,9 @@ account     address ‖ 00×12
   new scheme takes a new byte, and a byte is never reused.
 - A classical account (EVM, sr25519, ed25519) keeps its address and funds: it binds a
   post-quantum key with the `bind-key` proof, and from then on only that key signs for it.
-  The node documents the binding (pallet `account-keys`).
+  Replacing a bound key takes the new key's `bind-key` proof and the bound key's
+  `rotate-key` consent, so a stolen classical key alone cannot take over an account that
+  bound one. The node documents the binding (pallet `account-keys`).
 
 ## `orbpq1` addresses
 

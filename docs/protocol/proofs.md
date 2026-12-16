@@ -44,19 +44,20 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
   smallest shape that fits, using value-0 notes. A transaction reveals its shape, not how
   many of its notes are real.
 - Real inputs: each is proven against its own root and reveals its nullifier.
-- Dummy inputs (value 0): a dummy proves no membership, and its public nullifier must be
-  zero.
+- Dummy inputs (value 0): a dummy proves no membership, but reveals its nullifier
+  `C(C(tag(NF), CM), SK)` as a real input does. A wallet draws the dummy's key and blinding
+  at random and repeats a real input's root, so nothing public tells a dummy from a real
+  input. A dummy cannot take another note's nullifier without that note's key.
 - Conservation: `Σ in = Σ out + fee` holds exactly over `u128`. Accumulated limbs and signed
   carries never wrap around p.
 - `TransferPublic::public_values` refuses, before any proof is read, what the circuit leaves
   to the statement:
   - lists of different lengths, or a shape other than 2, 4 or 8;
   - a non-canonical asset;
-  - no real input;
-  - a dummy whose root is not the first real input's;
-  - two equal real nullifiers.
-- The pallet still checks that every real root is known and that no real nullifier is
-  spent.
+  - two equal nullifiers.
+- The pallet still checks that every root is known (the circuit leaves a dummy's free) and
+  that no nullifier is spent, and it charges a fee. A transfer of dummies alone balances
+  only with zero outputs and a zero fee, so it creates nothing and the pallet refuses it.
 
 ## Trace design
 
