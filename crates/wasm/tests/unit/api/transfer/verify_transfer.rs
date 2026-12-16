@@ -14,7 +14,7 @@ fn a_statement_that_is_not_json_is_refused() {
 #[test]
 fn bytes_that_are_not_a_proof_are_refused() {
     let s = TransferStatementJson {
-        air: "orbinum/transfer/v3-n2".into(),
+        air: "orbinum/transfer/v1-n2".into(),
         roots: vec![hex48(1); 2],
         nullifiers: vec![hex48(2), hex48(3)],
         commitments: vec![hex48(4), hex48(5)],

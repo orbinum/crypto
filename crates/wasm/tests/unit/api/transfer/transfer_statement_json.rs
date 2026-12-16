@@ -47,7 +47,7 @@ fn it_is_the_airs_statement() {
 #[test]
 fn its_json_is_camel_case_and_strict() {
     let text = serde_json::to_string(&TransferStatementJson::from(&public(2))).unwrap();
-    assert!(text.starts_with("{\"air\":\"orbinum/transfer/v3-n2\",\"roots\":["));
+    assert!(text.starts_with("{\"air\":\"orbinum/transfer/v1-n2\",\"roots\":["));
     assert!(text.contains("\"memoHash\":\""));
     let back: TransferStatementJson = serde_json::from_str(&text).unwrap();
     assert_eq!(back, TransferStatementJson::from(&public(2)));

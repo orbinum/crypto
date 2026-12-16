@@ -7,7 +7,7 @@ use crate::support::{hex48, transfer_witness};
 
 fn statement(roots: usize, commitments: usize) -> String {
     serde_json::to_string(&TransferStatementJson {
-        air: "orbinum/transfer/v3-n2".into(),
+        air: "orbinum/transfer/v1-n2".into(),
         roots: vec![hex48(1); roots],
         nullifiers: vec![hex48(2); roots],
         commitments: vec![hex48(3); commitments],

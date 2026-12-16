@@ -17,8 +17,8 @@ The wallets run the prover. Every node of the chain runs the verifier.
 - **Specified by its vectors.** `vectors/` pins every output that another implementation
   (TypeScript SDK, indexer, node) must reproduce.
 
-Status: testnet. Version 0.1.0, not yet released; the consumers build from a sibling
-checkout. No external audit yet.
+Status: testnet. Version 0.2.0: the node pins its tag and wallets install
+`@orbinum/crypto` from npm. No external audit yet.
 
 ## Crates
 

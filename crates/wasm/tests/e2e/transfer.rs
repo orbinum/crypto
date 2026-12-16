@@ -38,7 +38,7 @@ fn transfer_round_trip() {
     api::verify_transfer(&statement, &proof).unwrap();
     assert!(api::verify_unshield(&statement, &proof).is_err());
     let s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v3-n2"));
+    assert_eq!(s["air"], json!("orbinum/transfer/v1-n2"));
 }
 
 #[test]
@@ -63,8 +63,8 @@ fn transfer_of_four_round_trip() {
     let (statement, proof) = api::prove_transfer(&w.to_string(), &[4u8; 64]).unwrap();
     api::verify_transfer(&statement, &proof).unwrap();
     let mut s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v3-n4"));
-    s["air"] = json!("orbinum/transfer/v3-n2");
+    assert_eq!(s["air"], json!("orbinum/transfer/v1-n4"));
+    s["air"] = json!("orbinum/transfer/v1-n2");
     assert!(api::verify_transfer(&s.to_string(), &proof).is_err());
 
     let mut three = w.clone();
@@ -82,10 +82,10 @@ fn transfer_of_eight_round_trip() {
     let (statement, proof) = api::prove_transfer(&w.to_string(), &[8u8; 64]).unwrap();
     api::verify_transfer(&statement, &proof).unwrap();
     let mut s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v3-n8"));
+    assert_eq!(s["air"], json!("orbinum/transfer/v1-n8"));
     for field in ["roots", "nullifiers", "commitments"] {
         assert_eq!(s[field].as_array().unwrap().len(), 8, "{field}");
     }
-    s["air"] = json!("orbinum/transfer/v3-n4");
+    s["air"] = json!("orbinum/transfer/v1-n4");
     assert!(api::verify_transfer(&s.to_string(), &proof).is_err());
 }

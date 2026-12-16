@@ -22,7 +22,7 @@ fn the_first_bad_note_is_reported() {
 #[test]
 fn the_first_bad_digest_is_reported() {
     let s = TransferStatementJson {
-        air: "orbinum/transfer/v3-n2".into(),
+        air: "orbinum/transfer/v1-n2".into(),
         roots: vec![hex48(1), "ff".repeat(48)],
         nullifiers: vec![hex48(2); 2],
         commitments: vec![hex48(3); 2],

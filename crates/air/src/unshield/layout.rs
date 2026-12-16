@@ -28,7 +28,7 @@ use super::row_out::row_out;
 use crate::common::P2;
 use crate::config::{rows_for_zk, PARAMS};
 
-pub const AIR_ID: &str = "orbinum/unshield/v2";
+pub const AIR_ID: &str = "orbinum/unshield/v1";
 pub const CALL_AIR_ID: &str = "orbinum/unshield-call/v1";
 pub const TRACE_ROWS: usize = rows_for_zk(PARAMS.num_queries);
 pub const MAX_PROOF_BYTES: usize = 256 * 1024;

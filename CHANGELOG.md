@@ -11,12 +11,19 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Changed
 
 - `orbinum-memo`: `chacha20poly1305` 0.11 (`aead` 0.6): the memo AEAD seals and opens
   through `AeadInOut`, with fixed-size keys, nonces and tags instead of the deprecated
   `from_slice`. The dependency tree drops `opaque-debug` and `version_check`.
 - `orbinum-keys`: `ml-kem` 0.3.7 (declared minimum raised from 0.3.4). `rand` 0.10.5.
+- **Breaking** for stored statement JSON: the AIR names start at v1, with the node's
+  statement version 1: `orbinum/transfer/v1-n{2,4,8}` (was `v3-n…`) and
+  `orbinum/unshield/v1` (was `v2`); `orbinum/unshield-call/v1` keeps its name. A name labels a statement and is checked by the wasm against the shape; it is not in
+  the transcript, so proofs and the pinned digests are unchanged. A statement JSON that names
+  an old AIR is refused by `verifyTransfer`.
 - Keys, addresses, memos and proofs are unchanged: every vector passes as it is.
 
 ## [0.1.0] - 2026-12-13
@@ -58,5 +65,6 @@ changes are marked **breaking**.
 - Secrets are zeroed: the copy of the wallet root the API makes, the ML-DSA seed and its
   expanded key on drop; `signing::SecretKey` is not `Clone`.
 
-[Unreleased]: https://github.com/orbinum/crypto/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/orbinum/crypto/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/orbinum/crypto/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/orbinum/crypto/releases/tag/v0.1.0

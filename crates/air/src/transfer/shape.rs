@@ -67,9 +67,9 @@ impl Shape {
 
     pub const fn air_id(self) -> &'static str {
         match self.0 {
-            2 => "orbinum/transfer/v3-n2",
-            4 => "orbinum/transfer/v3-n4",
-            _ => "orbinum/transfer/v3-n8",
+            2 => "orbinum/transfer/v1-n2",
+            4 => "orbinum/transfer/v1-n4",
+            _ => "orbinum/transfer/v1-n8",
         }
     }
 
