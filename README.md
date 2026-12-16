@@ -76,9 +76,6 @@ depending on `primitives` only.
 - [Upstream contributions](docs/dependencies/upstream-contributions.md): the plan to move
   the [p3-air patch](patches/p3-air/ORBINUM.md) into Plonky3.
 
-The design decisions behind these choices, with their measurements, are recorded in the
-node repository's `PQ_MIGRATION.md`.
-
 ## Quick start
 
 ```sh

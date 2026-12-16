@@ -13,7 +13,7 @@
 //!   resistance, ~128 against a quantum adversary) and Fiat–Shamir over
 //!   SHA3-256, FIPS 202 both. Chosen by benchmark over Poseidon2, Keccak-256,
 //!   SHA-256 and BLAKE3: 4–5× faster to prove than width-32 Poseidon2, smaller
-//!   proofs, and the conjectured bits kept (node `PQ_MIGRATION.md`, D14).
+//!   proofs, and the conjectured bits kept.
 //! - Zero knowledge: `HidingFriPcs` with salted leaves (5 elements, 155 bits).
 //!
 //! The protocol's own hash (notes, nullifiers, the pool tree, inside the AIR) is
