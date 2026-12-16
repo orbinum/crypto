@@ -11,7 +11,7 @@ fn air_ids_name_every_transfer_shape() {
     for n in [2, 4, 8] {
         assert_eq!(
             ids["transfer"][format!("n{n}")],
-            json!(format!("orbinum/transfer/v3-n{n}"))
+            json!(format!("orbinum/transfer/v1-n{n}"))
         );
     }
 }

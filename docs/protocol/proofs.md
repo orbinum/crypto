@@ -14,9 +14,9 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 
 | AIR id | Statement | Public values |
 |---|---|---|
-| `orbinum/unshield/v2` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
+| `orbinum/unshield/v1` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
 | `orbinum/unshield-call/v1` | The same spend into a keyless call account | the above, plus the call digest |
-| `orbinum/transfer/v3-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
+| `orbinum/transfer/v1-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
 
 `shield` has no proof. The pool computes the commitment from the hidden owner it is given
 (see [primitives](primitives.md)).

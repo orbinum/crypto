@@ -17,8 +17,8 @@ The wallets run the prover. Every node of the chain runs the verifier.
 - **Specified by its vectors.** `vectors/` pins every output that another implementation
   (TypeScript SDK, indexer, node) must reproduce.
 
-Status: testnet. Version 0.1.0, not yet released; the consumers build from a sibling
-checkout. No external audit yet.
+Status: testnet. Version 0.2.0: the node pins its tag and wallets install
+`@orbinum/crypto` from npm. No external audit yet.
 
 ## Crates
 
@@ -75,9 +75,6 @@ depending on `primitives` only.
   cryptography and how each piece is pinned.
 - [Upstream contributions](docs/dependencies/upstream-contributions.md): the plan to move
   the [p3-air patch](patches/p3-air/ORBINUM.md) into Plonky3.
-
-The design decisions behind these choices, with their measurements, are recorded in the
-node repository's `PQ_MIGRATION.md`.
 
 ## Quick start
 

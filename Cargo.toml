@@ -4,7 +4,7 @@ members = ["crates/primitives", "crates/keys", "crates/memo", "crates/air", "cra
 exclude = ["patches"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/orbinum/crypto"

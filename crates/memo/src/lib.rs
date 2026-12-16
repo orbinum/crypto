@@ -1,4 +1,4 @@
-//! Orbinum post-quantum memos (D6, `PQ_MIGRATION.md` 7.5).
+//! Orbinum post-quantum memos.
 //!
 //! ```text
 //! layout      format bytes, sizes and offsets: all the chain reads
