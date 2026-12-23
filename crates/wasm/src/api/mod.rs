@@ -4,6 +4,7 @@
 //! ```text
 //! error/      the error type, its result and its constructor
 //! encoding/   hex digests, 32-byte strings, decimal u128s, JSON, entropy
+//! hash/       the hasher every function shares
 //! path/       a Merkle path as JSON
 //! keys/       spending key, owner, `orbpq1` address, bound outputs and view key
 //! signing/    the account's ML-DSA-44 key: public key, account, signatures
@@ -19,6 +20,7 @@ mod air_ids;
 mod call;
 mod encoding;
 mod error;
+mod hash;
 mod keys;
 mod memo;
 mod notes;
