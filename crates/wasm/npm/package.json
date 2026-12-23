@@ -1,6 +1,6 @@
 {
   "name": "@orbinum/crypto",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Orbinum's post-quantum cryptography in wasm: keys, orbpq1 addresses and payment requests, encrypted memos, ML-DSA-44 account signatures, and the unshield/transfer STARK prover (Plonky3, KoalaBear).",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/orbinum/crypto.git", "directory": "crates/wasm" },

@@ -11,6 +11,15 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+### Fixed
+
+- `@orbinum/crypto`: every function shares one Poseidon1 hasher, built on first use. Each
+  call built its own, and computing the permutation's optimized constants cost more than the
+  hashes it made: opening a wallet's state, which checks each note's owner, commitment and
+  nullifier, spent half its time there.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added
@@ -90,7 +99,8 @@ changes are marked **breaking**.
 - Secrets are zeroed: the copy of the wallet root the API makes, the ML-DSA seed and its
   expanded key on drop; `signing::SecretKey` is not `Clone`.
 
-[Unreleased]: https://github.com/orbinum/crypto/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/orbinum/crypto/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/orbinum/crypto/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/orbinum/crypto/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/orbinum/crypto/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/orbinum/crypto/releases/tag/v0.1.0
