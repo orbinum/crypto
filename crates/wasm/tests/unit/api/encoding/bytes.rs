@@ -25,7 +25,7 @@ fn any_other_length_is_refused() {
     let note = serde_json::json!({ "value": "1", "asset": 0, "blinding": "11".repeat(47) });
     let ck = api::self_channel(&[1u8; 32], 0).unwrap();
     assert_eq!(
-        api::seal_tagged(&ck, 1, &note.to_string()),
+        api::seal_tagged(&ck, 1, &hex48(9), &note.to_string()),
         Err(Error("note blinding: expected 48 bytes, got 47".into()))
     );
 }

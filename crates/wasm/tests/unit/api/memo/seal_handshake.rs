@@ -1,7 +1,8 @@
 //! `seal_handshake` is the memo crate's handshake to the bundle's key and owner, with
 //! the account's encapsulation seed and outgoing secret of the index, so the same call
-//! seals the same memo. It refuses a bundle it cannot read, an address it cannot
-//! decode, and a bundle that is not the address's.
+//! seals the same memo, under the commitment of the note to the bundle's owner. It
+//! refuses a bundle it cannot read, an address it cannot decode, and a bundle that is
+//! not the address's.
 
 use orbinum_keys::address::Bundle;
 use orbinum_keys::derive::WalletRoot;
@@ -10,7 +11,7 @@ use orbinum_primitives::digest_to_bytes;
 use orbinum_wasm::api::{self, Error};
 use serde_json::Value;
 
-use crate::support::{note, parse, ALICE, BOB};
+use crate::support::{cm, note, parse, ALICE, BOB};
 
 fn seal(address: &str, bundle: &str) -> Result<Value, Error> {
     api::seal_handshake(&ALICE, 0, 2, address, bundle, &note("8")).map(|s| parse(&s))
@@ -28,11 +29,16 @@ fn it_is_the_memo_crates_handshake() {
         asset: 0,
         blinding: [0x11; 48],
     };
+    let leaf: [u8; 48] = hex::decode(cm(bob["owner"].as_str().unwrap(), "8"))
+        .unwrap()
+        .try_into()
+        .unwrap();
     let (memo, ck) = handshake::seal(
         &bundle.kem,
         &digest_to_bytes(&bundle.owner),
         &alice.encapsulation_seed(0, 2, &bundle.kem),
         &account::outgoing_secret(&alice, 0, 2),
+        &leaf,
         &plain,
     );
     assert_eq!(sealed["memo"], hex::encode(memo));

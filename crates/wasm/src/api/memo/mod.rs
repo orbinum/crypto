@@ -1,7 +1,9 @@
 //! Memos across the boundary (D6). A channel travels as its `ck_0`, 32 bytes hex; a
 //! note as `{ value, asset, blinding }`, value a decimal string and blinding a 48-byte
-//! digest in hex. Opening returns `None` for a memo that is not the caller's, the
-//! common case while scanning.
+//! digest in hex. Every key that seals a note is bound to the note's commitment: a
+//! sealer computes it from the note and its owner, an opener takes the commitment of
+//! the leaf the memo came with. Opening returns `None` for a memo that is not the
+//! caller's, the common case while scanning.
 //!
 //! ```text
 //! note_json        NoteJson: a note as JSON
@@ -10,6 +12,7 @@
 //! sent_json        SentJson: what the sender of a handshake recovers
 //! channel          a channel from its hex
 //! note             a note plaintext from its JSON
+//! note_cm          the commitment a note's keys are bound to
 //! from_plaintext   a note plaintext as `NoteJson`
 //! to_json          a value as JSON
 //! memo_format      a memo's format
@@ -30,6 +33,7 @@ mod from_plaintext;
 mod memo_format;
 mod memo_tag;
 mod note;
+mod note_cm;
 mod note_json;
 mod open_handshake;
 mod open_outgoing;

@@ -1,5 +1,5 @@
-//! The memo of an open channel: `0x11 ‖ tag_n ‖ AEAD(mk_n, plaintext)`, the format byte
-//! and the tag as additional data.
+//! The memo of an open channel: `0x11 ‖ tag_n ‖ AEAD(note_key(mk_n, cm), plaintext)`, the
+//! format byte and the tag as additional data, the key bound to the note's commitment.
 //!
 //! ```text
 //! seal     a note into message n's memo

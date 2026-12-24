@@ -1,0 +1,15 @@
+//! `note_key`: `kdf(NOTE_KEY, key ‖ cm)`, the key that seals a note: a channel
+//! message's key, or a handshake's recovery key, bound to the commitment of the
+//! note it seals. The chain enforces one note per commitment, so a message index or
+//! an encapsulation seed that a wallet repeats (two devices restored from one
+//! mnemonic, a restore with a payment in flight) never seals two notes under one
+//! key and the zero nonce.
+
+use orbinum_primitives::DIGEST_BYTES;
+
+use super::labels;
+use super::shake::kdf;
+
+pub fn note_key(key: &[u8; 32], cm: &[u8; DIGEST_BYTES]) -> [u8; 32] {
+    kdf(labels::NOTE_KEY, &[key, cm])
+}

@@ -5,7 +5,7 @@
 use orbinum_memo::layout::*;
 use orbinum_memo::{account, handshake};
 
-use crate::support::{bundle, note_of, owner_bytes, root};
+use crate::support::{bundle, note_of, owner_bytes, root, CM};
 
 #[test]
 fn a_handshake_with_any_byte_changed_is_refused() {
@@ -17,6 +17,7 @@ fn a_handshake_with_any_byte_changed_is_refused() {
         &owner_bytes(&bob, 0),
         &alice.encapsulation_seed(0, 0, &b.kem),
         &out,
+        &CM,
         &note_of(1),
     );
     let sk = bob.kem_key(0);
@@ -30,12 +31,15 @@ fn a_handshake_with_any_byte_changed_is_refused() {
         let mut bad = memo;
         bad[i] ^= 0x40;
         if !(HS_OUT_CT..HS_NOTE_CT).contains(&i) {
-            assert!(handshake::open(&sk, &bad).is_none(), "recipient, byte {i}");
+            assert!(
+                handshake::open(&sk, &CM, &bad).is_none(),
+                "recipient, byte {i}"
+            );
         }
         assert!(
-            handshake::open_outgoing(&out, &bad).is_none(),
+            handshake::open_outgoing(&out, &CM, &bad).is_none(),
             "sender, byte {i}"
         );
     }
-    assert!(handshake::open(&sk, &memo[..HANDSHAKE_LEN - 1]).is_none());
+    assert!(handshake::open(&sk, &CM, &memo[..HANDSHAKE_LEN - 1]).is_none());
 }

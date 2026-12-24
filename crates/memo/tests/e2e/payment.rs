@@ -8,7 +8,7 @@
 use orbinum_memo::layout::*;
 use orbinum_memo::{account, handshake, tagged};
 
-use crate::support::{bundle, note_of, owner_bytes, root, sent_handshake};
+use crate::support::{bundle, note_of, owner_bytes, root, sent_handshake, CM};
 
 #[test]
 fn a_handshake_opens_for_its_recipient_and_the_sender_recovers_it() {
@@ -21,27 +21,33 @@ fn a_handshake_opens_for_its_recipient_and_the_sender_recovers_it() {
         &owner_bytes(&bob, 0),
         &eseed,
         &out,
+        &CM,
         &note_of(9),
     );
     assert_eq!(memo.len(), HANDSHAKE_LEN);
     assert_eq!(format_of(&memo), Some(Format::Handshake));
 
-    let opened = handshake::open(&bob.kem_key(0), &memo).expect("Bob's");
+    let opened = handshake::open(&bob.kem_key(0), &CM, &memo).expect("Bob's");
     assert!(opened.channel == channel);
     assert_eq!(opened.note, note_of(9));
-    assert!(handshake::open(&root(3).kem_key(0), &memo).is_none());
-    assert!(handshake::open(&bob.kem_key(1), &memo).is_none());
+    assert!(handshake::open(&root(3).kem_key(0), &CM, &memo).is_none());
+    assert!(handshake::open(&bob.kem_key(1), &CM, &memo).is_none());
 
-    let sent = handshake::open_outgoing(&out, &memo).expect("Alice's");
+    let sent = handshake::open_outgoing(&out, &CM, &memo).expect("Alice's");
     assert!(sent.channel == channel);
     assert_eq!(sent.owner, owner_bytes(&bob, 0));
-    assert_eq!(handshake::open_sent_note(&sent, &memo), Some(note_of(9)));
-    assert!(handshake::open_outgoing(&account::outgoing_secret(&alice, 0, 8), &memo).is_none());
-    assert!(handshake::open_outgoing(&account::outgoing_secret(&bob, 0, 7), &memo).is_none());
-
-    let next = tagged::seal(&channel.message(1), &note_of(10));
     assert_eq!(
-        tagged::open(&opened.channel.message(1), &next),
+        handshake::open_sent_note(&sent, &CM, &memo),
+        Some(note_of(9))
+    );
+    assert!(
+        handshake::open_outgoing(&account::outgoing_secret(&alice, 0, 8), &CM, &memo).is_none()
+    );
+    assert!(handshake::open_outgoing(&account::outgoing_secret(&bob, 0, 7), &CM, &memo).is_none());
+
+    let next = tagged::seal(&channel.message(1), &CM, &note_of(10));
+    assert_eq!(
+        tagged::open(&opened.channel.message(1), &CM, &next),
         Some(note_of(10))
     );
 }
@@ -51,7 +57,7 @@ fn a_payment_runs_from_its_handshake_along_the_channel_and_back_to_the_sender() 
     let (alice, bob) = (root(1), root(2));
     let (first, channel, _) = sent_handshake(100);
     let following: Vec<_> = (1..=4)
-        .map(|n| tagged::seal(&channel.message(n), &note_of(100 + n as u128)))
+        .map(|n| tagged::seal(&channel.message(n), &CM, &note_of(100 + n as u128)))
         .collect();
 
     let chain: Vec<&[u8]> = core::iter::once(&first[..])
@@ -65,7 +71,7 @@ fn a_payment_runs_from_its_handshake_along_the_channel_and_back_to_the_sender() 
         assert_eq!(format_of(memo), Some(Format::Tagged));
     }
 
-    let opened = handshake::open(&bob.kem_key(0), chain[0]).expect("Bob's");
+    let opened = handshake::open(&bob.kem_key(0), &CM, chain[0]).expect("Bob's");
     assert_eq!(opened.note, note_of(100));
     let window = opened.channel.messages(1, 8);
     let mut received = Vec::new();
@@ -75,24 +81,26 @@ fn a_payment_runs_from_its_handshake_along_the_channel_and_back_to_the_sender() 
             .iter()
             .find(|m| m.tag == tag)
             .expect("a tag Bob scans for");
-        received.push(tagged::open(message, memo).expect("Bob's message"));
+        received.push(tagged::open(message, &CM, memo).expect("Bob's message"));
     }
     assert_eq!(received, (101..=104).map(note_of).collect::<Vec<_>>());
 
     let recovered: Vec<_> = (0..8)
-        .filter_map(|i| handshake::open_outgoing(&account::outgoing_secret(&alice, 0, i), chain[0]))
+        .filter_map(|i| {
+            handshake::open_outgoing(&account::outgoing_secret(&alice, 0, i), &CM, chain[0])
+        })
         .collect();
     assert_eq!(recovered.len(), 1);
     let sent = &recovered[0];
     assert!(sent.channel == opened.channel);
     assert_eq!(sent.owner, owner_bytes(&bob, 0));
     assert_eq!(
-        handshake::open_sent_note(sent, chain[0]),
+        handshake::open_sent_note(sent, &CM, chain[0]),
         Some(note_of(100))
     );
     for (n, memo) in chain[1..].iter().enumerate() {
         assert_eq!(
-            tagged::open(&sent.channel.message(n as u32 + 1), memo),
+            tagged::open(&sent.channel.message(n as u32 + 1), &CM, memo),
             Some(note_of(101 + n as u128))
         );
     }

@@ -11,7 +11,7 @@
 use orbinum_wasm::api::{self, TransferStatementJson, UnshieldStatementJson};
 use serde_json::{json, Value};
 
-use crate::support::{note, parse, transfer_witness, unshield_witness, ALICE, BOB};
+use crate::support::{cm, hex48, note, parse, transfer_witness, unshield_witness, ALICE, BOB};
 
 fn keys(v: &Value) -> Vec<&str> {
     let mut k: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
@@ -93,13 +93,22 @@ fn every_json_output_has_its_fields() {
     );
     assert_eq!(keys(&sealed), ["channel", "memo"]);
     let memo = hex::decode(sealed["memo"].as_str().unwrap()).unwrap();
-    let opened = parse(&api::open_handshake(&BOB, 0, &memo).unwrap().unwrap());
+    let leaf = cm(bob["owner"].as_str().unwrap(), "3");
+    let opened = parse(&api::open_handshake(&BOB, 0, &leaf, &memo).unwrap().unwrap());
     assert_eq!(keys(&opened), ["channel", "note"]);
     assert_eq!(keys(&opened["note"]), ["asset", "blinding", "value"]);
-    let sent = parse(&api::open_outgoing(&ALICE, 0, 0, &memo).unwrap().unwrap());
+    let sent = parse(
+        &api::open_outgoing(&ALICE, 0, 0, &leaf, &memo)
+            .unwrap()
+            .unwrap(),
+    );
     assert_eq!(keys(&sent), ["channel", "note", "owner"]);
     let ck = opened["channel"].as_str().unwrap();
-    let tagged = api::seal_tagged(ck, 1, &note("4")).unwrap();
-    let note_out = parse(&api::open_tagged(ck, 1, &tagged).unwrap().unwrap());
+    let tagged = api::seal_tagged(ck, 1, &hex48(9), &note("4")).unwrap();
+    let note_out = parse(
+        &api::open_tagged(ck, 1, &cm(&hex48(9), "4"), &tagged)
+            .unwrap()
+            .unwrap(),
+    );
     assert_eq!(note_out, parse(&note("4")));
 }

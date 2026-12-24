@@ -12,13 +12,18 @@
 //! ```
 //!
 //! ```text
-//! TAGGED     0x11 ‖ tag(16) ‖ AEAD(mk_n, plaintext)
-//! HANDSHAKE  0x12 ‖ ct_xwing(1120) ‖ out_tag(16) ‖ AEAD(k_out, ss ‖ owner) ‖ AEAD(mk_0, plaintext)
+//! TAGGED     0x11 ‖ tag(16) ‖ AEAD(note_key(mk_n, cm), plaintext)
+//! HANDSHAKE  0x12 ‖ ct_xwing(1120) ‖ out_tag(16) ‖ AEAD(k_out, ss ‖ owner) ‖ AEAD(note_key(mk_0, cm), plaintext)
 //! ```
 //!
 //! A handshake is message 0 of the channel it opens, so tagged memos start at message
 //! `FIRST_TAGGED` (1) on every channel. Its recovery key `k_out` derives from the
 //! sender's outgoing secret and the X-Wing ciphertext, and binds the sealed note.
+//!
+//! Every key that seals a note is bound to its commitment `cm` (`kdf::note_key`), which
+//! the chain never repeats: a message index or encapsulation seed a wallet repeats
+//! never seals two notes under one key and the zero nonce. Whoever opens a memo has
+//! the commitment of the leaf it came with.
 //!
 //! Every function that opens a memo returns `None` for one that is not the caller's:
 //! a wallet tries memos it cannot tell apart from noise, so failing is the common

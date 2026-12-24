@@ -4,7 +4,7 @@
 use orbinum_memo::ChainKey;
 use orbinum_wasm::api::{self, Error};
 
-use crate::support::note;
+use crate::support::{hex48, note};
 
 #[test]
 fn a_channel_is_its_chain_key() {
@@ -26,8 +26,11 @@ fn a_channel_of_the_wrong_length_is_refused() {
     let refused = Error("channel: expected 32 bytes, got 31".into());
     assert_eq!(api::channel_tags(&short, 0, 1).unwrap_err(), refused);
     assert_eq!(
-        api::seal_tagged(&short, 1, &note("1")).unwrap_err(),
+        api::seal_tagged(&short, 1, &hex48(9), &note("1")).unwrap_err(),
         refused
     );
-    assert_eq!(api::open_tagged(&short, 0, &[]).unwrap_err(), refused);
+    assert_eq!(
+        api::open_tagged(&short, 0, &hex48(9), &[]).unwrap_err(),
+        refused
+    );
 }

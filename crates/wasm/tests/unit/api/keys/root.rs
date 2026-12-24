@@ -3,7 +3,7 @@
 
 use orbinum_wasm::api::{self, Error};
 
-use crate::support::{note, ALICE, BOB};
+use crate::support::{hex48, note, ALICE, BOB};
 
 #[test]
 fn a_root_of_any_length_but_32_is_refused() {
@@ -18,8 +18,14 @@ fn a_root_of_any_length_but_32_is_refused() {
         assert_eq!(api::view_key(&r, 0).unwrap_err(), refused);
         assert_eq!(api::self_channel(&r, 0).unwrap_err(), refused);
         assert_eq!(api::outgoing_tag(&r, 0, 0).unwrap_err(), refused);
-        assert_eq!(api::open_handshake(&r, 0, &[]).unwrap_err(), refused);
-        assert_eq!(api::open_outgoing(&r, 0, 0, &[]).unwrap_err(), refused);
+        assert_eq!(
+            api::open_handshake(&r, 0, &hex48(9), &[]).unwrap_err(),
+            refused
+        );
+        assert_eq!(
+            api::open_outgoing(&r, 0, 0, &hex48(9), &[]).unwrap_err(),
+            refused
+        );
         assert_eq!(
             api::seal_handshake(
                 &r,

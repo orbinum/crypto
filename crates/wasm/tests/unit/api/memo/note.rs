@@ -6,8 +6,10 @@ use orbinum_memo::{tagged, ChainKey, NotePlaintext};
 use orbinum_wasm::api::{self, Error};
 use serde_json::json;
 
+use crate::support::hex48;
+
 fn seal(note: serde_json::Value) -> Result<Vec<u8>, Error> {
-    api::seal_tagged(&"44".repeat(32), 1, &note.to_string())
+    api::seal_tagged(&"44".repeat(32), 1, &hex48(9), &note.to_string())
 }
 
 #[test]
@@ -17,9 +19,14 @@ fn a_note_is_its_plaintext() {
         asset: 3,
         blinding: [0x11; 48],
     };
+    let leaf: [u8; 48] =
+        hex::decode(api::note_commitment("9", 3, &hex48(9), &"11".repeat(48)).unwrap())
+            .unwrap()
+            .try_into()
+            .unwrap();
     assert_eq!(
         seal(json!({ "value": "9", "asset": 3, "blinding": "11".repeat(48) })).unwrap(),
-        tagged::seal(&ChainKey([0x44; 32]).message(1), &plain).to_vec()
+        tagged::seal(&ChainKey([0x44; 32]).message(1), &leaf, &plain).to_vec()
     );
 }
 

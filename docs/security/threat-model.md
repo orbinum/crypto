@@ -183,14 +183,18 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     caller's. Enforced: `crates/memo/src/handshake/open.rs` `open`, `open_outgoing.rs` `open_outgoing`,
     `open_sent_note.rs` `open_sent_note`, `crates/memo/src/tagged/open.rs` `open`, `crates/memo/src/tagged/tag_of.rs`
     `tag_of`.
-  - I20 ChaCha20-Poly1305 with the zero nonce under a key derived for one message, and each key seals one plaintext:
-    a tagged memo binds its format byte and tag; a handshake's note binds the header (format byte, X-Wing ciphertext,
-    outgoing tag), and its recovery block binds the header and the sealed note under a key derived from the outgoing
-    secret and the X-Wing ciphertext, so the recipient cannot swap the note and a repeated handshake index reuses no
-    key. Message 0 of a channel is its handshake's: tagged memos start at `FIRST_TAGGED` (1). A sealed part of the
+  - I20 ChaCha20-Poly1305 with the zero nonce under a key derived for one message and bound to the commitment of the
+    note it seals (`note_key`), so each key seals one plaintext even when a wallet repeats a message index or an
+    encapsulation seed (two devices on one mnemonic, a restore with a payment in flight): the chain holds one note per
+    commitment. A tagged memo binds its format byte and tag; a handshake's note binds the header (format byte, X-Wing
+    ciphertext, outgoing tag), and its recovery block binds the header and the sealed note under a key derived from the
+    outgoing secret, the X-Wing ciphertext and the commitment, so the recipient cannot swap the note and a repeated
+    handshake index reuses no key. The wasm sealers compute the commitment from the note and its owner, never from the
+    caller. Message 0 of a channel is its handshake's: tagged memos start at `FIRST_TAGGED` (1). A sealed part of the
     wrong length is refused. Enforced: `crates/memo/src/aead/open.rs` `open`, `crates/memo/src/handshake/seal.rs`
     `seal`, `crates/memo/src/handshake/outgoing_key.rs` `outgoing_key`, `crates/memo/src/handshake/recovery_aad.rs`
-    `recovery_aad`, `crates/memo/src/tagged/seal.rs` `seal`, `crates/wasm/src/api/memo/seal_tagged.rs` `seal_tagged`.
+    `recovery_aad`, `crates/memo/src/kdf/note_key.rs` `note_key`, `crates/memo/src/tagged/seal.rs` `seal`,
+    `crates/wasm/src/api/memo/seal_tagged.rs` `seal_tagged`, `crates/wasm/src/api/memo/note_cm.rs` `note_cm`.
   - I21 A decrypted note refuses an asset at or above p and a non-canonical blinding. Enforced:
     `crates/memo/src/plaintext.rs` `NotePlaintext::decode`.
   - I22 Every memo key and tag is `SHAKE256(len(label) ‖ label ‖ parts)` with a distinct label. Enforced:

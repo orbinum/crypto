@@ -35,6 +35,18 @@ changes are marked **breaking**.
 
 ### Security
 
+- **Breaking** `orbinum-memo`: every key that seals a note is bound to the note's
+  commitment, `kdf::note_key(key, cm) = kdf(NOTE_KEY, key ‖ cm)`: a tagged memo seals under
+  `note_key(mk_n, cm)`, a handshake's note under `note_key(mk_0, cm)` and its recovery
+  block under `note_key(kdf(OUTGOING_KEY, outgoing_secret ‖ ct_xwing), cm)`. The chain holds
+  one note per commitment, so a message index or encapsulation seed a wallet repeats (two
+  devices on one mnemonic, a restore with a payment in flight) no longer seals two notes
+  under one key and the zero nonce. `tagged::seal`/`open`, `handshake::seal`/`open`,
+  `open_outgoing` and `open_sent_note` take `cm`; `vectors/memo.json` changes and pins each
+  note's commitment. `@orbinum/crypto`: `sealTagged(channel, n, owner, note)` and
+  `sealHandshake` compute the commitment from the note and its owner;
+  `openTagged(channel, n, commitment, memo)`, `openHandshake(root, account, commitment,
+  memo)` and `openOutgoing(root, account, index, commitment, memo)` take the leaf's.
 - `orbinum-air`: a proof's masking is hedged. `config::prover_seeds` derives the two seeds
   of `HidingFriPcs` as SHAKE256 of the AIR's name, the public values, the whole trace and
   the caller's entropy, so a repeated or weak entropy source never masks two different

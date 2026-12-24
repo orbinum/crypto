@@ -58,10 +58,10 @@ retried proof comes back byte for byte. Entropy of 64 zero bytes is refused
 | Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, nk)`, `merkleRoot(leaf, path)` | digest |
 | Memos | `memoFormat(memo)`, `memoTag(memo)` | the format, or the tag of a tagged memo, or `undefined` |
 | | `selfChannel(root, account)`, `channelTags(channel, from, count)` | the account's own channel; the tags of a window of messages |
-| | `sealTagged(channel, n, note)`, `openTagged(channel, n, memo)` | message `n ≥ 1` of a channel; its note or `undefined` |
+| | `sealTagged(channel, n, owner, note)`, `openTagged(channel, n, commitment, memo)` | message `n ≥ 1` of a channel, sealed under the commitment of the note to `owner`; its note, opened under the leaf's `commitment`, or `undefined` |
 | | `sealHandshake(root, account, index, address, bundle, note)` | `{ memo, channel }`. A bundle that does not hash to the address, or whose key fails FIPS 203's check, is refused. |
-| | `openHandshake(root, account, memo)` | the recipient's channel and note, or `undefined` |
-| | `outgoingTag(root, account, index)`, `openOutgoing(root, account, index, memo)` | the sender's tag; `{ channel, owner, note }` it recovers, or `undefined` |
+| | `openHandshake(root, account, commitment, memo)` | the recipient's channel and note under the leaf's `commitment`, or `undefined` |
+| | `outgoingTag(root, account, index)`, `openOutgoing(root, account, index, commitment, memo)` | the sender's tag; `{ channel, owner, note }` it recovers under the leaf's `commitment`, or `undefined` |
 | Proofs | `proveUnshield(witness, entropy)`, `proveTransfer(witness, entropy)` | `{ statement, proof }`: the statement as JSON and the proof bytes |
 | | `verifyUnshield(statement, proof)`, `verifyTransfer(statement, proof)` | nothing, or it throws |
 | | `airIds()` | the AIR ids this build proves |

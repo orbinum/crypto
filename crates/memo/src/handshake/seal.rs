@@ -1,8 +1,10 @@
 //! `seal`: encapsulates to the recipient's checked key with `eseed`, opens the channel
-//! on the shared secret, seals the note as message 0 with the header (format byte,
-//! X-Wing ciphertext, outgoing tag) as additional data, then seals `ss ‖ owner_dest`
-//! under the sender's outgoing key with the header and the sealed note as additional
-//! data, so the sender can recover the channel, and its note, later.
+//! on the shared secret, seals the note, whose commitment is `cm`, as message 0 under
+//! `note_key(mk_0, cm)` with the header (format byte, X-Wing ciphertext, outgoing tag)
+//! as additional data, then seals `ss ‖ owner_dest` under the sender's outgoing key,
+//! bound to `cm` as well, with the header and the sealed note as additional data, so the
+//! sender can recover the channel, and its note, later. A repeated `eseed` reuses no key
+//! unless the note repeats too.
 
 use orbinum_keys::xwing::PublicKey1216;
 use orbinum_primitives::DIGEST_BYTES;
@@ -12,6 +14,7 @@ use super::outgoing_tag::outgoing_tag;
 use super::recovery_aad::recovery_aad;
 use crate::aead;
 use crate::channel::ChainKey;
+use crate::kdf::note_key;
 use crate::layout::{
     FORMAT_HANDSHAKE, HANDSHAKE_LEN, HS_KEM, HS_NOTE_CT, HS_OUT_CT, HS_OUT_TAG, OUT_PLAINTEXT_LEN,
 };
@@ -22,6 +25,7 @@ pub fn seal(
     recipient_owner: &[u8; DIGEST_BYTES],
     eseed: &[u8; 64],
     outgoing_secret: &[u8; 32],
+    cm: &[u8; DIGEST_BYTES],
     note: &NotePlaintext,
 ) -> ([u8; HANDSHAKE_LEN], ChainKey) {
     let (kem_ct, ss) = recipient.encapsulate(eseed);
@@ -33,14 +37,19 @@ pub fn seal(
     let message = channel.message(0);
     {
         let (head, body) = memo.split_at_mut(HS_NOTE_CT);
-        aead::seal(&message.key, &head[..HS_OUT_CT], &note.encode(), body);
+        aead::seal(
+            &note_key(&message.key, cm),
+            &head[..HS_OUT_CT],
+            &note.encode(),
+            body,
+        );
     }
     let mut out_plain = [0u8; OUT_PLAINTEXT_LEN];
     out_plain[..32].copy_from_slice(&ss);
     out_plain[32..].copy_from_slice(recipient_owner);
     let aad = recovery_aad(&memo);
     aead::seal(
-        &outgoing_key(outgoing_secret, &kem_ct),
+        &outgoing_key(outgoing_secret, &kem_ct, cm),
         &aad,
         &out_plain,
         &mut memo[HS_OUT_CT..HS_NOTE_CT],

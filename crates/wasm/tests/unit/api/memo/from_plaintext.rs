@@ -12,9 +12,9 @@ fn value_in_decimal_and_blinding_in_hex() {
         asset: 6,
         blinding: [0x12; 48],
     };
-    let memo = tagged::seal(&ChainKey([0x55; 32]).message(4), &plain);
+    let memo = tagged::seal(&ChainKey([0x55; 32]).message(4), &[0x01; 48], &plain);
     assert_eq!(
-        api::open_tagged(&"55".repeat(32), 4, &memo).unwrap(),
+        api::open_tagged(&"55".repeat(32), 4, &"01".repeat(48), &memo).unwrap(),
         Some(format!(
             r#"{{"value":"{}","asset":6,"blinding":"{}"}}"#,
             u128::MAX,

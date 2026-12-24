@@ -1,6 +1,7 @@
 //! Fixtures shared by the unit and the end-to-end tests.
 //!
 //! ```text
+//! cm                 the commitment of a memo's note to an owner
 //! hex48              a digest's 48 bytes in hex, every word small, so always canonical
 //! path               a full-depth Merkle path as JSON
 //! unshield_witness   an unshield witness of root `[7; 32]`'s account 0
@@ -10,6 +11,7 @@
 //! wallets            ALICE and BOB, the roots of two wallets
 //! ```
 
+mod cm;
 mod hex48;
 mod note;
 mod parse;
@@ -18,6 +20,7 @@ mod transfer_witness;
 mod unshield_witness;
 mod wallets;
 
+pub use cm::cm;
 pub use hex48::hex48;
 pub use note::note;
 pub use parse::parse;
