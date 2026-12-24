@@ -73,7 +73,8 @@ fn build() -> Value {
             note::commitment_from_hidden(&h, value, asset, &hidden).unwrap(),
             cm
         );
-        let nf = note::nullifier(&h, &cm, &sk);
+        let nk = note::nullifier_key(&h, &sk);
+        let nf = note::nullifier(&h, &cm, &nk);
         notes.push(json!({
             "sk": els(&sk),
             "value": value.to_string(),
@@ -84,6 +85,7 @@ fn build() -> Value {
             "hidden_owner": els(&hidden),
             "commitment": els(&cm),
             "commitment_hex": hex(&cm),
+            "nullifier_key": els(&nk),
             "nullifier": els(&nf),
             "nullifier_hex": hex(&nf),
         }));
@@ -109,7 +111,7 @@ fn build() -> Value {
     }
 
     json!({
-        "version": 2,
+        "version": 3,
         "field": { "name": "KoalaBear", "modulus": F::ORDER_U32 },
         "hash": format!(
             "Poseidon1 width {WIDTH}, x^3, {} full + {PARTIAL_ROUNDS} partial rounds, Orbinum's Grain constants; compress(l, r) = permute(l ‖ r)[0..{DIGEST_ELEMS}]",
@@ -119,7 +121,7 @@ fn build() -> Value {
             "field elements as canonical u32; digests as {DIGEST_ELEMS} elements or {} bytes (u32 little-endian); u128 as decimal strings",
             4 * DIGEST_ELEMS
         ),
-        "tags": { "owner": 1, "note": 2, "nullifier": 3 },
+        "tags": { "owner": 1, "note": 2, "nullifier": 3, "nullifier_key": 6 },
         "permute": permute,
         "compress": compress,
         "notes": notes,

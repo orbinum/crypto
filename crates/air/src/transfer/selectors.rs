@@ -23,7 +23,9 @@ pub(super) const P_ADD_IN: usize = 11;
 pub(super) const P_ADD_OUT: usize = 12;
 pub(super) const P_FINAL: usize = 13;
 pub(super) const P_TOP: usize = 14;
-pub(super) const P_LIMB0: usize = 15;
+pub(super) const P_NK_IN: usize = 15;
+pub(super) const P_NK_OUT: usize = 16;
+pub(super) const P_LIMB0: usize = 17;
 pub(super) const P_ROOT0: usize = P_LIMB0 + LIMBS;
 
 pub(super) const fn p_nf0(s: Shape) -> usize {

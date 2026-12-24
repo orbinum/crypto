@@ -22,6 +22,8 @@ fn the_owner_and_the_nullifier_hash_it() {
         h.compress(&tag_block(tags::OWNER), &sk),
         note::owner(&h, &sk)
     );
+    let nk = h.compress(&tag_block(tags::NULLIFIER_KEY), &sk);
+    assert_eq!(nk, note::nullifier_key(&h, &sk));
     let u = h.compress(&tag_block(tags::NULLIFIER), &cm);
-    assert_eq!(h.compress(&u, &sk), note::nullifier(&h, &cm, &sk));
+    assert_eq!(h.compress(&u, &nk), note::nullifier(&h, &cm, &nk));
 }

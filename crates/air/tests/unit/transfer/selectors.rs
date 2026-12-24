@@ -11,7 +11,7 @@ fn each_note_adds_three_selectors() {
     let count = |s: Shape| TransferAir::new(s).num_periodic_columns();
     assert_eq!(count(Shape::N4) - count(Shape::N2), 3 * 2);
     assert_eq!(count(Shape::N8) - count(Shape::N4), 3 * 4);
-    assert_eq!(count(Shape::N2), 26);
+    assert_eq!(count(Shape::N2), 28);
 }
 
 #[test]

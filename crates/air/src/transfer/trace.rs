@@ -23,6 +23,7 @@ use crate::common::{concat, header, limb_bits, merkle_input, p2_trace, tag_block
 struct Segment {
     rows: core::ops::Range<usize>,
     sk: [F; DIGEST],
+    nk: [F; DIGEST],
     cm: [F; DIGEST],
     limbs: [F; LIMBS],
 }
@@ -53,9 +54,11 @@ impl RawTransfer {
                 merkle_rows.push((row_in(b + R_MERKLE0 + level), *step));
                 cur = orbinum_primitives::merkle::step(&h, &cur, step);
             }
+            let nk = orbinum_primitives::note::nullifier_key(&h, &self.sk[i]);
             let u = h.compress(&tag_block(tags::NULLIFIER), &cm);
+            inputs[b + R_NK] = concat(&tag_block(tags::NULLIFIER_KEY), &self.sk[i]);
             inputs[b + R_NF_IN] = concat(&tag_block(tags::NULLIFIER), &cm);
-            inputs[b + R_NF_OUT] = concat(&u, &self.sk[i]);
+            inputs[b + R_NF_OUT] = concat(&u, &nk);
             let start = row_in(b);
             for k in 0..LIMBS {
                 range_rows.push((start + RANGE_OFFSET_IN + k, self.input[i][k]));
@@ -63,6 +66,7 @@ impl RawTransfer {
             segments.push(Segment {
                 rows: start..row_in(b + INPUT_PERMS),
                 sk: self.sk[i],
+                nk,
                 cm,
                 limbs: self.input[i],
             });
@@ -77,6 +81,7 @@ impl RawTransfer {
             segments.push(Segment {
                 rows: start..row_in(b + OUTPUT_PERMS),
                 sk: [F::ZERO; DIGEST],
+                nk: [F::ZERO; DIGEST],
                 cm: [F::ZERO; DIGEST],
                 limbs: self.output[j],
             });
@@ -103,6 +108,7 @@ impl RawTransfer {
             r[..P2].copy_from_slice(&p2.values[row * P2..(row + 1) * P2]);
             if let Some(seg) = segments.iter().find(|g| g.rows.contains(&row)) {
                 r[SK..SK + DIGEST].copy_from_slice(&seg.sk);
+                r[NK..NK + DIGEST].copy_from_slice(&seg.nk);
                 r[CM..CM + DIGEST].copy_from_slice(&seg.cm);
                 r[LIMB..LIMB + LIMBS].copy_from_slice(&seg.limbs);
                 let z: F = seg.limbs.iter().copied().sum();

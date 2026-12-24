@@ -45,7 +45,8 @@ fn a_dummy_keeps_its_own_root_and_its_nullifier() {
     let own = raw.public_values();
     let nf = shape.pv_nf(1);
     let cm = raw.input_commitment(&h, 1);
-    assert_eq!(own[nf..nf + DIGEST], note::nullifier(&h, &cm, &raw.sk[1]));
+    let nk = note::nullifier_key(&h, &raw.sk[1]);
+    assert_eq!(own[nf..nf + DIGEST], note::nullifier(&h, &cm, &nk));
     assert_eq!(pv[nf..nf + DIGEST], own[nf..nf + DIGEST]);
     let root = merkle::root(&h, &raw.input_commitment(&h, 1), &raw.path[1]).unwrap();
     assert_eq!(own[shape.pv_root(1)..shape.pv_root(1) + DIGEST], root);

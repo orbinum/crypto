@@ -5,7 +5,7 @@
 //! budget of `PARAMS`. `MAX_PROOF_BYTES`: proofs measure ~190 KB; anything above
 //! is refused unread.
 //!
-//! Main columns: the permutation's first, then the registers SK, CM, NOTE,
+//! Main columns: the permutation's first, then the registers SK, NK, CM, NOTE,
 //! CHANGE, CARRY, INV, NZ (`CONST_REGS`, constant on every row), the Merkle BIT
 //! and SIB, and the 26 range bits RB.
 //!
@@ -28,13 +28,14 @@ use super::row_out::row_out;
 use crate::common::P2;
 use crate::config::{rows_for_zk, PARAMS};
 
-pub const AIR_ID: &str = "orbinum/unshield/v1";
-pub const CALL_AIR_ID: &str = "orbinum/unshield-call/v1";
+pub const AIR_ID: &str = "orbinum/unshield/v2";
+pub const CALL_AIR_ID: &str = "orbinum/unshield-call/v2";
 pub const TRACE_ROWS: usize = rows_for_zk(PARAMS.num_queries);
 pub const MAX_PROOF_BYTES: usize = 256 * 1024;
 
 pub const SK: usize = P2;
-pub const CM: usize = SK + DIGEST;
+pub const NK: usize = SK + DIGEST;
+pub const CM: usize = NK + DIGEST;
 pub const NOTE: usize = CM + DIGEST;
 pub const CHANGE: usize = NOTE + LIMBS;
 pub const CARRY: usize = CHANGE + LIMBS;
@@ -63,7 +64,8 @@ pub const R_HIDDEN: usize = 1;
 pub const R_CM: usize = 2;
 pub const R_MERKLE0: usize = 3;
 pub const R_ROOT: usize = R_MERKLE0 + TREE_DEPTH - 1;
-pub const R_NF_IN: usize = R_ROOT + 1;
+pub const R_NK: usize = R_ROOT + 1;
+pub const R_NF_IN: usize = R_NK + 1;
 pub const R_NF_OUT: usize = R_NF_IN + 1;
 pub const R_CHANGE_OUT: usize = R_NF_OUT + 1;
 pub const R_VIEW: usize = R_CHANGE_OUT + 1;
@@ -85,7 +87,9 @@ pub(super) const P_CHANGE_OUT: usize = 10;
 pub(super) const P_TOP: usize = 11;
 pub(super) const P_LIMB0: usize = 12;
 pub(super) const P_NF_RH: usize = P_LIMB0 + 2 * LIMBS;
-pub(super) const P_EVEN: usize = P_NF_RH + 1;
+pub(super) const P_NK_IN: usize = P_NF_RH + 1;
+pub(super) const P_NK_OUT: usize = P_NK_IN + 1;
+pub(super) const P_EVEN: usize = P_NK_OUT + 1;
 pub(super) const NUM_PERIODIC: usize = P_EVEN + 1;
 pub(super) const P_VIEW_IN: usize = NUM_PERIODIC;
 pub(super) const P_CALL_HDR: usize = P_VIEW_IN + 1;

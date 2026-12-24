@@ -14,9 +14,9 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 
 | AIR id | Statement | Public values |
 |---|---|---|
-| `orbinum/unshield/v1` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
-| `orbinum/unshield-call/v1` | The same spend into a keyless call account | the above, plus the call digest |
-| `orbinum/transfer/v1-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
+| `orbinum/unshield/v2` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
+| `orbinum/unshield-call/v2` | The same spend into a keyless call account | the above, plus the call digest |
+| `orbinum/transfer/v2-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
 
 `shield` has no proof. The pool computes the commitment from the hidden owner it is given
 (see [primitives](primitives.md)).
@@ -26,7 +26,7 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 - The AIR proves, from the same `sk`:
   - ownership of the note;
   - its membership under `root`;
-  - its nullifier;
+  - its nullifier, `C(C(tag(NF), cm), nk)` with `nk = C(tag(NK), sk)`;
   - the change commitment.
 - Conservation `note = amount + fee + change` is checked limb by limb, with carries bounded
   to {0, 1, 2}. Without that bound it would only hold modulo p.
@@ -45,7 +45,7 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
   many of its notes are real.
 - Real inputs: each is proven against its own root and reveals its nullifier.
 - Dummy inputs (value 0): a dummy proves no membership, but reveals its nullifier
-  `C(C(tag(NF), CM), SK)` as a real input does. A wallet draws the dummy's key and blinding
+  `C(C(tag(NF), CM), NK)`, `NK` derived from its `SK`, as a real input does. A wallet draws the dummy's key and blinding
   at random and repeats a real input's root, so nothing public tells a dummy from a real
   input. A dummy cannot take another note's nullifier without that note's key.
 - Conservation: `Σ in = Σ out + fee` holds exactly over `u128`. Accumulated limbs and signed

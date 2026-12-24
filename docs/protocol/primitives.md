@@ -36,7 +36,8 @@ A note is `(value, asset, owner, blinding)`. Its public form is the commitment.
 owner  = C(tag(OWNER), sk)                       who can spend
 hidden = C(owner, blinding)                      the owner, unlinkable
 cm     = C(hdr(value, asset), hidden)            hdr = [NOTE, v0..v4, asset, 0…]
-nf     = C(C(tag(NULLIFIER), cm), sk)            revealed when spent
+nk     = C(tag(NULLIFIER_KEY), sk)               computes the nullifiers, cannot spend
+nf     = C(C(tag(NULLIFIER), cm), nk)            revealed when spent
 ```
 
 - `sk` is the account's spending key, a digest (see [keys](keys.md)).
@@ -44,7 +45,12 @@ nf     = C(C(tag(NULLIFIER), cm), sk)            revealed when spent
   24. That leaves room for carries in the AIRs' conservation checks.
 - `asset` is a `u32` that must be a canonical field element.
 - The domain tags (`tags`) keep every use of `C` apart: `OWNER`, `NOTE`, `NULLIFIER`,
-  `VIEW` and `CALL`.
+  `VIEW`, `CALL` and `NULLIFIER_KEY`.
+- `nk` sees which of a key's notes are spent and nothing more: it cannot spend, because the
+  AIRs derive it from `sk` itself. A wallet can hand it to a watch-only device, or to an
+  auditor the holder chooses.
+- The pool refuses a commitment already in its tree, so one commitment names one note and
+  `nf` is unique per note.
 - `shield` needs no proof. The pool computes `cm` from the `hidden` owner it is given
   (`commitment_from_hidden`).
 
@@ -64,8 +70,8 @@ call = C(view, [CALL, index, 0…])                the call digest of account `i
 - On its first call the node stores the full 48-byte digest.
 - Truncating to 20 bytes is an accepted risk; see the
   [threat model](../security/threat-model.md).
-- The call AIR derives `view` from the same `sk` as the nullifier. So the view key finds a
-  call account, but only the spending key can spend into it or out of it.
+- The call AIR derives `view` from the same `sk` as the nullifier key. So the view key finds
+  a call account, but only the spending key can spend into it or out of it.
 
 ## Errors
 

@@ -4,11 +4,11 @@
 //! `INPUT_PERMS`, `OUTPUT_PERMS`: the permutations of an input's and of an output's
 //! segment. `R_*`: an input's permutations, from the first of its segment.
 //!
-//! `MAX_PROOF_BYTES`: proofs measure ~177 KB (N = 2) to ~218 KB (N = 8); anything
+//! `MAX_PROOF_BYTES`: proofs measure ~175 KB (N = 2) to ~222 KB (N = 8); anything
 //! above is refused unread.
 //!
 //! Main columns: the permutation's half row (`P2`), then the segment registers
-//! SK, CM, LIMB, INV, NZ (`SEG_REGS`), the accumulators ACC_IN and ACC_OUT, the
+//! SK, NK, CM, LIMB, INV, NZ (`SEG_REGS`), the accumulators ACC_IN and ACC_OUT, the
 //! carry bits CB (a carry is stored as `carry + carry_offset`), the Merkle BIT and
 //! SIB, and the 26 range bits RB.
 //!
@@ -32,20 +32,22 @@ use crate::common::P2;
 
 pub const MAX_PROOF_BYTES: usize = 256 * 1024;
 
-pub const INPUT_PERMS: usize = 3 + TREE_DEPTH + 2;
+pub const INPUT_PERMS: usize = 3 + TREE_DEPTH + 3;
 pub const OUTPUT_PERMS: usize = 3;
 pub const R_OWNER: usize = 0;
 pub const R_HIDDEN: usize = 1;
 pub const R_CM: usize = 2;
 pub const R_MERKLE0: usize = 3;
 pub const R_ROOT: usize = R_MERKLE0 + TREE_DEPTH - 1;
-pub const R_NF_IN: usize = R_ROOT + 1;
+pub const R_NK: usize = R_ROOT + 1;
+pub const R_NF_IN: usize = R_NK + 1;
 pub const R_NF_OUT: usize = R_NF_IN + 1;
 pub const RANGE_OFFSET_IN: usize = 2;
 pub const RANGE_OFFSET_OUT: usize = 1;
 
 pub const SK: usize = P2;
-pub const CM: usize = SK + DIGEST;
+pub const NK: usize = SK + DIGEST;
+pub const CM: usize = NK + DIGEST;
 pub const LIMB: usize = CM + DIGEST;
 pub const INV: usize = LIMB + LIMBS;
 pub const NZ: usize = INV + 1;

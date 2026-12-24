@@ -110,7 +110,7 @@ impl UnshieldWitness {
             .map_err(|_| WitnessError::CallIndexOutOfRange)?;
         Ok(UnshieldPublic {
             root: merkle::root(&h, &cm, &self.path).map_err(|_| WitnessError::WrongPathLength)?,
-            nullifier: note::nullifier(&h, &cm, &self.sk),
+            nullifier: note::nullifier(&h, &cm, &note::nullifier_key(&h, &self.sk)),
             amount: self.amount,
             fee: self.fee,
             asset: self.asset,

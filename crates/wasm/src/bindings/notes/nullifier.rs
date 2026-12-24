@@ -6,6 +6,6 @@ use crate::api;
 use crate::bindings::js::js;
 
 #[wasm_bindgen]
-pub fn nullifier(commitment: &str, sk: &str) -> Result<String, JsError> {
-    js(api::nullifier(commitment, sk))
+pub fn nullifier(commitment: &str, nk: &str) -> Result<String, JsError> {
+    js(api::nullifier(commitment, nk))
 }

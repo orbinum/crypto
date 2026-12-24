@@ -26,7 +26,8 @@ fn unshield_round_trip_and_statement_matches_primitives() {
     )
     .unwrap();
     assert_eq!(s.root, api::merkle_root(&cm, &path().to_string()).unwrap());
-    assert_eq!(s.nullifier, api::nullifier(&cm, sk).unwrap());
+    let nk = api::nullifier_key(sk).unwrap();
+    assert_eq!(s.nullifier, api::nullifier(&cm, &nk).unwrap());
     let hidden = api::hidden_owner(&owner, w["blinding"].as_str().unwrap()).unwrap();
     assert_eq!(
         api::commitment_from_hidden("1000000000000000000000", 0, &hidden).unwrap(),

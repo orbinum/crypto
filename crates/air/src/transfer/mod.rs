@@ -41,8 +41,8 @@
 //!   nullifier. A dummy's cannot be made another note's without that note's key.
 //! - `Σ in = Σ out + fee` over the integers, every value u128.
 //!
-//! Every permutation spans two rows (`common::permutation`). Input i takes the 25
-//! permutations from `25·i`; output j the permutation `25·N + 3·j` and two of
+//! Every permutation spans two rows (`common::permutation`). Input i takes the 26
+//! permutations from `26·i`; output j the permutation `26·N + 3·j` and two of
 //! padding (its header row and five range rows); then one final row:
 //!
 //! ```text
@@ -50,13 +50,14 @@
 //!                      +1   hid   = C(owner, blinding)
 //!                      +2   cm    = C(hdr(NOTE, LIMB, asset), hid)   out == CM
 //!                      +3…  Merkle, 20 levels         +22: NZ·(out − ROOT_i) == 0
-//!                      +23  u     = C(tag(NF), CM)
-//!                      +24  nf    = C(u, SK)          out == NF_i
+//!                      +23  nk    = C(tag(NK), SK)    out == NK
+//!                      +24  u     = C(tag(NF), CM)
+//!                      +25  nf    = C(u, NK)          out == NF_i
 //! output j                  C(hdr(NOTE, LIMB, asset), hidden_j) == CM_j
 //! final row                 conservation
 //! ```
 //!
-//! Registers are per segment: SK, CM, LIMB (the note's five limbs), INV and NZ hold
+//! Registers are per segment: SK, NK, CM, LIMB (the note's five limbs), INV and NZ hold
 //! one value across the rows of each note's segment, so the width does not grow
 //! with N. Conservation accumulates: ACC_IN and ACC_OUT start at zero and add each
 //! note's limbs on one row of its segment; on the final row, limb by limb,

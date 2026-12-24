@@ -7,8 +7,9 @@
 //!    first half from permutation to permutation;
 //! 5. per input: the owner permutation hashes `tag(OWNER) ‖ SK`; the header is
 //!    `[NOTE, LIMB, asset, 0]` and its commitment is CM; a real input's tree folds
-//!    to ROOT_i; the nullifier `C(C(tag(NF), CM), SK)` is public for every input,
-//!    a dummy's too; NZ = 1 iff LIMB ≠ 0;
+//!    to ROOT_i; the nullifier key permutation hashes `tag(NK) ‖ SK` to NK; the
+//!    nullifier `C(C(tag(NF), CM), NK)` is public for every input, a dummy's too;
+//!    NZ = 1 iff LIMB ≠ 0;
 //! 6. per output: `C(hdr(LIMB), hidden_j) == CM_j`, `hidden_j` free;
 //! 7. Merkle levels;
 //! 8. on the final row, conservation limb by limb with signed carries;
@@ -72,6 +73,8 @@ impl TransferAir {
                 set(P_MERKLE_NEXT, row_out(p));
             }
             set(P_ROOT0 + i, row_out(b + R_ROOT));
+            set(P_NK_IN, row_in(b + R_NK));
+            set(P_NK_OUT, row_out(b + R_NK));
             set(P_NF_IN, row_in(b + R_NF_IN));
             set(P_CHAIN_LEFT, row_out(b + R_NF_IN));
             set(P_NF_RH, row_in(b + R_NF_OUT));
@@ -182,8 +185,10 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
         note_header(builder, &w, P_OUT_HDR, LIMB, s.pv_asset());
         output_is(builder, &w, P_CM_REG, Source::Register(CM));
         merkle_level(builder, &w, P_MERKLE_NEXT, s.bit(), s.sib());
+        tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
+        output_is(builder, &w, P_NK_OUT, Source::Register(NK));
         tagged_input(builder, &w, P_NF_IN, tags::NULLIFIER, CM);
-        right_half_is(builder, &w, P_NF_RH, SK);
+        right_half_is(builder, &w, P_NF_RH, NK);
 
         let nz = w.local[NZ].clone();
         for i in 0..n {

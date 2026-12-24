@@ -27,7 +27,7 @@ into `pkg/`.
 
 | Value | Form |
 |---|---|
-| Digest (key, owner, commitment, nullifier, root, blinding, call digest) | 96 hex characters: 12 little-endian `u32` words. Non-canonical words are refused. |
+| Digest (key, owner, nullifier key, commitment, nullifier, root, blinding, call digest) | 96 hex characters: 12 little-endian `u32` words. Non-canonical words are refused. |
 | `u128` (value, amount, fee) | a decimal string, because JS numbers stop at 2^53 |
 | 32-byte strings (recipient, memo hash, channel) | hex, with or without `0x` |
 | Wallet root, memos, proofs, entropy | `Uint8Array` in. A sealed handshake comes back as hex inside its JSON. |
@@ -41,7 +41,7 @@ its caller (`crypto.getRandomValues`).
 
 | Area | Function | Returns |
 |---|---|---|
-| Keys | `spendingKey(root, account)`, `owner(sk)`, `viewKey(root, account)` | digest |
+| Keys | `spendingKey(root, account)`, `owner(sk)`, `nullifierKey(sk)`, `viewKey(root, account)` | digest |
 | | `accountAddress(root, account)` | `{ owner, address, bundle }`: the bundle in hex is what a payer checks against the address |
 | | `boundOutput(root, account, index)` | `{ blinding, hidden }` of the `index`-th bound output |
 | Account signing | `accountSigner(root, account)` | `{ publicKey, address, accountId }`: the account's ML-DSA-44 key, its EVM address and its account (`address ‖ 00×12`), in hex |
@@ -52,7 +52,7 @@ its caller (`crypto.getRandomValues`).
 | | `signRotateKey(root, account, genesisHash, target, nonce, newPublicKey, randomness)` | the bound key's consent to its replacement by `newPublicKey` (1312 bytes in hex), for the extrinsic with `nonce` |
 | | `verifyExtrinsic(publicKey, signer, payload, signature)` | whether the signature verifies, as the runtime checks it |
 | Call accounts | `callDigest(view, index)`, `callAccount(call)` | the call digest; its EVM address |
-| Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, sk)`, `merkleRoot(leaf, path)` | digest |
+| Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, nk)`, `merkleRoot(leaf, path)` | digest |
 | Memos | `memoFormat(memo)`, `memoTag(memo)` | the format, or the tag of a tagged memo, or `undefined` |
 | | `selfChannel(root, account)`, `channelTags(channel, from, count)` | the account's own channel; the tags of a window of messages |
 | | `sealTagged(channel, n, note)`, `openTagged(channel, n, memo)` | message `n ≥ 1` of a channel; its note or `undefined` |

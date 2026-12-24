@@ -7,7 +7,7 @@ if the code no longer produces it.
 
 | File | Pins | Written by |
 |---|---|---|
-| [`primitives.json`](../../vectors/primitives.json) | the field, the permutation, the compression, the digest encoding, the domain tags, notes (owner, hidden owner, commitment, nullifier) and Merkle roots | `orbinum-primitives` tests |
+| [`primitives.json`](../../vectors/primitives.json) | the field, the permutation, the compression, the digest encoding, the domain tags, notes (owner, hidden owner, commitment, nullifier key, nullifier) and Merkle roots | `orbinum-primitives` tests |
 | [`address.json`](../../vectors/address.json) | the `orbpq1` address, bundle and owner of known roots | `orbinum-keys`, test `address_vectors` |
 | [`subaddress.json`](../../vectors/subaddress.json) | owner, bundle and `orbpq1` address of an account's addresses 0 to 2 (`spending_key_at`, `kem_key_at`); address 0 is the main one `address.json` pins | `orbinum-keys`, test `subaddress_vectors` |
 | [`bound.json`](../../vectors/bound.json) | blinding, hidden owner and commitment of the first bound outputs, which a restored wallet needs to find the notes the chain minted for its actions | `orbinum-keys`, test `bound_vectors` |

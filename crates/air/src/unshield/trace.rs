@@ -29,6 +29,7 @@ impl RawUnshield {
         let note_hdr = header(&self.note, self.asset);
         let hidden = note::hidden_owner(&h, &owner, &self.blinding);
         let cm = h.compress(&note_hdr, &hidden);
+        let nk = note::nullifier_key(&h, &self.sk);
 
         let mut inputs = vec![[F::ZERO; WIDTH]; rows / 2];
         inputs[R_OWNER] = concat(&tag_block(tags::OWNER), &self.sk);
@@ -39,8 +40,9 @@ impl RawUnshield {
             inputs[R_MERKLE0 + level] = merkle_input(&cur, s);
             cur = merkle::step(&h, &cur, s);
         }
+        inputs[R_NK] = concat(&tag_block(tags::NULLIFIER_KEY), &self.sk);
         inputs[R_NF_IN] = concat(&tag_block(tags::NULLIFIER), &cm);
-        inputs[R_NF_OUT] = concat(&h.compress(&tag_block(tags::NULLIFIER), &cm), &self.sk);
+        inputs[R_NF_OUT] = concat(&h.compress(&tag_block(tags::NULLIFIER), &cm), &nk);
         inputs[R_CHANGE_OUT] = concat(&header(&self.change, self.asset), &self.change_hidden);
         if let Some(index) = self.call_index {
             inputs[R_VIEW] = concat(&tag_block(tags::VIEW), &self.sk);
@@ -60,6 +62,7 @@ impl RawUnshield {
             let r = &mut values[row * NUM_COLS..(row + 1) * NUM_COLS];
             r[..P2].copy_from_slice(&p2.values[row * P2..(row + 1) * P2]);
             r[SK..SK + DIGEST].copy_from_slice(&self.sk);
+            r[NK..NK + DIGEST].copy_from_slice(&nk);
             r[CM..CM + DIGEST].copy_from_slice(&cm);
             r[NOTE..NOTE + LIMBS].copy_from_slice(&self.note);
             r[CHANGE..CHANGE + LIMBS].copy_from_slice(&self.change);

@@ -7,7 +7,8 @@
 //! 5. the spent note's and the change's headers are `[NOTE, limbs, asset, 0]`;
 //! 6. the spent note's commitment is CM;
 //! 7. the Merkle levels fold CM to the public root;
-//! 8. the nullifier is `C(C(tag(NF), CM), SK)` and public;
+//! 8. the nullifier key row hashes `tag(NK) ‖ SK` to NK, and the nullifier is
+//!    `C(C(tag(NF), CM), NK)` and public;
 //! 9. NZ = 1 iff there is change; with change the public change commitment is
 //!    the computed one, without it is zero;
 //! 10. conservation, limb by limb: `AMOUNT + FEE + CHANGE + carry_in = NOTE +
@@ -82,6 +83,8 @@ impl UnshieldAir {
             set(P_MERKLE_NEXT, row_out(p));
         }
         set(P_ROOT_OUT, row_out(R_ROOT));
+        set(P_NK_IN, row_in(R_NK));
+        set(P_NK_OUT, row_out(R_NK));
         set(P_NF_IN, row_in(R_NF_IN));
         set(P_CHAIN_LEFT, row_out(R_NF_IN));
         set(P_NF_RH, row_in(R_NF_OUT));
@@ -148,8 +151,10 @@ impl<AB: AirBuilder<F = F>> Air<AB> for UnshieldAir {
         output_is(builder, &w, P_CM_OUT, Source::Register(CM));
         merkle_level(builder, &w, P_MERKLE_NEXT, BIT, SIB);
         output_is(builder, &w, P_ROOT_OUT, Source::Public(PV_ROOT));
+        tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
+        output_is(builder, &w, P_NK_OUT, Source::Register(NK));
         tagged_input(builder, &w, P_NF_IN, tags::NULLIFIER, CM);
-        right_half_is(builder, &w, P_NF_RH, SK);
+        right_half_is(builder, &w, P_NF_RH, NK);
         output_is(builder, &w, P_NF_OUT, Source::Public(PV_NF));
 
         nonzero_flag(builder, &w, CHANGE, INV, NZ);

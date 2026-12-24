@@ -43,9 +43,9 @@ fn each_shape_names_its_air() {
     assert_eq!(
         ids,
         [
-            "orbinum/transfer/v1-n2",
-            "orbinum/transfer/v1-n4",
-            "orbinum/transfer/v1-n8"
+            "orbinum/transfer/v2-n2",
+            "orbinum/transfer/v2-n4",
+            "orbinum/transfer/v2-n8"
         ]
     );
     for n in [2, 4, 8] {

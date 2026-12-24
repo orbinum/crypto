@@ -1,6 +1,7 @@
 //! `WalletRoot`: every key is `SHAKE256(len(label) ‖ label ‖ root ‖ parts…)` under its
 //! own label, rebuilt here from the labels; field keys are 8-byte words reduced mod p;
-//! the view key is the call view key of the spending key; the labels are distinct, so
+//! the view key is the call view key of the spending key and the nullifier key its
+//! note nullifier key; the labels are distinct, so
 //! no two keys of an account coincide; each index, counter, account and recipient
 //! gives another key; and an account's address 0 is its main keys, while address
 //! `i > 0` hashes `i` after the account into another owner, X-Wing and view key.
@@ -12,7 +13,7 @@
 
 use orbinum_keys::derive::{labels, WalletRoot};
 use orbinum_keys::xwing::{SecretKey, ENCAPSULATION_SEED_BYTES};
-use orbinum_primitives::{call, Digest, Hasher, F};
+use orbinum_primitives::{call, note, Digest, Hasher, F};
 use p3_field::PrimeCharacteristicRing;
 use shake::{ExtendableOutput, Shake256, Update, XofReader};
 
@@ -98,6 +99,10 @@ fn address_zero_is_the_main_address_and_every_other_hashes_its_index() {
         assert_eq!(root.spending_key_at(account, 0), root.spending_key(account));
         assert!(root.kem_key_at(account, 0).public_key() == root.kem_key(account).public_key());
         assert_eq!(root.view_key_at(account, 0), root.view_key(account));
+        assert_eq!(
+            root.nullifier_key_at(account, 0),
+            root.nullifier_key(account)
+        );
         for address in [1u32, 7, u32::MAX] {
             let i = address.to_le_bytes();
             assert_eq!(
@@ -113,6 +118,10 @@ fn address_zero_is_the_main_address_and_every_other_hashes_its_index() {
             assert_eq!(
                 root.view_key_at(account, address),
                 call::view_key(&Hasher::new(), &root.spending_key_at(account, address))
+            );
+            assert_eq!(
+                root.nullifier_key_at(account, address),
+                note::nullifier_key(&Hasher::new(), &root.spending_key_at(account, address))
             );
         }
     }
@@ -152,6 +161,18 @@ fn the_view_key_is_the_call_view_key_of_the_spending_key() {
 }
 
 #[test]
+fn the_nullifier_key_is_the_note_nullifier_key_of_the_spending_key() {
+    let root = WalletRoot::from_bytes(ROOT);
+    let h = Hasher::new();
+    for account in 0..3 {
+        let nk = root.nullifier_key(account);
+        assert_eq!(nk, note::nullifier_key(&h, &root.spending_key(account)));
+        assert_ne!(nk, root.spending_key(account));
+        assert_ne!(nk, root.view_key(account));
+    }
+}
+
+#[test]
 fn the_labels_are_distinct_and_versioned() {
     let all = [
         labels::SPEND,
@@ -177,6 +198,7 @@ fn the_keys_of_one_account_are_apart() {
     let spend = root.spending_key(0);
     assert_ne!(spend, root.bound_blinding(0, 0));
     assert_ne!(spend, root.view_key(0));
+    assert_ne!(spend, root.nullifier_key(0));
     let channel = root.self_channel_seed(0);
     let outgoing = root.outgoing_secret(0, 0);
     let recipient = bundle(&root, 0).kem;

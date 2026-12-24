@@ -7,6 +7,7 @@
 //! unshield_soundness        the unshield AIR: honest cases and every attack
 //! unshield_call_soundness   the call spend's AIR: honest call spends and stolen calls
 //! transfer_soundness        the transfer AIR, every shape: honest cases and every attack
+//! nullifier_key_soundness   both spend AIRs: the nullifier key binds the spending key
 //! unshield                  unshield proofs: bound public values, randomized, production
 //! unshield_call             call proofs: kinds that do not mix, production
 //! transfer                  transfer proofs, every shape, and shapes that do not mix
@@ -22,6 +23,7 @@ mod e2e_support;
 mod support;
 
 mod malformed_proofs;
+mod nullifier_key_soundness;
 #[cfg(all(feature = "samples", not(feature = "parallel")))]
 mod pinned_proofs;
 mod transfer;

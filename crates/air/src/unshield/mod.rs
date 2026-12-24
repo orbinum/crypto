@@ -31,16 +31,17 @@
 //! row  2      cm    = C(hdr(NOTE, asset), hid)  out == CM ← hid chained from row 1
 //! rows 3..22  node  = merkle(cur, SIB, BIT)               ← cur chained from the row above
 //! row 22                                        out == ROOT (public)
-//! row 23      u     = C(tag(NF), CM)
-//! row 24      nf    = C(u, SK)                  out == NULLIFIER (public)
-//! row 25      ccm   = C(hdr(CHANGE, asset), change_hidden)
+//! row 23      nk    = C(tag(NK), SK)            out == NK
+//! row 24      u     = C(tag(NF), CM)
+//! row 25      nf    = C(u, NK)                  out == NULLIFIER (public)
+//! row 26      ccm   = C(hdr(CHANGE, asset), change_hidden)
 //!                                               NZ·(out − CHANGE_CM) == 0, (1 − NZ)·CHANGE_CM == 0
-//! row 26      view  = C(tag(VIEW), SK)                    (Kind::Call only)
-//! row 27      call  = C(view, [CALL, index, 0…])  out == CALL (public)
+//! row 27      view  = C(tag(VIEW), SK)                    (Kind::Call only)
+//! row 28      call  = C(view, [CALL, index, 0…])  out == CALL (public)
 //! then        padding (valid permutations of zero, unconstrained otherwise)
 //! ```
 //!
-//! Registers held constant on every row: SK, CM, NOTE limbs, CHANGE limbs, CARRY,
+//! Registers held constant on every row: SK, NK, CM, NOTE limbs, CHANGE limbs, CARRY,
 //! INV, NZ. Conservation `NOTE = AMOUNT + FEE + CHANGE` is checked limb by limb
 //! with carries bounded to {0, 1, 2}; without that bound it would only hold
 //! modulo p (the `rejects_conservation_modulo_p` test). NOTE and CHANGE limbs are

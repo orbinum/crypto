@@ -42,7 +42,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 ## Wanted
 - W1 A proof, trace or statement that passes verification of a false statement in any AIR (unshield, unshield-call,
   transfer n2/n4/n8): value not conserved, a limb at or above 2^26 (top limb 2^24), a carry that balances modulo p, a
-  nullifier that is not `C(C(tag(NF), cm), sk)`, a dummy that adds value, a note not under the public root, a call digest
+  nullifier that is not `C(C(tag(NF), cm), nk)` with `nk = C(tag(NK), sk)`, a dummy that adds value, a note not under the public root, a call digest
   not derived from the spending `sk`, or a public value (recipient, memo hash, fee, asset, change commitment, call digest)
   that can change after proving. Where: S1, S2. Why: mints or steals pool funds (A1, A7).
 - W2 Attacker bytes that panic, allocate without bound, or cost more than one fixed-size check in `verify`, `decode`,
@@ -123,8 +123,9 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/common/constraints/range.rs` `range`.
   - I9 A note header is exactly `[NOTE, limbs, public asset, 0…]`. Enforced:
     `crates/air/src/common/constraints/note_header.rs` `note_header`.
-  - I10 The nullifier is `C(C(tag(NF), CM), SK)` with the `SK` whose owner opens the note; in a transfer `NZ = 1` iff the
-    input's limbs are non-zero, every input's nullifier equals the public one, a real input's root equals the public one.
+  - I10 The nullifier key is `NK = C(tag(NK), SK)` and the nullifier `C(C(tag(NF), CM), NK)`, with the `SK` whose owner
+    opens the note; in a transfer `NZ = 1` iff the input's limbs are non-zero, every input's nullifier equals the public
+    one, a real input's root equals the public one.
     Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `right_half_is.rs`
     `right_half_is`, `output_is.rs` `output_is`, `nonzero_flag.rs` `nonzero_flag`; `TransferAir::eval`.
   - I11 Each Merkle level orders `(cur, SIB)` by a boolean BIT and the last output is the public root. Enforced:
@@ -224,7 +225,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   - I30 A memo is accepted only as `0x11` with 101 bytes or `0x12` with 1317 bytes. Enforced:
     `crates/memo/src/layout/format_of.rs` `format_of`.
   - I31 Each kind of hash input that does not fill a block starts with its own domain tag (owner, note header,
-    nullifier, view key, call); Merkle nodes, the hidden owner and the nullifier's outer layer compress two full
+    nullifier, view key, call, nullifier key); Merkle nodes, the hidden owner and the nullifier's outer layer compress two full
     digests untagged, and the fixed tree depth keeps a node from passing as a leaf. Enforced:
     `crates/primitives/src/tags.rs`, `crates/primitives/src/merkle/root.rs` `root`; outputs pinned by
     `crates/primitives/tests/e2e/vectors.rs` against `vectors/primitives.json`.

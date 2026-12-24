@@ -120,7 +120,11 @@ impl TransferWitness {
             roots.push(
                 merkle::root(&h, &cm, &raw.path[i]).map_err(|_| WitnessError::WrongPathLength)?,
             );
-            nullifiers.push(note::nullifier(&h, &cm, &raw.sk[i]));
+            nullifiers.push(note::nullifier(
+                &h,
+                &cm,
+                &note::nullifier_key(&h, &raw.sk[i]),
+            ));
         }
         let first_root = roots[first];
         for (root, _) in roots.iter_mut().zip(&real).filter(|(_, &r)| !r) {

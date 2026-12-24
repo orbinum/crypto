@@ -6,11 +6,12 @@
 //!
 //! `kem_key`: the account's X-Wing decapsulation key.
 //!
-//! `spending_key_at`, `kem_key_at`, `view_key_at`: the same keys for the account's
+//! `spending_key_at`, `kem_key_at`, `view_key_at`, `nullifier_key_at`: the same keys for
+//! the account's
 //! `address`-th address, its own owner and X-Wing key so no two addresses of an account
 //! are linkable, and every note to any of them is the account's to spend. Address 0 is
-//! the account's main address, derived exactly as `spending_key`, `kem_key` and
-//! `view_key` derive it (no address in the hash); address `i > 0` adds `i` after the
+//! the account's main address, derived exactly as `spending_key`, `kem_key`, `view_key`
+//! and `nullifier_key` derive it (no address in the hash); address `i > 0` adds `i` after the
 //! account. Wallets use address 0 only for now.
 //!
 //! `signing_key`: the account's ML-DSA-44 key, the one that signs its extrinsics and
@@ -39,9 +40,14 @@
 //! derives the account's call accounts (`orbinum_primitives::call`), indexed by
 //! the bound output each private call reserves so a restore finds them in the same
 //! window, and it cannot spend: the call AIR derives it from the spending key.
+//!
+//! `nullifier_key`: `C(tag(NK), spending_key)`, from which the nullifiers of the
+//! account's notes derive (`orbinum_primitives::note::nullifier`). With it a wallet or
+//! an auditor the holder chooses sees which notes are spent, and cannot spend them:
+//! the spend AIRs derive it from the spending key.
 
 use alloc::vec::Vec;
-use orbinum_primitives::{call, Digest, Hasher, DIGEST_ELEMS, F};
+use orbinum_primitives::{call, note, Digest, Hasher, DIGEST_ELEMS, F};
 use p3_field::PrimeCharacteristicRing;
 use shake::{ExtendableOutput, Shake256, Update, XofReader};
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -114,6 +120,14 @@ impl WalletRoot {
 
     pub fn view_key_at(&self, account: u32, address: u32) -> Digest {
         call::view_key(&Hasher::new(), &self.spending_key_at(account, address))
+    }
+
+    pub fn nullifier_key(&self, account: u32) -> Digest {
+        self.nullifier_key_at(account, 0)
+    }
+
+    pub fn nullifier_key_at(&self, account: u32, address: u32) -> Digest {
+        note::nullifier_key(&Hasher::new(), &self.spending_key_at(account, address))
     }
 
     pub fn kem_key(&self, account: u32) -> xwing::SecretKey {

@@ -11,6 +11,28 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- `orbinum-primitives`: the nullifier key `nk = C(tag(NULLIFIER_KEY), sk)`
+  (`note::nullifier_key`, `tags::NULLIFIER_KEY = 6`). It computes the nullifiers of a
+  spending key's notes and cannot spend them.
+- `orbinum-keys`: `WalletRoot::nullifier_key(account)` and `nullifier_key_at(account,
+  address)`.
+- `@orbinum/crypto`: `nullifierKey(sk)`.
+
+### Changed
+
+- **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, nk)` takes the nullifier key:
+  `nf = C(C(tag(NF), cm), nk)`. Every nullifier changes. `vectors/primitives.json`
+  (version 3) adds each note's `nullifier_key`.
+- **Breaking** `orbinum-air`: both spend AIRs derive `NK` from `SK` (`R_NK`, the `NK`
+  register) and hash the nullifier from it: an input takes 26 permutations in a transfer,
+  the heights stay 128, 256 and 512, and the unshield schedule moves one row down. The AIRs
+  are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
+  for the node's statement version 2. The pinned proofs change; transfer proofs measure up
+  to ~222 KB (N = 8).
+- **Breaking** `@orbinum/crypto`: `nullifier(commitment, nk)` takes the nullifier key.
+
 ## [0.3.1] - 2026-12-23
 
 ### Fixed
