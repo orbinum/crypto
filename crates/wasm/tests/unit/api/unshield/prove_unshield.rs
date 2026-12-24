@@ -4,6 +4,9 @@
 //! unknown field, and an amount that no longer conserves value.
 //!
 //! `a_witness_that_is_not_json_is_refused`: under `witness`, with serde's error.
+//!
+//! `entropy_of_zeros_is_refused`: a valid witness with 64 zero bytes of entropy is
+//! refused as the AIR's `Entropy`, a sign of a broken source.
 
 use orbinum_wasm::api;
 use serde_json::json;
@@ -41,4 +44,15 @@ fn rejects_bad_encodings() {
 fn a_witness_that_is_not_json_is_refused() {
     let e = api::prove_unshield("", &[0u8; 64]).unwrap_err();
     assert!(e.0.starts_with("witness: Error(\"EOF"), "{}", e.0);
+}
+
+#[test]
+fn entropy_of_zeros_is_refused() {
+    let w = unshield_witness();
+    assert_eq!(
+        api::prove_unshield(&w.to_string(), &[0u8; 64])
+            .unwrap_err()
+            .0,
+        "prove: Entropy"
+    );
 }

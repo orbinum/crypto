@@ -1,6 +1,7 @@
 //! `prove`: the wallet's entry point, as for the unshield: it takes `entropy` from
-//! the operating system's CSPRNG, the zero-knowledge masking. The witness's shape
-//! picks the AIR.
+//! the operating system's CSPRNG, which `prover_seeds` hedges with the statement
+//! and the witness into the zero-knowledge masking; entropy of zeros is refused
+//! (`ProveError::Entropy`). The witness's shape picks the AIR.
 
 use alloc::vec::Vec;
 
@@ -10,7 +11,7 @@ use super::transfer_public::TransferPublic;
 use super::transfer_witness::TransferWitness;
 use super::witness_error::WitnessError;
 use crate::common::proof::encode;
-use crate::config::{config, PARAMS, PROVER_ENTROPY_BYTES};
+use crate::config::{config, prover_seeds, PARAMS, PROVER_ENTROPY_BYTES};
 
 pub fn prove(
     w: &TransferWitness,
@@ -22,10 +23,12 @@ pub fn prove(
         .public_values()
         .map_err(|_| ProveError::Witness(WitnessError::AssetOutOfRange))?;
     let shape = raw.shape;
+    let trace = raw.trace(shape.rows());
+    let seeds = prover_seeds(shape.air_id(), &pv, &trace, entropy).ok_or(ProveError::Entropy)?;
     let proof = p3_uni_stark::prove(
-        &config(&PARAMS, entropy),
+        &config(&PARAMS, &seeds),
         &TransferAir::new(shape),
-        raw.trace(shape.rows()),
+        trace,
         &pv,
     )
     .map_err(|_| ProveError::Prover)?;

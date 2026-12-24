@@ -78,7 +78,7 @@ cuts verification from ~60 ms to ~2–3 ms.
 | Field | KoalaBear. FRI challenges are in its degree-5 extension (`X^5 + X^2 − 1`). |
 | Commitments | Merkle trees over SHA3-384 (192 bits of collision resistance, ~128 against a quantum adversary) |
 | Transcript | Fiat–Shamir over SHA3-256 |
-| Zero knowledge | `HidingFriPcs` with salted leaves (5 elements) |
+| Zero knowledge | `HidingFriPcs` with salted leaves (5 elements), its seeds hedged: SHAKE256 of the AIR, the public values, the trace and the caller's entropy (`prover_seeds`) |
 | Parameters (`PARAMS`) | `log_blowup` 5, 52 queries, folding arity up to 4, final polynomial length 16. Grinding: batch 12, commit 4, query 12, out-of-domain 12 bits. |
 
 - `PARAMS` gives at least 128 proven bits for every statement: 131, 130 and 130 for the

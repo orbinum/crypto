@@ -35,7 +35,10 @@ into `pkg/`.
 | Merkle path | `[{ "sibling": hex, "right": bool }, …]`, leaf first |
 
 The module has no randomness source of its own. A prover takes 64 bytes of entropy from
-its caller (`crypto.getRandomValues`).
+its caller (`crypto.getRandomValues`) and hashes them with the statement and the witness
+into its masking, so a repeated or weak source never masks two different proofs alike; a
+retried proof comes back byte for byte. Entropy of 64 zero bytes is refused
+(`prove: Entropy`).
 
 ## Functions
 

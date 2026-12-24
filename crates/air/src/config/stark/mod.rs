@@ -1,12 +1,13 @@
 //! The Plonky3 types of a proof, and `config`, the configuration built from the
-//! prover's entropy.
+//! prover's seeds (`prover_seeds`).
 //!
 //! ```text
 //! sizes         the extension degree, the digest and salt widths, the soundness inputs
 //! challenge     Challenge: the extension field FRI draws its challenges from
 //! config_type   Config: the STARK configuration type, and the parts it is built from
 //! proof         Proof: a proof under `Config`
-//! config        config: the configuration built from the prover's entropy
+//! config        config: the configuration built from the prover's seeds
+//! prover_seeds  prover_seeds: the seeds, hedged on the statement and the witness
 //! ```
 //!
 //! Merkle commitments are SHA3-384 and the Fiat–Shamir transcript SHA3-256
@@ -17,12 +18,14 @@ mod challenge;
 mod config;
 mod config_type;
 mod proof;
+mod prover_seeds;
 mod sizes;
 
 pub use challenge::Challenge;
 pub use config::config;
 pub use config_type::Config;
 pub use proof::Proof;
+pub use prover_seeds::prover_seeds;
 pub use sizes::{
     CAP_HEIGHT, COLLISION_BITS, DIGEST_WORDS, EXT_DEGREE, MODULUS_BITS, NUM_RANDOM_CODEWORDS,
     SALT_ELEMS,

@@ -33,6 +33,15 @@ changes are marked **breaking**.
   to ~222 KB (N = 8).
 - **Breaking** `@orbinum/crypto`: `nullifier(commitment, nk)` takes the nullifier key.
 
+### Security
+
+- `orbinum-air`: a proof's masking is hedged. `config::prover_seeds` derives the two seeds
+  of `HidingFriPcs` as SHAKE256 of the AIR's name, the public values, the whole trace and
+  the caller's entropy, so a repeated or weak entropy source never masks two different
+  statements or witnesses alike, and a retried proof repeats itself byte for byte (the
+  sequential prover). `prove` refuses 64 zero bytes of entropy with the new
+  `ProveError::Entropy`. Verification is unchanged; the pinned proofs change.
+
 ## [0.3.1] - 2026-12-23
 
 ### Fixed

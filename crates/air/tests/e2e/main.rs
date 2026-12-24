@@ -11,6 +11,7 @@
 //! unshield                  unshield proofs: bound public values, randomized, production
 //! unshield_call             call proofs: kinds that do not mix, production
 //! transfer                  transfer proofs, every shape, and shapes that do not mix
+//! hedged_prover             both provers: zero entropy refused, retries repeat, masks per statement
 //! malformed_proofs          reshaped, flipped and cut proofs: refused, never a panic
 //! pinned_proofs             the sample proofs, byte for byte (feature `samples`, and
 //!                           the sequential prover: not with `parallel`)
@@ -22,6 +23,7 @@ mod e2e_support;
 #[path = "../support/mod.rs"]
 mod support;
 
+mod hedged_prover;
 mod malformed_proofs;
 mod nullifier_key_soundness;
 #[cfg(all(feature = "samples", not(feature = "parallel")))]

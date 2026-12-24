@@ -1,6 +1,6 @@
-//! `config`: the configuration built from the prover's entropy: the first 32 bytes
-//! seed the leaf salts, the last 32 the FRI masks. The verifier never draws
-//! randomness, so it passes zeros.
+//! `config`: the configuration built from the prover's seeds (`prover_seeds`, never
+//! raw entropy): the first 32 bytes seed the leaf salts, the last 32 the FRI masks.
+//! The verifier never draws randomness, so it passes zeros.
 
 use p3_fri::HidingFriPcs;
 use p3_uni_stark::StarkConfig;

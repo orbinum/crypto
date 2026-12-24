@@ -15,7 +15,9 @@
 //! change to any of them changes these digests, and proofs made before it stop
 //! verifying on chain. Updating a digest here is a protocol change: it must be
 //! deliberate, with a new `AIR_ID` (or shape `air_id`) and the node's verifier
-//! moved with it.
+//! moved with it. The proof bytes, not the statements, also follow the prover's
+//! seeds (`prover_seeds`): a change there moves the proof digests only, and the
+//! proofs made before it still verify.
 //!
 //! `ENTROPY`: the prover's entropy of every pinned proof.
 //!
@@ -61,8 +63,8 @@ fn the_unshield_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 171_476,
-            proof: "de29bf4c3a33d78d142fa65f4791a24626cda300fecff5966430ba236964b9ef",
+            len: 167_417,
+            proof: "79b4e0ceb25edddd2878d3a83fcf77e92461e3c5f5f14fde9bf90c8db09d51ed",
             statement: "e059863bfd2e185e274de4109ede3d9286430bc08878a8452e46bec65732f074",
         },
     );
@@ -78,8 +80,8 @@ fn the_call_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 174_375,
-            proof: "acdbe5b7f61778e45841ec2a7de7c20c0d7adef25d0f742c01e26ede29e2a141",
+            len: 178_588,
+            proof: "3774d0f2a2fe573f38e01bf4b515bee59ede55a74da4abfa733e16344bd42ff3",
             statement: "e9a9cc56746454d1ee1d2ffc6898eef6f7fcae0196e3b6b23bb972a8e0916a21",
         },
     );
@@ -95,8 +97,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer()",
             samples::transfer(),
             Pin {
-                len: 179_758,
-                proof: "6d54d75ef168286b7da0762e97024bd8f08d8f6b1e514366ccabef4db5b352f6",
+                len: 179_481,
+                proof: "89cc56ca98ada0296cca0b66e977ee48b37950a7431399cf9c6cc8d32ec4804e",
                 statement: "8fee470a1b80e98ba7633b028c401ca4e70e022866843bce7876716aac3152de",
             },
         ),
@@ -104,8 +106,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N2)",
             samples::transfer_of(transfer::Shape::N2),
             Pin {
-                len: 174_484,
-                proof: "2173c0f86bb8343734e421f97e9eff450e23c03f936908e32dabe8b33555221f",
+                len: 182_673,
+                proof: "50ea582d26fc23b1fa2912103623cbb3ace85361f2987d2561889e73bba47c2d",
                 statement: "7c264dd744d7bb5974072d35aafbc000aad3f5fec64178519ed1069f3154cc07",
             },
         ),
@@ -113,8 +115,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N4)",
             samples::transfer_of(transfer::Shape::N4),
             Pin {
-                len: 203_398,
-                proof: "49402d8119dfde9760e2936c3039232022d22c04675432ee12ddcf1524e2a77f",
+                len: 199_271,
+                proof: "a206af300f99b39d11b4cdd23c52a6f98b68711096c99ef6336e6b92f615377f",
                 statement: "b374a8afc065919b0db35b079d3022bc2a2a076e2ed75978e2b7af530242d125",
             },
         ),
@@ -122,8 +124,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N8)",
             samples::transfer_of(transfer::Shape::N8),
             Pin {
-                len: 222_207,
-                proof: "82853c6b00f739431758dc2d2915e4d1bff4d0bbd9cabd735ec013ba13784098",
+                len: 220_839,
+                proof: "ed6dabf8d6284770801d93d0d66dd6f467a7d33d5d60f6ea43c9bc2ec5d5f9e5",
                 statement: "c31e8afdd8e90893061582f237b956fee197afd987185f7395b1437a89dfbef5",
             },
         ),

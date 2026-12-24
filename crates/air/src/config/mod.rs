@@ -3,7 +3,7 @@
 //! ```text
 //! params     the FRI settings every proof is made with, and the trace height they need
 //! sha3       SHA3-384 and SHA3-256, the commitment and transcript hashes
-//! stark      the Plonky3 types and the configuration built from a seed
+//! stark      the Plonky3 types, the prover's hedged seeds and the configuration built from them
 //! security   proven and conjectured soundness of an AIR under some settings
 //! ```
 //!
@@ -27,6 +27,6 @@ pub mod stark;
 pub use params::{rows_for_zk, FriSettings, PARAMS, PROVER_ENTROPY_BYTES};
 pub use security::{security, SecurityBits};
 pub use stark::{
-    config, Challenge, Config, Proof, COLLISION_BITS, DIGEST_WORDS, EXT_DEGREE, MODULUS_BITS,
-    NUM_RANDOM_CODEWORDS, SALT_ELEMS,
+    config, prover_seeds, Challenge, Config, Proof, COLLISION_BITS, DIGEST_WORDS, EXT_DEGREE,
+    MODULUS_BITS, NUM_RANDOM_CODEWORDS, SALT_ELEMS,
 };

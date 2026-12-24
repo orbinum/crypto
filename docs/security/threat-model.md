@@ -24,7 +24,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   memo bytes and note plaintext it seals. Trusted for: the terms of their own payment, not for keys or proofs.
 - P4 Wallet user / application: calls `@orbinum/crypto`. Controls: wallet root bytes, account and handshake/message
   indexes, witnesses (sk, blinding, values, paths), the 64 entropy bytes, channel keys. Trusted for: its own secrets; to
-  pass CSPRNG entropy (`crypto.getRandomValues`) and indexes it never reuses (assumed). Two devices restored from
+  pass CSPRNG entropy (`crypto.getRandomValues`) and indexes it never reuses (assumed); a proof's masking no longer
+  rests on that entropy alone (I17). Two devices restored from
   one mnemonic can still repeat a handshake index before either sees the other's: that reuses no key (I20), it only
   links the two handshakes through their equal outgoing tag.
 - P5 Node operator / release: builds the runtime from this code with the same pinned Plonky3 and `p3-air` patch, and
@@ -158,9 +159,14 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     20 levels, the shape is not 2/4/8 with equal counts, no input is real, or two inputs share a nullifier. Enforced:
     `crates/air/src/transfer/transfer_witness.rs` `TransferWitness::raw`, `TransferWitness::statement`;
     `crates/air/src/unshield/unshield_witness.rs` (`WitnessError`); `crates/wasm/src/api/transfer/shape.rs` `shape`.
-  - I17 `prove` takes exactly 64 caller bytes: the first 32 seed the hiding leaf salts, the last 32 the FRI masks of
-    `HidingFriPcs`. Enforced: `crates/wasm/src/api/encoding/entropy.rs` `entropy`; `crates/air/src/config/stark/config.rs`
-    `config`.
+  - I17 `prove` takes exactly 64 caller bytes and never masks with them directly: `prover_seeds` hashes them with the
+    AIR's name, the public values and the whole trace (the witness, `sk` included) into the two seeds, the first for the
+    hiding leaf salts and the second for the FRI masks of `HidingFriPcs`. Repeated or weak entropy therefore never masks
+    two different statements or witnesses alike, and a retry of one proof repeats it byte for byte (the sequential
+    prover; a `parallel` prover needs fresh entropy for every proof). Entropy of 64 zero bytes is refused
+    (`ProveError::Entropy`). Enforced: `crates/wasm/src/api/encoding/entropy.rs` `entropy`;
+    `crates/air/src/config/stark/prover_seeds.rs` `prover_seeds`; `crates/air/src/unshield/prove.rs`,
+    `crates/air/src/transfer/prove.rs` `prove`; `crates/air/src/config/stark/config.rs` `config`.
   - I18 Every digest crossing the JS boundary is 48 bytes of hex with canonical words; witness JSON denies unknown fields.
     Enforced: `crates/wasm/src/api/encoding/digest.rs` `digest`; `crates/wasm/src/api/transfer/transfer_witness_json.rs`
     `TransferWitnessJson`.
