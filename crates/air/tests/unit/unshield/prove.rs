@@ -7,6 +7,7 @@ use orbinum_primitives::F;
 use p3_field::PrimeField32;
 
 use crate::support::unshield::witness;
+use crate::support::CHAIN;
 
 #[test]
 fn it_refuses_what_it_cannot_prove() {
@@ -24,6 +25,9 @@ fn it_refuses_what_it_cannot_prove() {
         (index, WitnessError::CallIndexOutOfRange),
         (short, WitnessError::WrongPathLength),
     ] {
-        assert_eq!(prove(&w, &[0; 64]).err(), Some(ProveError::Witness(e)));
+        assert_eq!(
+            prove(&w, &CHAIN, &[0; 64]).err(),
+            Some(ProveError::Witness(e))
+        );
     }
 }

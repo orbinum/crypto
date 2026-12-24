@@ -6,6 +6,7 @@ use orbinum_wasm::api::{self, Error, UnshieldWitnessJson};
 use serde_json::json;
 
 use crate::support::unshield_witness;
+use crate::support::CHAIN;
 
 #[test]
 fn it_reads_the_wallets_json() {
@@ -67,7 +68,7 @@ fn each_field_is_refused_by_name() {
         let mut w = unshield_witness();
         w[field] = value;
         assert_eq!(
-            api::prove_unshield(&w.to_string(), &[]),
+            api::prove_unshield(&w.to_string(), CHAIN, &[]),
             Err(Error(message.into())),
             "{field}"
         );
@@ -75,7 +76,7 @@ fn each_field_is_refused_by_name() {
     let mut w = unshield_witness();
     w["path"][7]["sibling"] = bad;
     assert_eq!(
-        api::prove_unshield(&w.to_string(), &[]),
+        api::prove_unshield(&w.to_string(), CHAIN, &[]),
         Err(Error("path sibling: NonCanonicalElement".into()))
     );
 }

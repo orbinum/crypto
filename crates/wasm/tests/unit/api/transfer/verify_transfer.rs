@@ -4,10 +4,11 @@
 use orbinum_wasm::api::{self, TransferStatementJson};
 
 use crate::support::hex48;
+use crate::support::CHAIN;
 
 #[test]
 fn a_statement_that_is_not_json_is_refused() {
-    let e = api::verify_transfer("{", &[]).unwrap_err();
+    let e = api::verify_transfer("{", CHAIN, &[]).unwrap_err();
     assert!(e.0.starts_with("statement: Error("), "{}", e.0);
 }
 
@@ -22,6 +23,7 @@ fn bytes_that_are_not_a_proof_are_refused() {
         fee: "1".into(),
         memo_hash: "05".repeat(32),
     };
-    let e = api::verify_transfer(&serde_json::to_string(&s).unwrap(), &[1, 2, 3]).unwrap_err();
+    let e =
+        api::verify_transfer(&serde_json::to_string(&s).unwrap(), CHAIN, &[1, 2, 3]).unwrap_err();
     assert!(e.0.starts_with("verify: "), "{}", e.0);
 }

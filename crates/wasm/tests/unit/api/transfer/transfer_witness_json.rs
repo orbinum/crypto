@@ -6,9 +6,10 @@ use orbinum_wasm::api::{self, Error, TransferWitnessJson};
 use serde_json::json;
 
 use crate::support::transfer_witness;
+use crate::support::CHAIN;
 
 fn refusal(w: serde_json::Value) -> Error {
-    api::prove_transfer(&w.to_string(), &[0u8; 64]).unwrap_err()
+    api::prove_transfer(&w.to_string(), CHAIN, &[0u8; 64]).unwrap_err()
 }
 
 #[test]

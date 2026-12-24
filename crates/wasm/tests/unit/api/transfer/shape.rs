@@ -3,6 +3,7 @@
 
 use orbinum_wasm::api::{self, Error, TransferStatementJson};
 
+use crate::support::CHAIN;
 use crate::support::{hex48, transfer_witness};
 
 fn statement(roots: usize, commitments: usize) -> String {
@@ -23,7 +24,7 @@ fn a_witness_of_another_count_is_refused() {
     let mut w = transfer_witness(4);
     w["outputs"].as_array_mut().unwrap().pop();
     assert_eq!(
-        api::prove_transfer(&w.to_string(), &[0u8; 64]),
+        api::prove_transfer(&w.to_string(), CHAIN, &[0u8; 64]),
         Err(Error(
             "a transfer is 2 → 2, 4 → 4 or 8 → 8, not 4 → 3".into()
         ))
@@ -32,7 +33,7 @@ fn a_witness_of_another_count_is_refused() {
     w["inputs"].as_array_mut().unwrap().pop();
     w["outputs"].as_array_mut().unwrap().pop();
     assert_eq!(
-        api::prove_transfer(&w.to_string(), &[0u8; 64]),
+        api::prove_transfer(&w.to_string(), CHAIN, &[0u8; 64]),
         Err(Error(
             "a transfer is 2 → 2, 4 → 4 or 8 → 8, not 1 → 1".into()
         ))
@@ -42,13 +43,13 @@ fn a_witness_of_another_count_is_refused() {
 #[test]
 fn a_statement_of_another_count_is_refused() {
     assert_eq!(
-        api::verify_transfer(&statement(3, 3), &[]),
+        api::verify_transfer(&statement(3, 3), CHAIN, &[]),
         Err(Error(
             "a transfer is 2 → 2, 4 → 4 or 8 → 8, not 3 → 3".into()
         ))
     );
     assert_eq!(
-        api::verify_transfer(&statement(2, 4), &[]),
+        api::verify_transfer(&statement(2, 4), CHAIN, &[]),
         Err(Error(
             "a transfer is 2 → 2, 4 → 4 or 8 → 8, not 2 → 4".into()
         ))

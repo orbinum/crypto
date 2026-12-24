@@ -8,8 +8,8 @@
 //! matrix        a trace from a function of row and column
 //! selector      a periodic column, 1 on some rows
 //! steady        a two-column toy AIR whose columns hold one value
-//! toy_proof     a proof of the steady AIR under `TEST_FRI`
-//! toy_verifies  a proof verifies against the steady AIR
+//! toy_proof     a proof of the steady AIR under `TEST_FRI`, an AIR name and a chain
+//! toy_verifies  a proof verifies against the steady AIR, under an AIR name and a chain
 //! ```
 
 mod eval;

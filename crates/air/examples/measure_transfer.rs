@@ -15,6 +15,8 @@ use orbinum_primitives::merkle::{PathStep, TREE_DEPTH};
 use orbinum_primitives::{note, Digest, Hasher, F};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
 
+const CHAIN: [u8; 32] = [0xc4; 32];
+
 const ORB: u128 = 1_000_000_000_000_000_000;
 
 fn digest(seed: u32) -> Digest {
@@ -76,14 +78,14 @@ fn main() {
         let mut size = 0;
         for run in 0..5u8 {
             let t = Instant::now();
-            let (statement, proof) = prove(&w, &[run; 64]).expect("prove");
+            let (statement, proof) = prove(&w, &CHAIN, &[run; 64]).expect("prove");
             p.push(t.elapsed());
             size = proof.len();
             let t = Instant::now();
-            verify(&statement, &proof).expect("verify");
+            verify(&statement, &CHAIN, &proof).expect("verify");
             v.push(t.elapsed());
             let t = Instant::now();
-            verifier.verify(&statement, &proof).expect("verify");
+            verifier.verify(&statement, &CHAIN, &proof).expect("verify");
             c.push(t.elapsed());
         }
         let n = shape.notes();

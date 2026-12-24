@@ -8,6 +8,7 @@ use orbinum_primitives::{digest_from_bytes, Digest};
 use orbinum_wasm::api::{self, Error, TransferStatementJson};
 
 use crate::support::hex48;
+use crate::support::CHAIN;
 
 type Change = fn(&mut TransferStatementJson);
 
@@ -61,7 +62,7 @@ fn a_statement_for_another_air_is_refused() {
     let mut s = TransferStatementJson::from(&public(2));
     s.air = Shape::N4.air_id().into();
     assert_eq!(
-        api::verify_transfer(&serde_json::to_string(&s).unwrap(), &[]),
+        api::verify_transfer(&serde_json::to_string(&s).unwrap(), CHAIN, &[]),
         Err(Error(format!(
             "statement is for {}, not {}",
             Shape::N4.air_id(),
@@ -94,7 +95,7 @@ fn each_field_is_refused_by_name() {
         let mut s = TransferStatementJson::from(&public(2));
         change(&mut s);
         assert_eq!(
-            api::verify_transfer(&serde_json::to_string(&s).unwrap(), &[]),
+            api::verify_transfer(&serde_json::to_string(&s).unwrap(), CHAIN, &[]),
             Err(Error(message.into()))
         );
     }

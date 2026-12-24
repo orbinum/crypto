@@ -102,6 +102,12 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/transfer/verify_with.rs` `verify_with`.
   - I5 The verifier uses the pinned `PARAMS` and zero entropy, and maps every Plonky3 error to `Invalid`. Enforced:
     `crates/air/src/unshield/verifier.rs` `Verifier::verify`, `crates/air/src/transfer/verify_with.rs` `verify_with`.
+  - I5a The Fiat–Shamir transcript starts from a domain label, the AIR's id, every FRI setting and size of the
+    configuration, and the chain's id (its genesis hash), which the verifier takes from its caller: a proof verifies
+    only under the AIR, the settings and the chain it was made for, never on another network or a chain with another
+    genesis. The prover's seeds hash the chain's id too. Enforced: `crates/air/src/config/stark/transcript.rs`
+    `transcript`, `crates/air/src/config/stark/config.rs` `config`, `crates/air/src/config/stark/prover_seeds.rs`
+    `prover_seeds`; tested in `crates/air/tests/unit/config/stark/config.rs` and the production e2e tests.
 - sinks: `postcard::take_from_bytes`, `p3_uni_stark::verify`; the pallet's acceptance of nullifiers, commitments and
   payouts.
 

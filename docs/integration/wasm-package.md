@@ -62,8 +62,8 @@ retried proof comes back byte for byte. Entropy of 64 zero bytes is refused
 | | `sealHandshake(root, account, index, address, bundle, note)` | `{ memo, channel }`. A bundle that does not hash to the address, or whose key fails FIPS 203's check, is refused. |
 | | `openHandshake(root, account, commitment, memo)` | the recipient's channel and note under the leaf's `commitment`, or `undefined` |
 | | `outgoingTag(root, account, index)`, `openOutgoing(root, account, index, commitment, memo)` | the sender's tag; `{ channel, owner, note }` it recovers under the leaf's `commitment`, or `undefined` |
-| Proofs | `proveUnshield(witness, entropy)`, `proveTransfer(witness, entropy)` | `{ statement, proof }`: the statement as JSON and the proof bytes |
-| | `verifyUnshield(statement, proof)`, `verifyTransfer(statement, proof)` | nothing, or it throws |
+| Proofs | `proveUnshield(witness, chain, entropy)`, `proveTransfer(witness, chain, entropy)` | `{ statement, proof }`: the statement as JSON and the proof bytes, for the chain whose genesis hash is `chain` (32 bytes of hex); the proof verifies on no other |
+| | `verifyUnshield(statement, chain, proof)`, `verifyTransfer(statement, chain, proof)` | nothing, or it throws |
 | | `airIds()` | the AIR ids this build proves |
 
 - A statement names its AIR in `air`, and a statement for another AIR is refused.

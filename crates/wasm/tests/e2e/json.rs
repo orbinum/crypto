@@ -11,6 +11,7 @@
 use orbinum_wasm::api::{self, TransferStatementJson, UnshieldStatementJson};
 use serde_json::{json, Value};
 
+use crate::support::CHAIN;
 use crate::support::{cm, hex48, note, parse, transfer_witness, unshield_witness, ALICE, BOB};
 
 fn keys(v: &Value) -> Vec<&str> {
@@ -21,24 +22,25 @@ fn keys(v: &Value) -> Vec<&str> {
 
 #[test]
 fn statements_read_back_to_the_same_text() {
-    let (plain, proof) = api::prove_unshield(&unshield_witness().to_string(), &[3u8; 64]).unwrap();
+    let (plain, proof) =
+        api::prove_unshield(&unshield_witness().to_string(), CHAIN, &[3u8; 64]).unwrap();
     let read: UnshieldStatementJson = serde_json::from_str(&plain).unwrap();
     assert_eq!(serde_json::to_string(&read).unwrap(), plain);
     assert_eq!(parse(&plain)["call"], Value::Null);
-    api::verify_unshield(&serde_json::to_string(&read).unwrap(), &proof).unwrap();
+    api::verify_unshield(&serde_json::to_string(&read).unwrap(), CHAIN, &proof).unwrap();
 
     let mut w = unshield_witness();
     w["callIndex"] = json!(1);
-    let (call, _) = api::prove_unshield(&w.to_string(), &[4u8; 64]).unwrap();
+    let (call, _) = api::prove_unshield(&w.to_string(), CHAIN, &[4u8; 64]).unwrap();
     let read: UnshieldStatementJson = serde_json::from_str(&call).unwrap();
     assert_eq!(serde_json::to_string(&read).unwrap(), call);
     assert!(parse(&call)["call"].is_string());
 
     let (transfer, proof) =
-        api::prove_transfer(&transfer_witness(2).to_string(), &[5u8; 64]).unwrap();
+        api::prove_transfer(&transfer_witness(2).to_string(), CHAIN, &[5u8; 64]).unwrap();
     let read: TransferStatementJson = serde_json::from_str(&transfer).unwrap();
     assert_eq!(serde_json::to_string(&read).unwrap(), transfer);
-    api::verify_transfer(&serde_json::to_string(&read).unwrap(), &proof).unwrap();
+    api::verify_transfer(&serde_json::to_string(&read).unwrap(), CHAIN, &proof).unwrap();
     assert_eq!(
         keys(&parse(&transfer)),
         [

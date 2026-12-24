@@ -19,6 +19,7 @@ use orbinum_air::unshield::{self, TRACE_ROWS};
 
 use crate::support::transfer::witness as transfer_witness;
 use crate::support::unshield::witness as unshield_witness;
+use crate::support::CHAIN;
 use crate::support::ORB;
 
 fn unshield_seeds(w: &unshield::UnshieldWitness, entropy: &[u8; 64]) -> [u8; 64] {
@@ -26,6 +27,7 @@ fn unshield_seeds(w: &unshield::UnshieldWitness, entropy: &[u8; 64]) -> [u8; 64]
     let trace = w.raw().unwrap().trace(TRACE_ROWS);
     prover_seeds(
         s.kind().air_id(),
+        &CHAIN,
         &s.public_values().unwrap(),
         &trace,
         entropy,
@@ -39,6 +41,7 @@ fn transfer_seeds(w: &transfer::TransferWitness, entropy: &[u8; 64]) -> [u8; 64]
     let trace = raw.trace(raw.shape.rows());
     prover_seeds(
         raw.shape.air_id(),
+        &CHAIN,
         &s.public_values().unwrap(),
         &trace,
         entropy,
@@ -50,12 +53,12 @@ fn transfer_seeds(w: &transfer::TransferWitness, entropy: &[u8; 64]) -> [u8; 64]
 fn entropy_of_zeros_is_refused() {
     let w = unshield_witness(10 * ORB, 5 * ORB, ORB / 1000);
     assert_eq!(
-        unshield::prove(&w, &[0; 64]).err(),
+        unshield::prove(&w, &CHAIN, &[0; 64]).err(),
         Some(unshield::ProveError::Entropy)
     );
     let w = transfer_witness(Shape::N2, &[1000 * ORB], &[400 * ORB, 599 * ORB], ORB);
     assert_eq!(
-        transfer::prove(&w, &[0; 64]).err(),
+        transfer::prove(&w, &CHAIN, &[0; 64]).err(),
         Some(transfer::ProveError::Entropy)
     );
 }
@@ -64,12 +67,12 @@ fn entropy_of_zeros_is_refused() {
 #[test]
 fn a_retried_proof_repeats_itself() {
     let w = unshield_witness(10 * ORB, 5 * ORB, ORB / 1000);
-    let (_, a) = unshield::prove(&w, &[3; 64]).unwrap();
-    let (_, b) = unshield::prove(&w, &[3; 64]).unwrap();
+    let (_, a) = unshield::prove(&w, &CHAIN, &[3; 64]).unwrap();
+    let (_, b) = unshield::prove(&w, &CHAIN, &[3; 64]).unwrap();
     assert_eq!(a, b);
     let w = transfer_witness(Shape::N2, &[1000 * ORB], &[400 * ORB, 599 * ORB], ORB);
-    let (_, a) = transfer::prove(&w, &[3; 64]).unwrap();
-    let (_, b) = transfer::prove(&w, &[3; 64]).unwrap();
+    let (_, a) = transfer::prove(&w, &CHAIN, &[3; 64]).unwrap();
+    let (_, b) = transfer::prove(&w, &CHAIN, &[3; 64]).unwrap();
     assert_eq!(a, b);
 }
 
@@ -82,8 +85,8 @@ fn one_entropy_masks_two_statements_apart() {
     b.memo_hash[0] ^= 1;
     assert_ne!(unshield_seeds(&a, &entropy), unshield_seeds(&b, &entropy));
     for w in [&a, &b] {
-        let (s, proof) = unshield::prove(w, &entropy).unwrap();
-        unshield::verify(&s, &proof).expect("verify");
+        let (s, proof) = unshield::prove(w, &CHAIN, &entropy).unwrap();
+        unshield::verify(&s, &CHAIN, &proof).expect("verify");
     }
 
     let a = transfer_witness(Shape::N2, &[1000 * ORB], &[400 * ORB, 599 * ORB], ORB);
@@ -91,7 +94,7 @@ fn one_entropy_masks_two_statements_apart() {
     b.memo_hash[0] ^= 1;
     assert_ne!(transfer_seeds(&a, &entropy), transfer_seeds(&b, &entropy));
     for w in [&a, &b] {
-        let (s, proof) = transfer::prove(w, &entropy).unwrap();
-        transfer::verify(&s, &proof).expect("verify");
+        let (s, proof) = transfer::prove(w, &CHAIN, &entropy).unwrap();
+        transfer::verify(&s, &CHAIN, &proof).expect("verify");
     }
 }

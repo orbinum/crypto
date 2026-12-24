@@ -4,6 +4,7 @@
 use orbinum_wasm::api::{self, Error, TransferStatementJson};
 use serde_json::json;
 
+use crate::support::CHAIN;
 use crate::support::{hex48, transfer_witness};
 
 #[test]
@@ -12,7 +13,7 @@ fn the_first_bad_note_is_reported() {
     w["inputs"][0]["value"] = json!("x");
     w["inputs"][1]["sk"] = json!("00");
     assert_eq!(
-        api::prove_transfer(&w.to_string(), &[0u8; 64]),
+        api::prove_transfer(&w.to_string(), CHAIN, &[0u8; 64]),
         Err(Error(
             "input value: ParseIntError { kind: InvalidDigit }".into()
         ))
@@ -31,7 +32,7 @@ fn the_first_bad_digest_is_reported() {
         memo_hash: "05".repeat(32),
     };
     assert_eq!(
-        api::verify_transfer(&serde_json::to_string(&s).unwrap(), &[]),
+        api::verify_transfer(&serde_json::to_string(&s).unwrap(), CHAIN, &[]),
         Err(Error("root: NonCanonicalElement".into()))
     );
 }

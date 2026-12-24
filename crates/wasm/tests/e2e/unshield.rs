@@ -3,17 +3,19 @@
 //!
 //! `unshield_round_trip_and_statement_matches_primitives`: the statement's root,
 //! nullifier and commitment are the ones the note functions compute from the witness;
-//! the commitment from the hidden owner is the same; an amount changed is refused.
+//! the commitment from the hidden owner is the same; an amount changed, or another
+//! chain, is refused.
 
 use orbinum_wasm::api::{self, UnshieldStatementJson};
 
+use crate::support::CHAIN;
 use crate::support::{path, unshield_witness};
 
 #[test]
 fn unshield_round_trip_and_statement_matches_primitives() {
     let w = unshield_witness();
-    let (statement, proof) = api::prove_unshield(&w.to_string(), &[1u8; 64]).unwrap();
-    api::verify_unshield(&statement, &proof).unwrap();
+    let (statement, proof) = api::prove_unshield(&w.to_string(), CHAIN, &[1u8; 64]).unwrap();
+    api::verify_unshield(&statement, CHAIN, &proof).unwrap();
 
     let s: UnshieldStatementJson = serde_json::from_str(&statement).unwrap();
     let sk = w["sk"].as_str().unwrap();
@@ -36,5 +38,7 @@ fn unshield_round_trip_and_statement_matches_primitives() {
 
     let mut bad = s;
     bad.amount = "400000000000000000001".into();
-    assert!(api::verify_unshield(&serde_json::to_string(&bad).unwrap(), &proof).is_err());
+    assert!(api::verify_unshield(&serde_json::to_string(&bad).unwrap(), CHAIN, &proof).is_err());
+    let other = format!("0x{}", "c5".repeat(32));
+    assert!(api::verify_unshield(&statement, &other, &proof).is_err());
 }

@@ -1,5 +1,5 @@
 //! `prover_seeds`: the seeds `config` masks a proof with, hedged. SHAKE256 over a
-//! domain label, the AIR's name, the public values, the whole trace (the witness,
+//! domain label, the AIR's name, the chain's id, the public values, the whole trace (the witness,
 //! the spending key with it) and the caller's entropy, each length-prefixed. The
 //! same inputs make the same proof; a statement or a witness that differs in any
 //! element gets other masks, so even a repeated or broken entropy source never
@@ -19,13 +19,14 @@ use tiny_keccak::{Hasher, Shake};
 
 use orbinum_primitives::F;
 
-use crate::config::params::PROVER_ENTROPY_BYTES;
+use crate::config::params::{CHAIN_ID_BYTES, PROVER_ENTROPY_BYTES};
 
 const DOMAIN: &[u8] = b"orbinum/prover-seeds/v1";
 const CHUNK: usize = 4096;
 
 pub fn prover_seeds(
     air_id: &str,
+    chain: &[u8; CHAIN_ID_BYTES],
     public_values: &[F],
     trace: &RowMajorMatrix<F>,
     entropy: &[u8; PROVER_ENTROPY_BYTES],
@@ -34,7 +35,7 @@ pub fn prover_seeds(
         return None;
     }
     let mut shake = Shake::v256();
-    for part in [DOMAIN, air_id.as_bytes()] {
+    for part in [DOMAIN, air_id.as_bytes(), chain] {
         shake.update(&(part.len() as u64).to_le_bytes());
         shake.update(part);
     }

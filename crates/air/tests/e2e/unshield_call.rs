@@ -2,10 +2,11 @@
 //!
 //! `kinds_do_not_mix`: a plain proof does not verify as a call statement, nor a
 //! call proof as a plain one, nor a call proof under another call digest (cheap
-//! parameters, plumbing).
+//! parameters, plumbing). Both kinds share one transcript here, so the AIRs alone
+//! tell them apart; in production each kind's name also seeds its own.
 //!
 //! `production_call_prove_and_verify`: the production configuration, with every
-//! public value bound: another call digest is `Invalid`, and neither kind's proof
+//! public value bound: another chain or call digest is `Invalid`, and neither kind's proof
 //! verifies as the other's statement.
 
 use orbinum_air::config::{self, rows_for_zk};
@@ -14,13 +15,14 @@ use orbinum_primitives::{DIGEST_ELEMS as DIGEST, F};
 use p3_field::PrimeCharacteristicRing;
 
 use crate::e2e_support::call::{called, plain};
+use crate::support::CHAIN;
 use crate::support::{digest, TEST_FRI};
 
 #[test]
 fn kinds_do_not_mix() {
     let rows = rows_for_zk(TEST_FRI.num_queries).max(MIN_ROWS);
-    let prover = config::config(&TEST_FRI, &[1; 64]);
-    let verifier = config::config(&TEST_FRI, &[0; 64]);
+    let prover = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[1; 64]);
+    let verifier = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[0; 64]);
     let plain_w = plain(600, 1);
     let called_w = called(600, 1, 3);
     let plain_pv = plain_w.statement().unwrap().public_values().unwrap();
@@ -59,22 +61,31 @@ fn kinds_do_not_mix() {
 #[test]
 fn production_call_prove_and_verify() {
     let w = called(600, 1, 3);
-    let (statement, proof) = prove(&w, &[5; 64]).expect("prove");
+    let (statement, proof) = prove(&w, &CHAIN, &[5; 64]).expect("prove");
     assert_eq!(statement.kind(), Kind::Call);
     assert!(proof.len() < MAX_PROOF_BYTES, "{} bytes", proof.len());
     let verifier = Verifier::new();
-    verifier.verify(&statement, &proof).expect("verify");
+    verifier.verify(&statement, &CHAIN, &proof).expect("verify");
+    let mut other_chain = CHAIN;
+    other_chain[31] ^= 1;
+    assert_eq!(
+        verifier.verify(&statement, &other_chain, &proof),
+        Err(VerifyError::Invalid)
+    );
 
     let mut other = statement.clone();
     other.call = Some(digest(5));
-    assert_eq!(verifier.verify(&other, &proof), Err(VerifyError::Invalid));
+    assert_eq!(
+        verifier.verify(&other, &CHAIN, &proof),
+        Err(VerifyError::Invalid)
+    );
     let mut as_plain = statement.clone();
     as_plain.call = None;
-    assert!(verifier.verify(&as_plain, &proof).is_err());
+    assert!(verifier.verify(&as_plain, &CHAIN, &proof).is_err());
 
     let plain_w = plain(600, 1);
-    let (plain_statement, plain_proof) = prove(&plain_w, &[6; 64]).expect("prove plain");
+    let (plain_statement, plain_proof) = prove(&plain_w, &CHAIN, &[6; 64]).expect("prove plain");
     let mut as_call = plain_statement.clone();
     as_call.call = statement.call;
-    assert!(verifier.verify(&as_call, &plain_proof).is_err());
+    assert!(verifier.verify(&as_call, &CHAIN, &plain_proof).is_err());
 }

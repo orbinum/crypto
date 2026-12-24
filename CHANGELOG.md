@@ -35,6 +35,16 @@ changes are marked **breaking**.
 
 ### Security
 
+- **Breaking** `orbinum-air`: the Fiat–Shamir transcript starts from a domain label, the
+  AIR's id, every FRI setting and size of the configuration, and the chain's id, its
+  genesis hash (`config::transcript`, `CHAIN_ID_BYTES`), and the prover's seeds hash the
+  chain's id too. A proof verifies only under the AIR, the settings and the chain it was
+  made for: it never replays on another network or on a chain with another genesis.
+  `unshield::prove`/`verify`, `transfer::prove`/`verify`, both `Verifier::verify` and
+  `config::config` take the chain's id. Every proof changes. `@orbinum/crypto`:
+  `proveUnshield(witness, chain, entropy)`, `proveTransfer(witness, chain, entropy)`,
+  `verifyUnshield(statement, chain, proof)` and `verifyTransfer(statement, chain, proof)`.
+
 - **Breaking** `orbinum-memo`: every key that seals a note is bound to the note's
   commitment, `kdf::note_key(key, cm) = kdf(NOTE_KEY, key ‖ cm)`: a tagged memo seals under
   `note_key(mk_n, cm)`, a handshake's note under `note_key(mk_0, cm)` and its recovery

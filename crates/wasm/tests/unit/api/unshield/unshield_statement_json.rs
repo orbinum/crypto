@@ -8,6 +8,7 @@ use orbinum_primitives::{digest_from_bytes, Digest};
 use orbinum_wasm::api::{self, Error, UnshieldStatementJson};
 
 use crate::support::hex48;
+use crate::support::CHAIN;
 
 type Change = fn(&mut UnshieldStatementJson, &str);
 
@@ -78,7 +79,7 @@ fn a_statement_for_another_air_is_refused() {
     let mut plain = UnshieldStatementJson::from(&public(None));
     plain.air = unshield::CALL_AIR_ID.into();
     assert_eq!(
-        api::verify_unshield(&serde_json::to_string(&plain).unwrap(), &[]),
+        api::verify_unshield(&serde_json::to_string(&plain).unwrap(), CHAIN, &[]),
         Err(Error(format!(
             "statement is for {}, not {}",
             unshield::CALL_AIR_ID,
@@ -88,7 +89,7 @@ fn a_statement_for_another_air_is_refused() {
     let mut call = UnshieldStatementJson::from(&public(Some(d(4))));
     call.air = unshield::AIR_ID.into();
     assert_eq!(
-        api::verify_unshield(&serde_json::to_string(&call).unwrap(), &[]),
+        api::verify_unshield(&serde_json::to_string(&call).unwrap(), CHAIN, &[]),
         Err(Error(format!(
             "statement is for {}, not {}",
             unshield::AIR_ID,
@@ -132,7 +133,7 @@ fn each_field_is_refused_by_name() {
         let mut s = UnshieldStatementJson::from(&public(None));
         change(&mut s, &bad);
         assert_eq!(
-            api::verify_unshield(&serde_json::to_string(&s).unwrap(), &[]),
+            api::verify_unshield(&serde_json::to_string(&s).unwrap(), CHAIN, &[]),
             Err(Error(message.into()))
         );
     }

@@ -8,10 +8,14 @@
 //! `PROVER_ENTROPY_BYTES`: the randomness of one proof, two 32-byte seeds (leaf
 //! salts, FRI masks). The prover takes it from its caller, which draws it from a
 //! CSPRNG (`crypto.getRandomValues` in the wallet).
+//!
+//! `CHAIN_ID_BYTES`: the chain's id every proof is bound to, its genesis hash.
 
 use super::fri_settings::FriSettings;
 
 pub const PROVER_ENTROPY_BYTES: usize = 64;
+
+pub const CHAIN_ID_BYTES: usize = 32;
 
 pub const PARAMS: FriSettings = FriSettings {
     log_blowup: 5,

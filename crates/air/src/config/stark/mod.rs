@@ -1,5 +1,5 @@
 //! The Plonky3 types of a proof, and `config`, the configuration built from the
-//! prover's seeds (`prover_seeds`).
+//! prover's seeds (`prover_seeds`) and the transcript's seed (`transcript`).
 //!
 //! ```text
 //! sizes         the extension degree, the digest and salt widths, the soundness inputs
@@ -8,6 +8,7 @@
 //! proof         Proof: a proof under `Config`
 //! config        config: the configuration built from the prover's seeds
 //! prover_seeds  prover_seeds: the seeds, hedged on the statement and the witness
+//! transcript    transcript: the transcript's seed: the AIR, the settings and the chain
 //! ```
 //!
 //! Merkle commitments are SHA3-384 and the Fiat–Shamir transcript SHA3-256
@@ -20,6 +21,7 @@ mod config_type;
 mod proof;
 mod prover_seeds;
 mod sizes;
+mod transcript;
 
 pub use challenge::Challenge;
 pub use config::config;
@@ -30,3 +32,4 @@ pub use sizes::{
     CAP_HEIGHT, COLLISION_BITS, DIGEST_WORDS, EXT_DEGREE, MODULUS_BITS, NUM_RANDOM_CODEWORDS,
     SALT_ELEMS,
 };
+pub use transcript::transcript;
