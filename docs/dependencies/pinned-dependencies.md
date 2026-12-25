@@ -32,7 +32,7 @@ licences. The plan to upstream both changes and drop the patch is in
 | Crate | Version | Use |
 |---|---|---|
 | `ml-kem` | 0.3.7, `zeroize` | ML-KEM-768 inside X-Wing |
-| `ml-dsa` | 0.1.3, `alloc`, `zeroize` | ML-DSA-44 account signatures (FIPS 204). Not independently audited yet |
+| `ml-dsa` | 0.1.3, `alloc`, `zeroize` | ML-DSA-44 account signatures (FIPS 204). Not independently audited yet; tested against the NIST ACVP and Wycheproof ML-DSA-44 vectors (`orbinum-keys` `ml_dsa_kat`) |
 | `zeroize` (in `orbinum-wasm`) | 1 | Zeroes the copy of the wallet root the wasm API makes |
 | `x25519-dalek` | 3, `static_secrets`, `zeroize` | X25519 inside X-Wing |
 | `sha3` | 0.12 | SHA3-256: the X-Wing combiner and `orbpq1` addresses |

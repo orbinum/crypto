@@ -19,6 +19,9 @@ changes are marked **breaking**.
 - `orbinum-keys`: `WalletRoot::nullifier_key(account)` and `nullifier_key_at(account,
   address)`.
 - `@orbinum/crypto`: `nullifierKey(sk)`.
+- `orbinum-keys` tests ML-DSA-44 against the NIST ACVP key-generation, signature-generation
+  and signature-verification vectors and the Wycheproof signing and verification vectors
+  (`tests/e2e/ml_dsa_kat.rs`), for the interfaces Orbinum uses.
 
 ### Changed
 
