@@ -9,7 +9,7 @@ The post-quantum cryptography of Orbinum's shielded pool, in one Rust workspace.
 The wallets run the prover. Every node of the chain runs the verifier.
 
 - **Post-quantum by construction.** Ownership is knowledge of a Poseidon1 preimage. The
-  KEM is X-Wing (ML-KEM-768 + X25519). Proofs are hash-based STARKs with 128 proven bits.
+  KEM is X-Wing (ML-KEM-768 + X25519). Proofs are hash-based STARKs with at least 132 proven bits.
   No elliptic curve protects a note.
 - **One code base for both sides.** With a STARK the AIR *is* the verification key. The
   wallet's prover and the node's verifier must build from the same code at the same

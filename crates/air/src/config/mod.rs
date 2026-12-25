@@ -1,4 +1,4 @@
-//! The STARK configuration: 128 proven bits (D3b, D11).
+//! The STARK configuration: at least 132 proven bits (D3b, D11).
 //!
 //! ```text
 //! params     the FRI settings every proof is made with, and the trace height they need
@@ -26,7 +26,10 @@ pub mod security;
 pub mod sha3;
 pub mod stark;
 
-pub use params::{rows_for_zk, FriSettings, CHAIN_ID_BYTES, PARAMS, PROVER_ENTROPY_BYTES};
+pub use params::{
+    rows_for_zk, zk_budget_holds, FriSettings, CHAIN_ID_BYTES, MIN_PROVEN_BITS, PARAMS,
+    PROVER_ENTROPY_BYTES,
+};
 pub use security::{security, SecurityBits};
 pub use stark::{
     config, prover_seeds, transcript, Challenge, Config, Proof, COLLISION_BITS, DIGEST_WORDS,

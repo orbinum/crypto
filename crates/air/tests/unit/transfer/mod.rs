@@ -5,7 +5,7 @@
 //! row_in             the row a permutation reads its input on
 //! row_out            the row a permutation gives its output on
 //! selectors          the periodic selectors each shape adds
-//! air                the declared degree, 128 proven bits, every cell bound or unread
+//! air                the declared degree, 132 proven bits, every cell bound or unread
 //! transfer_public    the statement's refusals and its public values
 //! transfer_witness   the witness's refusals, its carries and its statement
 //! raw                the field form's commitments and public values, dummies included

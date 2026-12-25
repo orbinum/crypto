@@ -1,18 +1,18 @@
-//! `security`: the unshield AIR under `PARAMS` proves at least 128 bits and
+//! `security`: the unshield AIR under `PARAMS` proves at least `MIN_PROVEN_BITS` and
 //! conjectures at least as many; a taller trace, with the same settings, loses
 //! proven bits.
 
-use orbinum_air::config::{security, PARAMS};
+use orbinum_air::config::{security, MIN_PROVEN_BITS, PARAMS};
 use orbinum_air::unshield::{UnshieldAir, TRACE_ROWS};
 
 #[test]
-fn the_unshield_reaches_128_proven_bits_and_conjectures_more() {
+fn the_unshield_reaches_the_proven_floor_and_conjectures_more() {
     let bits = security(
         &UnshieldAir::new(),
         &PARAMS,
         TRACE_ROWS.trailing_zeros() as usize,
     );
-    assert!(bits.proven >= 128, "{bits:?}");
+    assert!(bits.proven >= MIN_PROVEN_BITS, "{bits:?}");
     assert!(bits.conjectured >= bits.proven, "{bits:?}");
 }
 

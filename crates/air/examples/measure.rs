@@ -54,7 +54,7 @@ fn run(name: &str, w: &UnshieldWitness) {
     let mut size = 0;
     for run in 0..5u8 {
         let t = Instant::now();
-        let (statement, proof) = prove(w, &CHAIN, &[run; 64]).expect("prove");
+        let (statement, proof) = prove(w, &CHAIN, &[run + 1; 64]).expect("prove");
         p.push(t.elapsed());
         size = proof.len();
         let t = Instant::now();
@@ -65,7 +65,7 @@ fn run(name: &str, w: &UnshieldWitness) {
     v.sort();
     let _ = F::ZERO;
     println!(
-        "{name}, 128 proven bits: prove {:.1?}, verify {:.2?} (medians of 5), proof {} bytes",
+        "{name}, 132 proven bits: prove {:.1?}, verify {:.2?} (medians of 5), proof {} bytes",
         p[2], v[2], size
     );
 }

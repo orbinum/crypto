@@ -4,7 +4,7 @@
 //! kind               each statement's name, public values and selectors
 //! row_in             the row a permutation reads its input on
 //! row_out            the row a permutation gives its output on
-//! air                padding, 128 proven bits for both kinds, the declared degree
+//! air                padding, 132 proven bits for both kinds, the declared degree
 //! unshield_public    the statement's refusals and its public values
 //! unshield_witness   the witness's refusals, its carries and its statement
 //! raw                the field form's commitments and public values

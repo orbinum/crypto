@@ -30,7 +30,7 @@ changes are marked **breaking**.
   the heights stay 128, 256 and 512, and the unshield schedule moves one row down. The AIRs
   are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
   for the node's statement version 2. The pinned proofs change; transfer proofs measure up
-  to ~222 KB (N = 8).
+  to ~223 KB (N = 8).
 - **Breaking** `@orbinum/crypto`: `nullifier(commitment, nk)` takes the nullifier key.
 
 ### Security
@@ -63,6 +63,14 @@ changes are marked **breaking**.
   statements or witnesses alike, and a retried proof repeats itself byte for byte (the
   sequential prover). `prove` refuses 64 zero bytes of entropy with the new
   `ProveError::Entropy`. Verification is unchanged; the pinned proofs change.
+- **Breaking** `orbinum-air`: `PARAMS` grind 16 bits in the batch, query and out-of-domain
+  phases and 8 in each commit round, for at least 132 proven bits on every AIR
+  (`MIN_PROVEN_BITS`): 135 for the unshield, the call and the 2 → 2 transfer, 134 for the
+  4 → 4 and 8 → 8. Every proof changes.
+- `orbinum-air`: `zk_budget_holds` checks at compile time that `PARAMS` open no more
+  points of the ZK masks than they have degrees of freedom, `2^max_log_arity ·
+  num_queries ≤ 2 · rows_for_zk(num_queries)`, and that there is a random codeword per
+  extension coordinate: raising the folding arity to 8 does not compile.
 
 ## [0.3.1] - 2026-12-23
 

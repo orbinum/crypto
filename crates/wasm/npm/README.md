@@ -7,7 +7,7 @@ extension, the mobile app's WebView, and Node.
 - **`orbpq1` addresses** and **`orbpay1:` payment requests** (X-Wing: ML-KEM-768 + X25519).
 - **Encrypted memos**: X-Wing handshakes and hash-ratchet channels.
 - **STARK proofs** of the shielded pool's unshield and transfer (Plonky3 over KoalaBear,
-  128 proven bits, SHA3 commitments).
+  at least 132 proven bits, SHA3 commitments).
 - **Account signatures** with ML-DSA-44 (FIPS 204), the post-quantum keys of public accounts.
 
 Nothing on these paths uses an elliptic curve alone: the KEM is hybrid, the proofs are

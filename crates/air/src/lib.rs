@@ -4,7 +4,7 @@
 //! version.
 //!
 //! ```text
-//! config/     the STARK configuration and its 128 proven bits
+//! config/     the STARK configuration and its 132 proven bits
 //! common/     the embedded permutation, row blocks and constraint gadgets
 //! unshield/   one note out of the pool, with change
 //! transfer/   two notes into two, with a fee

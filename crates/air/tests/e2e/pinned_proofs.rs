@@ -66,8 +66,8 @@ fn the_unshield_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 174_772,
-            proof: "9ae9562f4a04c290480081ed53bca454b8008eec5670c383488738dfdfc3c2e1",
+            len: 175_822,
+            proof: "4e96bf6ebcf90bc1e91a99c0cd69042c766fc8185f74e9da1c6b79ccb77a9cdc",
             statement: "e059863bfd2e185e274de4109ede3d9286430bc08878a8452e46bec65732f074",
         },
     );
@@ -83,8 +83,8 @@ fn the_call_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 176_338,
-            proof: "64a3113ede2321ab8bf1d31ec3dac90119e304cc8f416d048b221b346e6a6bd5",
+            len: 173_777,
+            proof: "ae371f2866373ccd23f66f5df7a0168235d2740b9786759c39e5d0d834e04b14",
             statement: "e9a9cc56746454d1ee1d2ffc6898eef6f7fcae0196e3b6b23bb972a8e0916a21",
         },
     );
@@ -100,8 +100,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer()",
             samples::transfer(),
             Pin {
-                len: 177_431,
-                proof: "5174f76050607e1368bcc1b32e4da92c14cf9306d5f5004411be97dceef1ce37",
+                len: 178_437,
+                proof: "77d2298d39ad8c5aafcb6926295b515ecfaa435639c24987ab0251dcc1e76b1d",
                 statement: "8fee470a1b80e98ba7633b028c401ca4e70e022866843bce7876716aac3152de",
             },
         ),
@@ -109,8 +109,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N2)",
             samples::transfer_of(transfer::Shape::N2),
             Pin {
-                len: 179_158,
-                proof: "d7a553b2e4113ee7a5fa92fcc0e894fa1ea82dce2083010615a25d3a059b2f54",
+                len: 176_185,
+                proof: "9d7d329049292ce81e601d3facd6400753f333b6bb3214210b9baaa213cc48b8",
                 statement: "7c264dd744d7bb5974072d35aafbc000aad3f5fec64178519ed1069f3154cc07",
             },
         ),
@@ -118,8 +118,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N4)",
             samples::transfer_of(transfer::Shape::N4),
             Pin {
-                len: 207_014,
-                proof: "dec8386fbb4aea6a28fe37bb4c00e56c31f3bdeda68426e5b59fb5db09e7ecf0",
+                len: 205_784,
+                proof: "325621cce43d76202aa07bdf574235183f058421534849520ad5ab153fa29974",
                 statement: "b374a8afc065919b0db35b079d3022bc2a2a076e2ed75978e2b7af530242d125",
             },
         ),
@@ -127,8 +127,8 @@ fn the_transfer_proofs_are_pinned() {
             "transfer_of(N8)",
             samples::transfer_of(transfer::Shape::N8),
             Pin {
-                len: 222_948,
-                proof: "4804f221e4dda56792a27065f83360d09fb4eb71b2433874a055d52a7d5892d3",
+                len: 216_995,
+                proof: "e596c750eb3a78e5f08a38dc406c69d0dbf65a92b1bbe0f3d21fc9d1a763a072",
                 statement: "c31e8afdd8e90893061582f237b956fee197afd987185f7395b1437a89dfbef5",
             },
         ),
