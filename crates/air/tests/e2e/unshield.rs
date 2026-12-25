@@ -17,6 +17,7 @@
 //! also rejects it (the periodic schedule no longer matches): the height check
 //! is defense in depth with a clear error.
 
+use orbinum_air::common::proof::wire::to_bytes;
 use orbinum_air::config::{self, rows_for_zk, PARAMS};
 use orbinum_air::unshield::*;
 use orbinum_primitives::F;
@@ -50,10 +51,7 @@ fn every_public_value_is_bound_and_proofs_are_randomized() {
     let verifier = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[0; 64]);
     p3_uni_stark::verify(&verifier, &air, &a, &pv).expect("verify");
     p3_uni_stark::verify(&verifier, &air, &b, &pv).expect("verify");
-    assert_ne!(
-        postcard::to_allocvec(&a).unwrap(),
-        postcard::to_allocvec(&b).unwrap()
-    );
+    assert_ne!(to_bytes(&a).unwrap(), to_bytes(&b).unwrap());
 
     for (name, index) in [
         ("root", PV_ROOT),
@@ -140,7 +138,7 @@ fn rejects_a_proof_of_another_height() {
         &pv,
     )
     .expect("prove");
-    let bytes = postcard::to_allocvec(&proof).unwrap();
+    let bytes = to_bytes(&proof).unwrap();
     assert_eq!(
         verify(&statement, &CHAIN, &bytes),
         Err(VerifyError::WrongHeight)

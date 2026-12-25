@@ -80,6 +80,7 @@ cuts verification from ~60 ms to ~2–3 ms.
 | Commitments | Merkle trees over SHA3-384 (192 bits of collision resistance, ~128 against a quantum collision search) |
 | Transcript | Fiat–Shamir over SHA3-256, seeded with a domain label, the AIR id, every FRI setting and size, and the chain's id, its genesis hash (`transcript`): a proof verifies only for the AIR, the settings and the chain it was made for |
 | Zero knowledge | `HidingFriPcs` with salted leaves (5 elements), its seeds hedged: SHAKE256 of the AIR, the chain, the public values, the trace and the caller's entropy (`prover_seeds`) |
+| Encoding | `common::proof::wire`: serde's model with fixed-width little-endian integers (a field element in 4 bytes, a digest in 48) and minimal LEB128 lengths; one encoding per proof, no trailing bytes |
 | Parameters (`PARAMS`) | `log_blowup` 5, 52 queries, folding arity up to 4, final polynomial length 16. Grinding: batch 16, commit 8, query 16, out-of-domain 16 bits. |
 
 - `PARAMS` gives at least 132 proven bits (`MIN_PROVEN_BITS`) for every statement: 135
@@ -115,12 +116,12 @@ measure_transfer`.
 
 | Shape | Rows × columns | Prove | Verify (`Verifier`) | Proof |
 |---|---|---|---|---|
-| 2 → 2 | 128 × 233 | 246 ms | 2.1 ms | 173 KB |
-| 4 → 4 | 256 × 237 | 399 ms | 2.6 ms | 209 KB |
-| 8 → 8 | 512 × 241 | 590 ms | 2.8 ms | 226 KB |
+| 2 → 2 | 128 × 233 | 244 ms | 2.1 ms | 161 KB |
+| 4 → 4 | 256 × 237 | 407 ms | 2.5 ms | 193 KB |
+| 8 → 8 | 512 × 241 | 633 ms | 2.8 ms | 207 KB |
 
-`examples/measure.rs` measures the unshield (192 ms to prove, 172 KB) and the call spend
-(209 ms, 176 KB). Verifying with `verify`, which builds the AIR each time, takes 5.7–8.8 ms.
+`examples/measure.rs` measures the unshield (195 ms to prove, 160 KB) and the call spend
+(210 ms, 163 KB). Verifying with `verify`, which builds the AIR each time, takes 5.5–8.8 ms.
 
 ## Test helpers
 

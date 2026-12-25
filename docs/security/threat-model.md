@@ -89,9 +89,12 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 - reached by: P1
 - input: proof bytes and the statement the pallet builds from the extrinsic.
 - invariants:
-  - I1 Proof bytes over `MAX_PROOF_BYTES` (256 KiB) are refused before parsing; trailing bytes after the postcard proof
-    are refused; `degree_bits` must equal `log2(rows) + 1` of the statement's AIR. Enforced:
-    `crates/air/src/common/proof/decode.rs` `decode`.
+  - I1 Proof bytes over `MAX_PROOF_BYTES` (256 KiB) are refused before parsing; the proof's encoding (`wire`) has one
+    form per value: a bool, an option tag, a length or a string in any other form is refused, as are a length past the
+    bytes left (before anything is reserved for it) and trailing bytes; `degree_bits` must equal `log2(rows) + 1` of
+    the statement's AIR. Enforced: `crates/air/src/common/proof/decode.rs` `decode`,
+    `crates/air/src/common/proof/wire/from_bytes.rs` `from_bytes`; tested in
+    `crates/air/tests/unit/common/proof/wire/from_bytes.rs` and `crates/air/tests/e2e/malformed_proofs.rs`.
   - I2 An unshield statement refuses an asset at or above p and `Some` all-zero change commitment; public values come
     from the statement only. Enforced: `crates/air/src/unshield/unshield_public.rs` `UnshieldPublic::public_values`.
   - I3 A transfer statement refuses a shape other than 2/4/8 or lists of unequal length, an asset at or above p, two
@@ -108,7 +111,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     genesis. The prover's seeds hash the chain's id too. Enforced: `crates/air/src/config/stark/transcript.rs`
     `transcript`, `crates/air/src/config/stark/config.rs` `config`, `crates/air/src/config/stark/prover_seeds.rs`
     `prover_seeds`; tested in `crates/air/tests/unit/config/stark/config.rs` and the production e2e tests.
-- sinks: `postcard::take_from_bytes`, `p3_uni_stark::verify`; the pallet's acceptance of nullifiers, commitments and
+- sinks: `wire::from_bytes`, `p3_uni_stark::verify`; the pallet's acceptance of nullifiers, commitments and
   payouts.
 
 ### S2 AIR constraints and STARK parameters

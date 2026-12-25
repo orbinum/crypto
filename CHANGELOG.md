@@ -38,10 +38,14 @@ changes are marked **breaking**.
   2^l·BIT'`, the weights a periodic column) and the nullifier's first row hashes
   `[NF, POS, 0…]` (`constraints::position`, `constraints::nullifier_input`). The AIRs
   are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
-  for the node's statement version 2. The pinned proofs change; transfer proofs measure up
-  to ~226 KB (N = 8).
+  for the node's statement version 2. The pinned proofs change.
 - **Breaking** `@orbinum/crypto`: `nullifier(commitment, position, nk)` takes the leaf's
   position and the nullifier key; a position outside the tree is refused.
+- **Breaking** `orbinum-air`: proofs are encoded with `common::proof::wire` instead of
+  postcard: integers keep their width, little-endian (a field element is 4 bytes, a
+  SHA3-384 digest 48), and lengths and variant indices are minimal LEB128. Proofs shrink by
+  12–18 KB (~7–8 %). A non-canonical encoding, a length past the end and trailing bytes are
+  refused. `postcard` is no longer a dependency.
 
 ### Security
 

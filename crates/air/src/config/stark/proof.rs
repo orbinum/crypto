@@ -1,5 +1,4 @@
-//! `Proof`: a Plonky3 proof under `Config`, what `common::proof` encodes with
-//! postcard.
+//! `Proof`: a Plonky3 proof under `Config`, what `common::proof` encodes (`wire`).
 
 use super::config_type::Config;
 
