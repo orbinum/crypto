@@ -148,7 +148,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `BaseAir::max_constraint_degree` in both `air.rs`; `patches/p3-air/src/symbolic/builder.rs` (`ORBINUM PATCH`);
     tests `the_declared_degree_is_the_walked_degree`.
   - I15 `PARAMS` give at least `MIN_PROVEN_BITS` (132) proven bits for every AIR at its height, and their queries
-    open no more points of the ZK masks than they have degrees of freedom. Enforced:
+    open no more points of the ZK masks than they have degrees of freedom. The bits are classical: in the quantum
+    random-oracle model a forgery needs about 2^66 quantum queries (T²·ε). Enforced:
     `crates/air/src/config/params/pinned.rs` `PARAMS` (compile-time `zk_budget_holds`, `zk_budget.rs`),
     `crates/air/src/config/security/soundness.rs` `security`; tests `production_parameters_reach_132_proven_bits`,
     `call_parameters_reach_132_proven_bits`, `a_wider_folding_arity_breaks_the_zk_budget`.

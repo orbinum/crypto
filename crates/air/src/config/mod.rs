@@ -11,12 +11,16 @@
 //! - FRI challenges in the degree-5 extension of KoalaBear (the trinomial
 //!   `X^5 + X^2 − 1`, the only degree-5 form Plonky3 offers for it).
 //! - Merkle commitments over SHA3-384 (192 bits of generic collision
-//!   resistance, ~128 against a quantum adversary) and Fiat–Shamir over
+//!   resistance, ~128 against a quantum collision search) and Fiat–Shamir over
 //!   SHA3-256, FIPS 202 both. The transcript starts from the AIR's name, the
 //!   settings and the chain's id (`transcript`). Chosen by benchmark over Poseidon2, Keccak-256,
 //!   SHA-256 and BLAKE3: 4–5× faster to prove than width-32 Poseidon2, smaller
 //!   proofs, and the conjectured bits kept.
 //! - Zero knowledge: `HidingFriPcs` with salted leaves (5 elements, 155 bits).
+//!
+//! The proven bits are classical. Against a quantum adversary, Fiat–Shamir soundness in the
+//! quantum random-oracle model falls as about T²·ε for T hash queries: at ε = 2^-132, a
+//! forgery needs about 2^66 quantum queries.
 //!
 //! The protocol's own hash (notes, nullifiers, the pool tree, inside the AIR) is
 //! a different thing: width-24 Poseidon1 with 12-element digests.

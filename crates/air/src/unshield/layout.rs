@@ -1,9 +1,9 @@
 //! Where everything sits in an unshield proof.
 //!
 //! `AIR_ID`, `CALL_AIR_ID`: name each statement (`Kind`) and its parameters; the
-//! node stores them next to the version it activates. `TRACE_ROWS`: the height every proof has, the ZK
-//! budget of `PARAMS`. `MAX_PROOF_BYTES`: proofs measure ~190 KB; anything above
-//! is refused unread.
+//! node stores them next to the version it activates. `TRACE_ROWS`: the height every proof
+//! has, the ZK budget of `PARAMS`. `MAX_PROOF_BYTES`: proofs measure ~172 KB (~176 KB for a
+//! call); anything above is refused unread.
 //!
 //! Main columns: the permutation's first, then the registers SK, NK, CM, NOTE,
 //! CHANGE, CARRY, INV, NZ (`CONST_REGS`, constant on every row), the Merkle BIT

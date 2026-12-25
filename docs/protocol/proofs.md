@@ -77,7 +77,7 @@ cuts verification from ~60 ms to ~2–3 ms.
 | Part | Choice |
 |---|---|
 | Field | KoalaBear. FRI challenges are in its degree-5 extension (`X^5 + X^2 − 1`). |
-| Commitments | Merkle trees over SHA3-384 (192 bits of collision resistance, ~128 against a quantum adversary) |
+| Commitments | Merkle trees over SHA3-384 (192 bits of collision resistance, ~128 against a quantum collision search) |
 | Transcript | Fiat–Shamir over SHA3-256, seeded with a domain label, the AIR id, every FRI setting and size, and the chain's id, its genesis hash (`transcript`): a proof verifies only for the AIR, the settings and the chain it was made for |
 | Zero knowledge | `HidingFriPcs` with salted leaves (5 elements), its seeds hedged: SHAKE256 of the AIR, the chain, the public values, the trace and the caller's entropy (`prover_seeds`) |
 | Parameters (`PARAMS`) | `log_blowup` 5, 52 queries, folding arity up to 4, final polynomial length 16. Grinding: batch 16, commit 8, query 16, out-of-domain 16 bits. |
@@ -86,6 +86,9 @@ cuts verification from ~60 ms to ~2–3 ms.
   for the unshield, the call and the 2 transfer, 134 for the 4 and 8 transfers.
 - `config::security` computes the proven and conjectured soundness of any AIR under any
   settings, and tests require at least `MIN_PROVEN_BITS`.
+- These bits are classical. Against a quantum adversary, Fiat–Shamir soundness in the
+  quantum random-oracle model falls as about T²·ε for T hash queries: at ε = 2^-132, a
+  forgery needs about 2^66 quantum queries, not 2^132.
 - Each query opens a whole folding coset (up to 4 points) of the batch mask, which has
   `2·N` degrees of freedom at `N = rows_for_zk(52) = 128` rows: 208 openings out of 256.
   `zk_budget_holds` checks this at compile time, so a folding arity of 8 needs fewer
@@ -106,17 +109,18 @@ errors). Malformed proof bytes are refused without panicking; the e2e test
 
 ## Cost
 
-Measured on 2026-12-24: native release build, AMD Ryzen 5 4600H, WSL2. Each figure is the
+Measured on 2026-12-25: native release build, AMD Ryzen 5 4600H, WSL2. Each figure is the
 median of 5 runs, made with `cargo run --release -p orbinum-air --example
 measure_transfer`.
 
 | Shape | Rows × columns | Prove | Verify (`Verifier`) | Proof |
 |---|---|---|---|---|
-| 2 → 2 | 128 × 232 | 209 ms | 2.1 ms | 180 KB |
-| 4 → 4 | 256 × 236 | 343 ms | 2.4 ms | 202 KB |
-| 8 → 8 | 512 × 240 | 632 ms | 2.8 ms | 223 KB |
+| 2 → 2 | 128 × 233 | 246 ms | 2.1 ms | 173 KB |
+| 4 → 4 | 256 × 237 | 399 ms | 2.6 ms | 209 KB |
+| 8 → 8 | 512 × 241 | 590 ms | 2.8 ms | 226 KB |
 
-`examples/measure.rs` measures the unshield.
+`examples/measure.rs` measures the unshield (192 ms to prove, 172 KB) and the call spend
+(209 ms, 176 KB). Verifying with `verify`, which builds the AIR each time, takes 5.7–8.8 ms.
 
 ## Test helpers
 
