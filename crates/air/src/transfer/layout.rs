@@ -4,13 +4,13 @@
 //! `INPUT_PERMS`, `OUTPUT_PERMS`: the permutations of an input's and of an output's
 //! segment. `R_*`: an input's permutations, from the first of its segment.
 //!
-//! `MAX_PROOF_BYTES`: proofs measure ~175 KB (N = 2) to ~222 KB (N = 8); anything
+//! `MAX_PROOF_BYTES`: proofs measure ~173 KB (N = 2) to ~226 KB (N = 8); anything
 //! above is refused unread.
 //!
 //! Main columns: the permutation's half row (`P2`), then the segment registers
 //! SK, NK, CM, LIMB, INV, NZ (`SEG_REGS`), the accumulators ACC_IN and ACC_OUT, the
 //! carry bits CB (a carry is stored as `carry + carry_offset`), the Merkle BIT and
-//! SIB, and the 26 range bits RB.
+//! SIB, the 26 range bits RB, and POS, an input's leaf position rebuilt from its bits.
 //!
 //! Public values: ROOT_i, then NF_i, then CM_j (12 elements each, N of each), the
 //! asset, the fee limbs and the memo hash.

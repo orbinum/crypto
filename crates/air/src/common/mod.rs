@@ -16,7 +16,10 @@ pub mod permutation;
 pub mod proof;
 pub mod window;
 
-pub use blocks::{call_block, concat, header, limb_bits, merkle_input, tag_block};
+pub use blocks::{
+    call_block, concat, header, level_weights, limb_bits, merkle_input, nullifier_block, positions,
+    tag_block,
+};
 pub use bytes::bytes_to_limbs16;
 pub use permutation::{
     even_column, p2_air, p2_trace, round_constants, row_output, P2Air, OUT, P2, P2_FULL, WIDTH,

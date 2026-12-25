@@ -68,7 +68,12 @@ impl RawUnshield {
                 .iter()
                 .fold(cm, |cur, s| merkle::step(&h, &cur, s)),
         );
-        pv.extend(note::nullifier(&h, &cm, &note::nullifier_key(&h, &self.sk)));
+        pv.extend(note::nullifier(
+            &h,
+            &cm,
+            merkle::position(&self.path),
+            &note::nullifier_key(&h, &self.sk),
+        ));
         pv.extend(self.amount);
         pv.extend(self.fee);
         pv.push(self.asset);

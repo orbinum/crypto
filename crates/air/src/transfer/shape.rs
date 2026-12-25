@@ -6,7 +6,7 @@
 //! parameters; the node stores it next to the version it activates.
 //! `Shape::carry_bits`: bits per carry: a carry lies in [−(N + 1), N + 1].
 //! `Shape::carry_offset`: what a stored carry adds, so that it is never negative.
-//! `Shape::bit`, `sib`, `rb`, `num_cols`: the columns after the carry bits, whose
+//! `Shape::bit`, `sib`, `rb`, `pos`, `num_cols`: the columns after the carry bits, whose
 //! place depends on the carry width. `Shape::perm_in`, `perm_out`: the first
 //! permutation of input i's and output j's segment.
 //! `Shape::final_row`: the row conservation is checked on, after every segment.
@@ -97,8 +97,12 @@ impl Shape {
         self.sib() + DIGEST
     }
 
-    pub const fn num_cols(self) -> usize {
+    pub const fn pos(self) -> usize {
         self.rb() + LIMB_BITS
+    }
+
+    pub const fn num_cols(self) -> usize {
+        self.pos() + 1
     }
 
     pub const fn perm_in(self, i: usize) -> usize {

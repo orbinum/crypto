@@ -54,8 +54,13 @@ impl RawTransfer {
         for (cm, path) in cms.iter().zip(&self.path) {
             pv.extend(path.iter().fold(*cm, |cur, s| merkle::step(&h, &cur, s)));
         }
-        for (cm, sk) in cms.iter().zip(&self.sk) {
-            pv.extend(note::nullifier(&h, cm, &note::nullifier_key(&h, sk)));
+        for ((cm, sk), path) in cms.iter().zip(&self.sk).zip(&self.path) {
+            pv.extend(note::nullifier(
+                &h,
+                cm,
+                merkle::position(path),
+                &note::nullifier_key(&h, sk),
+            ));
         }
         for j in 0..n {
             pv.extend(self.output_commitment(&h, j));

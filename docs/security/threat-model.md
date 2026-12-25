@@ -43,7 +43,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 ## Wanted
 - W1 A proof, trace or statement that passes verification of a false statement in any AIR (unshield, unshield-call,
   transfer n2/n4/n8): value not conserved, a limb at or above 2^26 (top limb 2^24), a carry that balances modulo p, a
-  nullifier that is not `C(C(tag(NF), cm), nk)` with `nk = C(tag(NK), sk)`, a dummy that adds value, a note not under the public root, a call digest
+  nullifier that is not `C(C([NF, pos, 0…], cm), nk)` with `nk = C(tag(NK), sk)` and `pos` the proven leaf's index, a dummy that adds value, a note not under the public root, a call digest
   not derived from the spending `sk`, or a public value (recipient, memo hash, fee, asset, change commitment, call digest)
   that can change after proving. Where: S1, S2. Why: mints or steals pool funds (A1, A7).
 - W2 Attacker bytes that panic, allocate without bound, or cost more than one fixed-size check in `verify`, `decode`,
@@ -130,10 +130,11 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/common/constraints/range.rs` `range`.
   - I9 A note header is exactly `[NOTE, limbs, public asset, 0…]`. Enforced:
     `crates/air/src/common/constraints/note_header.rs` `note_header`.
-  - I10 The nullifier key is `NK = C(tag(NK), SK)` and the nullifier `C(C(tag(NF), CM), NK)`, with the `SK` whose owner
-    opens the note; in a transfer `NZ = 1` iff the input's limbs are non-zero, every input's nullifier equals the public
-    one, a real input's root equals the public one.
-    Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `right_half_is.rs`
+  - I10 The nullifier key is `NK = C(tag(NK), SK)` and the nullifier `C(C([NF, POS, 0…], CM), NK)`, with the `SK` whose
+    owner opens the note and `POS = Σ BIT_l·2^l` the index its Merkle path spells; in a transfer `NZ = 1` iff the input's
+    limbs are non-zero, every input's nullifier equals the public one, a real input's root equals the public one.
+    Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `nullifier_input.rs`
+    `nullifier_input`, `position.rs` `position`, `right_half_is.rs`
     `right_half_is`, `output_is.rs` `output_is`, `nonzero_flag.rs` `nonzero_flag`; `TransferAir::eval`.
   - I11 Each Merkle level orders `(cur, SIB)` by a boolean BIT and the last output is the public root. Enforced:
     `crates/air/src/common/constraints/merkle_level.rs` `merkle_level`; `UnshieldAir::eval` (`P_ROOT_OUT`).

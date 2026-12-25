@@ -1,7 +1,7 @@
 //! A note's whole life: the wallet derives the owner from the spending key, hides it
 //! with a blinding, the chain builds the same commitment from the hidden owner alone,
-//! the commitment enters the tree, and only the spending key's nullifier key yields its
-//! nullifier, which survives its byte encoding. `distinct_domains_do_not_collide`: the owner and
+//! the commitment enters the tree, and only the spending key's nullifier key and the
+//! leaf's position yield its nullifier, which survives its byte encoding. `distinct_domains_do_not_collide`: the owner and
 //! the nullifier of one key never meet.
 
 use orbinum_primitives::merkle::{self, PathStep, TREE_DEPTH};
@@ -32,11 +32,13 @@ fn a_note_from_spending_key_to_nullifier() {
     let root = merkle::root(&h, &by_chain, &path).unwrap();
     assert_ne!(root, by_chain);
 
+    let pos = merkle::position(&path);
     let nk = note::nullifier_key(&h, &sk);
-    let nf = note::nullifier(&h, &by_chain, &nk);
-    assert_eq!(note::nullifier(&h, &by_chain, &nk), nf);
-    assert_ne!(note::nullifier(&h, &by_chain, &sk), nf);
-    assert_ne!(note::nullifier(&h, &by_chain, &rng.digest()), nf);
+    let nf = note::nullifier(&h, &by_chain, pos, &nk);
+    assert_eq!(note::nullifier(&h, &by_chain, pos, &nk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, pos + 1, &nk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, pos, &sk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, pos, &rng.digest()), nf);
     assert_eq!(digest_from_bytes(&digest_to_bytes(&nf)), Ok(nf));
 
     let all = [
@@ -62,5 +64,5 @@ fn distinct_domains_do_not_collide() {
     let cm = note::commitment(&h, 1, 0, &note::owner(&h, &sk), &sk).unwrap();
     let nk = note::nullifier_key(&h, &sk);
     assert_ne!(note::owner(&h, &sk), nk);
-    assert_ne!(note::owner(&h, &sk), note::nullifier(&h, &cm, &nk));
+    assert_ne!(note::owner(&h, &sk), note::nullifier(&h, &cm, 0, &nk));
 }

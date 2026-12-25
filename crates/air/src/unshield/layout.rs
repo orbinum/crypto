@@ -7,7 +7,7 @@
 //!
 //! Main columns: the permutation's first, then the registers SK, NK, CM, NOTE,
 //! CHANGE, CARRY, INV, NZ (`CONST_REGS`, constant on every row), the Merkle BIT
-//! and SIB, and the 26 range bits RB.
+//! and SIB, the 26 range bits RB, and POS, the leaf's position rebuilt from the bits.
 //!
 //! Rows: `R_*` index permutations; permutation `p` reads its input on row
 //! `row_in(p) = 2p` and gives its output on `row_out(p) = 2p + 1`. `MIN_ROWS` is
@@ -15,7 +15,7 @@
 //! of NOTE limb k is k; of CHANGE limb k, `R_RANGE_CHANGE0 + k`.
 //!
 //! `P_*`: the periodic selectors, one column each; `P_LIMB0 + k` selects range
-//! row k. A call proof adds `P_VIEW_IN`, `P_CALL_HDR` and `P_CALL_OUT` after the
+//! row k. `P_POW` is no selector: it holds the weight `2^l` of level `l`'s bit. A call proof adds `P_VIEW_IN`, `P_CALL_HDR` and `P_CALL_OUT` after the
 //! plain ones, and its call digest after the plain public values (`PV_CALL`).
 
 use core::ops::Range;
@@ -44,7 +44,8 @@ pub const NZ: usize = INV + 1;
 pub const BIT: usize = NZ + 1;
 pub const SIB: usize = BIT + 1;
 pub const RB: usize = SIB + DIGEST;
-pub const NUM_COLS: usize = RB + LIMB_BITS;
+pub const POS: usize = RB + LIMB_BITS;
+pub const NUM_COLS: usize = POS + 1;
 pub(super) const CONST_REGS: Range<usize> = SK..BIT;
 
 pub const PV_ROOT: usize = 0;
@@ -89,7 +90,8 @@ pub(super) const P_LIMB0: usize = 12;
 pub(super) const P_NF_RH: usize = P_LIMB0 + 2 * LIMBS;
 pub(super) const P_NK_IN: usize = P_NF_RH + 1;
 pub(super) const P_NK_OUT: usize = P_NK_IN + 1;
-pub(super) const P_EVEN: usize = P_NK_OUT + 1;
+pub(super) const P_POW: usize = P_NK_OUT + 1;
+pub(super) const P_EVEN: usize = P_POW + 1;
 pub(super) const NUM_PERIODIC: usize = P_EVEN + 1;
 pub(super) const P_VIEW_IN: usize = NUM_PERIODIC;
 pub(super) const P_CALL_HDR: usize = P_VIEW_IN + 1;

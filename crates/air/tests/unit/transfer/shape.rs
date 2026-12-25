@@ -69,7 +69,8 @@ fn columns_and_public_values_follow_each_other() {
         let n = s.notes();
         assert_eq!(s.bit(), CB + (LIMBS - 1) * s.carry_bits());
         assert_eq!((s.sib(), s.rb()), (s.bit() + 1, s.bit() + 1 + DIGEST));
-        assert_eq!(s.num_cols(), s.rb() + LIMB_BITS);
+        assert_eq!(s.pos(), s.rb() + LIMB_BITS);
+        assert_eq!(s.num_cols(), s.pos() + 1);
         assert_eq!(
             (s.pv_root(0), s.pv_nf(0), s.pv_cm(0)),
             (0, DIGEST * n, 2 * DIGEST * n)

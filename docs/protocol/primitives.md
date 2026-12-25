@@ -37,7 +37,7 @@ owner  = C(tag(OWNER), sk)                       who can spend
 hidden = C(owner, blinding)                      the owner, unlinkable
 cm     = C(hdr(value, asset), hidden)            hdr = [NOTE, v0..v4, asset, 0…]
 nk     = C(tag(NULLIFIER_KEY), sk)               computes the nullifiers, cannot spend
-nf     = C(C(tag(NULLIFIER), cm), nk)            revealed when spent
+nf     = C(C([NULLIFIER, pos, 0…], cm), nk)     revealed when spent; pos the leaf index
 ```
 
 - `sk` is the account's spending key, a digest (see [keys](keys.md)).
@@ -49,8 +49,10 @@ nf     = C(C(tag(NULLIFIER), cm), nk)            revealed when spent
 - `nk` sees which of a key's notes are spent and nothing more: it cannot spend, because the
   AIRs derive it from `sk` itself. A wallet can hand it to a watch-only device, or to an
   auditor the holder chooses.
-- The pool refuses a commitment already in its tree, so one commitment names one note and
-  `nf` is unique per note.
+- `pos` is the note's leaf index in its depth-20 tree, the index its authentication path
+  spells (`merkle::position`). A commitment may appear at two leaves (a copied shield, say);
+  each leaf has its own `nf`, so the pool needs no uniqueness check, and a copy can only add
+  a note its owner holds.
 - `shield` needs no proof. The pool computes `cm` from the `hidden` owner it is given
   (`commitment_from_hidden`).
 

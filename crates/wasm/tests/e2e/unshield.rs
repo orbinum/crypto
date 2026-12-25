@@ -2,7 +2,8 @@
 //! commitment, and any change to a statement breaks its proof.
 //!
 //! `unshield_round_trip_and_statement_matches_primitives`: the statement's root,
-//! nullifier and commitment are the ones the note functions compute from the witness;
+//! nullifier (at the position the path spells) and commitment are the ones the note
+//! functions compute from the witness;
 //! the commitment from the hidden owner is the same; an amount changed, or another
 //! chain, is refused.
 
@@ -29,7 +30,8 @@ fn unshield_round_trip_and_statement_matches_primitives() {
     .unwrap();
     assert_eq!(s.root, api::merkle_root(&cm, &path().to_string()).unwrap());
     let nk = api::nullifier_key(sk).unwrap();
-    assert_eq!(s.nullifier, api::nullifier(&cm, &nk).unwrap());
+    let position = (0..20).filter(|l| l % 3 == 1).map(|l| 1u32 << l).sum();
+    assert_eq!(s.nullifier, api::nullifier(&cm, position, &nk).unwrap());
     let hidden = api::hidden_owner(&owner, w["blinding"].as_str().unwrap()).unwrap();
     assert_eq!(
         api::commitment_from_hidden("1000000000000000000000", 0, &hidden).unwrap(),

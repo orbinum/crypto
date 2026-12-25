@@ -1,5 +1,5 @@
-//! The periodic selectors (crate-private, seen through `TransferAir`): the fixed
-//! ones and then three per note (root, nullifier, output commitment); every one
+//! The periodic columns (crate-private, seen through `TransferAir`): the fixed
+//! selectors and the level weights, and then three selectors per note (root, nullifier, output commitment); every one
 //! spans the AIR's height but the even column, of period 2 (`even_column`).
 
 use orbinum_air::common::even_column;
@@ -11,7 +11,7 @@ fn each_note_adds_three_selectors() {
     let count = |s: Shape| TransferAir::new(s).num_periodic_columns();
     assert_eq!(count(Shape::N4) - count(Shape::N2), 3 * 2);
     assert_eq!(count(Shape::N8) - count(Shape::N4), 3 * 4);
-    assert_eq!(count(Shape::N2), 28);
+    assert_eq!(count(Shape::N2), 29);
 }
 
 #[test]

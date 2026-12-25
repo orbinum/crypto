@@ -1,7 +1,8 @@
-//! `tag_block`: a tag followed by zeros, the left half the owner and the nullifier's
-//! first compression hash.
+//! `tag_block`: a tag followed by zeros, the left half the owner and the nullifier key
+//! hash; with the leaf's position after the tag (`nullifier_block`), the left half of
+//! the nullifier's first compression.
 
-use orbinum_air::common::tag_block;
+use orbinum_air::common::{nullifier_block, tag_block};
 use orbinum_primitives::{note, tags, Hasher, DIGEST_ELEMS as DIGEST, F};
 use p3_field::PrimeCharacteristicRing;
 
@@ -24,6 +25,6 @@ fn the_owner_and_the_nullifier_hash_it() {
     );
     let nk = h.compress(&tag_block(tags::NULLIFIER_KEY), &sk);
     assert_eq!(nk, note::nullifier_key(&h, &sk));
-    let u = h.compress(&tag_block(tags::NULLIFIER), &cm);
-    assert_eq!(h.compress(&u, &nk), note::nullifier(&h, &cm, &nk));
+    let u = h.compress(&nullifier_block(5), &cm);
+    assert_eq!(h.compress(&u, &nk), note::nullifier(&h, &cm, 5, &nk));
 }

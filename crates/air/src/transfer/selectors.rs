@@ -1,5 +1,6 @@
 //! `P_*`: the periodic selectors of a transfer AIR, one column each, for the
 //! transfer's files only. `P_LIMB0 + k` selects a note's range row for limb k.
+//! `P_POW` is no selector: it holds the weight `2^l` of an input's level-`l` bit.
 //! `P_ROOT0 + i`, then N nullifier selectors (`p_nf0`), then N output-commitment
 //! selectors (`p_out_cm0`) close the list; `num_periodic`: how many there are for a
 //! shape.
@@ -25,7 +26,8 @@ pub(super) const P_FINAL: usize = 13;
 pub(super) const P_TOP: usize = 14;
 pub(super) const P_NK_IN: usize = 15;
 pub(super) const P_NK_OUT: usize = 16;
-pub(super) const P_LIMB0: usize = 17;
+pub(super) const P_POW: usize = 17;
+pub(super) const P_LIMB0: usize = 18;
 pub(super) const P_ROOT0: usize = P_LIMB0 + LIMBS;
 
 pub(super) const fn p_nf0(s: Shape) -> usize {

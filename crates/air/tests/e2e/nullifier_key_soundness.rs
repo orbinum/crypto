@@ -1,5 +1,5 @@
 //! The nullifier key in both spend AIRs: `nk = C(tag(NK), SK)` and
-//! `nf = C(C(tag(NF), CM), NK)`. Each attack rewrites an honest trace consistently,
+//! `nf = C(C([NF, POS, 0…], CM), NK)`. Each attack rewrites an honest trace consistently,
 //! every permutation recomputed from its new input, so the failure comes from the guard
 //! under test; `splice` with the honest key is the control that the rewrite alone
 //! breaks nothing.
@@ -27,14 +27,14 @@
 //!
 //! `put`: permutation `p`'s two rows of a trace of `width` columns recomputed from
 //! `input`. `fill`: 12 columns from `col` on `rows`. `nf_input`: the nullifier
-//! row's input for a commitment and a right half. `splice`: an unshield trace whose NK
+//! row's input for a commitment at a position and a right half. `splice`: an unshield trace whose NK
 //! row has `nk_input`, NK and the nullifier following it, and the public values with
 //! that nullifier. `splice_transfer`: the same for input `i` of a transfer.
 
-use orbinum_air::common::{concat, p2_trace, tag_block, P2, WIDTH};
+use orbinum_air::common::{concat, nullifier_block, p2_trace, tag_block, P2, WIDTH};
 use orbinum_air::transfer::{self, RawTransfer, Shape, TransferAir, INPUT_PERMS};
 use orbinum_air::unshield::{self, RawUnshield, UnshieldAir, MIN_ROWS, NUM_COLS, PV_NF};
-use orbinum_primitives::{note, tags, Digest, Hasher, DIGEST_ELEMS as DIGEST, F};
+use orbinum_primitives::{merkle, note, tags, Digest, Hasher, DIGEST_ELEMS as DIGEST, F};
 use p3_air::check_all_constraints;
 use p3_matrix::dense::RowMajorMatrix;
 
@@ -63,9 +63,9 @@ fn fill(
     }
 }
 
-fn nf_input(cm: &Digest, right: &Digest) -> [F; WIDTH] {
+fn nf_input(cm: &Digest, position: u32, right: &Digest) -> [F; WIDTH] {
     let h = Hasher::new();
-    concat(&h.compress(&tag_block(tags::NULLIFIER), cm), right)
+    concat(&h.compress(&nullifier_block(position), cm), right)
 }
 
 fn splice(
@@ -78,7 +78,7 @@ fn splice(
     let mut trace = raw.trace(MIN_ROWS);
     put(&mut trace, NUM_COLS, unshield::R_NK, nk_input);
     fill(&mut trace, NUM_COLS, unshield::NK, 0..MIN_ROWS, nk);
-    let input = nf_input(&raw.commitment(&h), right);
+    let input = nf_input(&raw.commitment(&h), merkle::position(&raw.path), right);
     put(&mut trace, NUM_COLS, unshield::R_NF_OUT, input);
     let mut pv = raw.public_values();
     pv[PV_NF..PV_NF + DIGEST].copy_from_slice(&output_of(input));
@@ -103,7 +103,7 @@ fn the_unshield_nullifier_derives_from_the_nullifier_key() {
     let pv = raw.public_values();
     assert_eq!(
         pv[PV_NF..PV_NF + DIGEST],
-        note::nullifier(&h, &raw.commitment(&h), &nk)
+        note::nullifier(&h, &raw.commitment(&h), merkle::position(&raw.path), &nk)
     );
     assert!(unshield_ok(&trace, &pv));
     let (trace, pv) = splice(
@@ -183,7 +183,11 @@ fn splice_transfer(
     put(&mut trace, width, b + transfer::R_NK, nk_input);
     let seg = transfer::row_in(b)..transfer::row_in(b + INPUT_PERMS);
     fill(&mut trace, width, transfer::NK, seg, nk);
-    let input = nf_input(&raw.input_commitment(&h, i), right);
+    let input = nf_input(
+        &raw.input_commitment(&h, i),
+        merkle::position(&raw.path[i]),
+        right,
+    );
     put(&mut trace, width, b + transfer::R_NF_OUT, input);
     let mut pv = raw.public_values();
     pv[s.pv_nf(i)..s.pv_nf(i) + DIGEST].copy_from_slice(&output_of(input));

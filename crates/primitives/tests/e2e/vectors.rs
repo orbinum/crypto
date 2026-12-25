@@ -62,7 +62,8 @@ fn build() -> Value {
 
     let mut notes = vec![];
     let values = [0u128, 1, 5_000_000_000_000_000_000, u128::MAX, rng.u128()];
-    for (i, value) in values.into_iter().enumerate() {
+    let positions = [0u32, 1, 5, (1 << TREE_DEPTH) - 1, 0x5_a5a5];
+    for (i, (value, position)) in values.into_iter().zip(positions).enumerate() {
         let sk = rng.digest();
         let blinding = rng.digest();
         let asset = if i == 3 { F::ORDER_U32 - 1 } else { i as u32 };
@@ -74,7 +75,7 @@ fn build() -> Value {
             cm
         );
         let nk = note::nullifier_key(&h, &sk);
-        let nf = note::nullifier(&h, &cm, &nk);
+        let nf = note::nullifier(&h, &cm, position, &nk);
         notes.push(json!({
             "sk": els(&sk),
             "value": value.to_string(),
@@ -86,6 +87,7 @@ fn build() -> Value {
             "commitment": els(&cm),
             "commitment_hex": hex(&cm),
             "nullifier_key": els(&nk),
+            "position": position,
             "nullifier": els(&nf),
             "nullifier_hex": hex(&nf),
         }));
@@ -101,6 +103,7 @@ fn build() -> Value {
             })
             .collect();
         let root = merkle::root(&h, &leaf, &path).unwrap();
+        assert_eq!(merkle::position(&path), index);
         paths.push(json!({
             "leaf": els(&leaf),
             "index": index,

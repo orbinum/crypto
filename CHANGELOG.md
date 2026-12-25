@@ -22,16 +22,23 @@ changes are marked **breaking**.
 
 ### Changed
 
-- **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, nk)` takes the nullifier key:
-  `nf = C(C(tag(NF), cm), nk)`. Every nullifier changes. `vectors/primitives.json`
-  (version 3) adds each note's `nullifier_key`.
+- **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, position, nk)` takes the
+  note's leaf position and the nullifier key: `nf = C(C([NF, position, 0…], cm), nk)`.
+  Every nullifier changes. Two leaves with one commitment have two nullifiers, so the chain
+  need not refuse a repeated commitment, and copying a pending shield no longer blocks it.
+  `merkle::position(path)` reads a path's leaf index. `vectors/primitives.json` (version 3)
+  adds each note's `nullifier_key` and `position`.
 - **Breaking** `orbinum-air`: both spend AIRs derive `NK` from `SK` (`R_NK`, the `NK`
   register) and hash the nullifier from it: an input takes 26 permutations in a transfer,
-  the heights stay 128, 256 and 512, and the unshield schedule moves one row down. The AIRs
+  the heights stay 128, 256 and 512, and the unshield schedule moves one row down. A `POS`
+  column rebuilds the leaf's position from the Merkle bits (`POS' = (1 − reset)·POS +
+  2^l·BIT'`, the weights a periodic column) and the nullifier's first row hashes
+  `[NF, POS, 0…]` (`constraints::position`, `constraints::nullifier_input`). The AIRs
   are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
   for the node's statement version 2. The pinned proofs change; transfer proofs measure up
-  to ~223 KB (N = 8).
-- **Breaking** `@orbinum/crypto`: `nullifier(commitment, nk)` takes the nullifier key.
+  to ~226 KB (N = 8).
+- **Breaking** `@orbinum/crypto`: `nullifier(commitment, position, nk)` takes the leaf's
+  position and the nullifier key; a position outside the tree is refused.
 
 ### Security
 
@@ -49,7 +56,7 @@ changes are marked **breaking**.
   commitment, `kdf::note_key(key, cm) = kdf(NOTE_KEY, key ‖ cm)`: a tagged memo seals under
   `note_key(mk_n, cm)`, a handshake's note under `note_key(mk_0, cm)` and its recovery
   block under `note_key(kdf(OUTGOING_KEY, outgoing_secret ‖ ct_xwing), cm)`. The chain holds
-  one note per commitment, so a message index or encapsulation seed a wallet repeats (two
+  one plaintext per commitment, so a message index or encapsulation seed a wallet repeats (two
   devices on one mnemonic, a restore with a payment in flight) no longer seals two notes
   under one key and the zero nonce. `tagged::seal`/`open`, `handshake::seal`/`open`,
   `open_outgoing` and `open_sent_note` take `cm`; `vectors/memo.json` changes and pins each

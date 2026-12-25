@@ -7,8 +7,9 @@
 //!    first half from permutation to permutation;
 //! 5. per input: the owner permutation hashes `tag(OWNER) ‖ SK`; the header is
 //!    `[NOTE, LIMB, asset, 0]` and its commitment is CM; a real input's tree folds
-//!    to ROOT_i; the nullifier key permutation hashes `tag(NK) ‖ SK` to NK; the
-//!    nullifier `C(C(tag(NF), CM), NK)` is public for every input, a dummy's too;
+//!    to ROOT_i; the nullifier key permutation hashes `tag(NK) ‖ SK` to NK; POS
+//!    rebuilds the leaf's position from the input's Merkle bits; the nullifier
+//!    `C(C([NF, POS, 0…], CM), NK)` is public for every input, a dummy's too;
 //!    NZ = 1 iff LIMB ≠ 0;
 //! 6. per output: `C(hdr(LIMB), hidden_j) == CM_j`, `hidden_j` free;
 //! 7. Merkle levels;
@@ -40,10 +41,10 @@ use super::row_out::row_out;
 use super::selectors::*;
 use super::shape::Shape;
 use crate::common::constraints::{
-    chaining, merkle_level, nonzero_flag, note_header, output_is, range, right_half_is,
-    tagged_input, Source,
+    chaining, merkle_level, nonzero_flag, note_header, nullifier_input, output_is, position, range,
+    right_half_is, tagged_input, Source,
 };
-use crate::common::{even_column, p2_air, P2Air, Window, P2};
+use crate::common::{even_column, level_weights, p2_air, P2Air, Window, P2};
 
 pub struct TransferAir {
     shape: Shape,
@@ -60,6 +61,11 @@ impl TransferAir {
         let n = shape.notes();
         assert!(rows.is_power_of_two() && rows > shape.final_row());
         let mut periodic = vec![vec![F::ZERO; rows]; num_periodic(shape)];
+        for i in 0..n {
+            for (row, weight) in level_weights(shape.perm_in(i) + R_CM) {
+                periodic[P_POW][row] = weight;
+            }
+        }
         let mut set = |col: usize, row: usize| periodic[col][row] = F::ONE;
         for i in 0..n {
             let b = shape.perm_in(i);
@@ -140,6 +146,7 @@ impl BaseAir<F> for TransferAir {
             .chain(SEG_REGS)
             .chain(ACC_IN..ACC_OUT + LIMBS)
             .chain(self.shape.bit()..self.shape.rb())
+            .chain([self.shape.pos()])
             .collect()
     }
 
@@ -187,7 +194,8 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
         merkle_level(builder, &w, P_MERKLE_NEXT, s.bit(), s.sib());
         tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
         output_is(builder, &w, P_NK_OUT, Source::Register(NK));
-        tagged_input(builder, &w, P_NF_IN, tags::NULLIFIER, CM);
+        position(builder, &w, P_CM_REG, P_POW, s.bit(), s.pos());
+        nullifier_input(builder, &w, P_NF_IN, s.pos(), CM);
         right_half_is(builder, &w, P_NF_RH, NK);
 
         let nz = w.local[NZ].clone();

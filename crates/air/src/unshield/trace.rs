@@ -1,6 +1,7 @@
 //! `RawUnshield::trace`: the trace of a field-form witness, built without checking
 //! anything: the permutation inputs row by row, then the registers on every row, the
-//! Merkle bit and sibling on the tree's rows and the range bits on the first ten.
+//! Merkle bit and sibling on the tree's rows, the range bits on the first ten, and the
+//! position column the AIR's recurrence rebuilds from the bits.
 //!
 //! A call witness (`call_index`) also hashes `tag(VIEW) ‖ SK` and
 //! `view ‖ [CALL, index, 0…]` on `R_VIEW` and `R_CALL`.
@@ -16,8 +17,10 @@ use p3_matrix::dense::RowMajorMatrix;
 use super::layout::*;
 use super::raw::RawUnshield;
 use super::row_in::row_in;
+use super::row_out::row_out;
 use crate::common::{
-    call_block, concat, header, limb_bits, merkle_input, p2_trace, tag_block, P2, WIDTH,
+    call_block, concat, header, level_weights, limb_bits, merkle_input, nullifier_block, p2_trace,
+    positions, tag_block, P2, WIDTH,
 };
 
 impl RawUnshield {
@@ -41,8 +44,9 @@ impl RawUnshield {
             cur = merkle::step(&h, &cur, s);
         }
         inputs[R_NK] = concat(&tag_block(tags::NULLIFIER_KEY), &self.sk);
-        inputs[R_NF_IN] = concat(&tag_block(tags::NULLIFIER), &cm);
-        inputs[R_NF_OUT] = concat(&h.compress(&tag_block(tags::NULLIFIER), &cm), &nk);
+        let nf_block = nullifier_block(merkle::position(&self.path));
+        inputs[R_NF_IN] = concat(&nf_block, &cm);
+        inputs[R_NF_OUT] = concat(&h.compress(&nf_block, &cm), &nk);
         inputs[R_CHANGE_OUT] = concat(&header(&self.change, self.asset), &self.change_hidden);
         if let Some(index) = self.call_index {
             inputs[R_VIEW] = concat(&tag_block(tags::VIEW), &self.sk);
@@ -81,9 +85,16 @@ impl RawUnshield {
                 } else {
                     self.change[row - LIMBS]
                 };
-                r[RB..].copy_from_slice(&limb_bits(limb));
+                r[RB..POS].copy_from_slice(&limb_bits(limb));
             }
         }
+        let mut reset = vec![F::ZERO; rows];
+        reset[row_out(R_CM)] = F::ONE;
+        let mut weight = vec![F::ZERO; rows];
+        for (row, w) in level_weights(R_CM) {
+            weight[row] = w;
+        }
+        positions(&mut values, NUM_COLS, POS, BIT, &reset, &weight);
         RowMajorMatrix::new(values, NUM_COLS)
     }
 }

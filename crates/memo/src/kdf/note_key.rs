@@ -1,9 +1,10 @@
 //! `note_key`: `kdf(NOTE_KEY, key ‖ cm)`, the key that seals a note: a channel
 //! message's key, or a handshake's recovery key, bound to the commitment of the
-//! note it seals. The chain enforces one note per commitment, so a message index or
-//! an encapsulation seed that a wallet repeats (two devices restored from one
-//! mnemonic, a restore with a payment in flight) never seals two notes under one
-//! key and the zero nonce.
+//! note it seals. A note's plaintext (value, asset, blinding) is fixed by its
+//! commitment, so a message index or an encapsulation seed that a wallet repeats (two
+//! devices restored from one mnemonic, a restore with a payment in flight) never seals
+//! two different plaintexts under one key and the zero nonce: a commitment the chain
+//! holds twice seals to the same bytes.
 
 use orbinum_primitives::DIGEST_BYTES;
 

@@ -123,6 +123,7 @@ impl TransferWitness {
             nullifiers.push(note::nullifier(
                 &h,
                 &cm,
+                merkle::position(&raw.path[i]),
                 &note::nullifier_key(&h, &raw.sk[i]),
             ));
         }
