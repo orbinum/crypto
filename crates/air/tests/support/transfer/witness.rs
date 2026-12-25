@@ -2,7 +2,8 @@
 //! asset 0 and a memo hash of `0x5a` bytes.
 //!
 //! `path`: a path with seeded siblings, its directions the bits of `index`.
-//! `input`, `output`: a note of `value` with keys and blinding from `seed`.
+//! `input`, `output`: a note of `value` with keys and blinding from `seed`; an input
+//! sits in tree `seed`.
 
 use orbinum_air::transfer::{InputNote, OutputNote, Shape, TransferWitness};
 use orbinum_primitives::merkle::{PathStep, TREE_DEPTH};
@@ -25,6 +26,7 @@ fn input(value: u128, seed: u32) -> InputNote {
         sk: digest(seed),
         blinding: digest(seed + 1),
         path: path(1000 * seed, seed),
+        tree: seed,
     }
 }
 

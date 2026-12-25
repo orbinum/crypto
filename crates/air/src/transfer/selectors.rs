@@ -1,9 +1,10 @@
 //! `P_*`: the periodic selectors of a transfer AIR, one column each, for the
 //! transfer's files only. `P_LIMB0 + k` selects a note's range row for limb k.
 //! `P_POW` is no selector: it holds the weight `2^l` of an input's level-`l` bit.
-//! `P_ROOT0 + i`, then N nullifier selectors (`p_nf0`), then N output-commitment
-//! selectors (`p_out_cm0`) close the list; `num_periodic`: how many there are for a
-//! shape.
+//! `P_ROOT0 + i`, then N nullifier selectors (`p_nf0`), N output-commitment selectors
+//! (`p_out_cm0`) and N selectors of each input's nullifier input row (`p_nf_in0`, which
+//! pick its tree among the public values) close the list; `num_periodic`: how many
+//! there are for a shape.
 
 use orbinum_primitives::value::LIMBS;
 
@@ -38,6 +39,10 @@ pub(super) const fn p_out_cm0(s: Shape) -> usize {
     p_nf0(s) + s.notes()
 }
 
-pub(super) const fn num_periodic(s: Shape) -> usize {
+pub(super) const fn p_nf_in0(s: Shape) -> usize {
     p_out_cm0(s) + s.notes()
+}
+
+pub(super) const fn num_periodic(s: Shape) -> usize {
+    p_nf_in0(s) + s.notes()
 }

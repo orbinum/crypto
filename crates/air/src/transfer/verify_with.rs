@@ -1,5 +1,5 @@
 //! `verify_with`: the check `verify` and `Verifier::verify` share, against an AIR
-//! already built: the statement's public values, then its shape and the AIR's
+//! already built: a chain id of zeros (`Chain`), the statement's public values, then its shape and the AIR's
 //! height (`WrongShape` when either is not the statement's), then `decode`'s
 //! checks, then the STARK verifier under the AIR's name and `chain`.
 
@@ -17,6 +17,9 @@ pub(super) fn verify_with(
     chain: &[u8; CHAIN_ID_BYTES],
     proof: &[u8],
 ) -> Result<(), VerifyError> {
+    if *chain == [0; CHAIN_ID_BYTES] {
+        return Err(VerifyError::Chain);
+    }
     let pv = statement.public_values().map_err(VerifyError::Statement)?;
     let shape = air.shape();
     if statement.shape() != Ok(shape) || air.rows() != shape.rows() {

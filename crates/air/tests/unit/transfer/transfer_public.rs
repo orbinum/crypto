@@ -88,5 +88,11 @@ fn public_values_follow_the_layout() {
     }
     assert_eq!(pv[shape.pv_asset()], F::from_u32(s.asset));
     assert_eq!(pv[shape.pv_fee()..shape.pv_fee() + LIMBS], limbs(s.fee));
-    assert_eq!(pv[shape.pv_memo()..], bytes_to_limbs16(&s.memo_hash));
+    assert_eq!(
+        pv[shape.pv_memo()..shape.pv_tree(0)],
+        bytes_to_limbs16(&s.memo_hash)
+    );
+    for i in 0..shape.notes() {
+        assert_eq!(pv[shape.pv_tree(i)], F::from_u32(s.trees[i]));
+    }
 }

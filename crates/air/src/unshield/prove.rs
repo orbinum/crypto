@@ -2,7 +2,7 @@
 //! (the proof verifies on no other). It takes `entropy` from the operating
 //! system's CSPRNG, which `prover_seeds` hedges with the statement and the witness
 //! into the zero-knowledge masking; entropy of zeros is refused
-//! (`ProveError::Entropy`). The statement's kind picks the AIR.
+//! (`ProveError::Entropy`), and so is a chain id of zeros (`ProveError::Chain`). The statement's kind picks the AIR.
 
 use alloc::vec::Vec;
 
@@ -20,6 +20,9 @@ pub fn prove(
     chain: &[u8; CHAIN_ID_BYTES],
     entropy: &[u8; PROVER_ENTROPY_BYTES],
 ) -> Result<(UnshieldPublic, Vec<u8>), ProveError> {
+    if *chain == [0; CHAIN_ID_BYTES] {
+        return Err(ProveError::Chain);
+    }
     let statement = w.statement().map_err(ProveError::Witness)?;
     let raw = w.raw().map_err(ProveError::Witness)?;
     let pv = statement

@@ -7,7 +7,7 @@
 //! commitment_from_hidden   cm = C(header, hidden), as the chain builds it on `shield`
 //! commitment               cm from the owner and the blinding, as the wallet builds it
 //! nullifier_key            nk = C(tag(NK), sk)
-//! nullifier                nf = C(C([NF, position, 0…], cm), nk)
+//! nullifier                nf = C(C([NF, position, tree, 0…], cm), nk)
 //! ```
 
 mod commitment;

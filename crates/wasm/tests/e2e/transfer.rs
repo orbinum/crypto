@@ -24,8 +24,8 @@ fn transfer_round_trip() {
     let owner = api::owner(&sk).unwrap();
     let w = json!({
         "inputs": [
-            { "value": "70", "sk": sk, "blinding": hex48(1), "path": path() },
-            { "value": "0", "sk": sk, "blinding": hex48(2), "path": path() },
+            { "value": "70", "sk": sk, "blinding": hex48(1), "path": path(), "tree": 2 },
+            { "value": "0", "sk": sk, "blinding": hex48(2), "path": path(), "tree": 2 },
         ],
         "outputs": [
             { "value": "50", "owner": owner, "blinding": hex48(3) },
@@ -47,7 +47,7 @@ fn transfer_of_four_round_trip() {
     let sk = api::spending_key(&[3u8; 32], 1).unwrap();
     let owner = api::owner(&sk).unwrap();
     let inputs: Vec<_> = (0..4)
-        .map(|i| json!({ "value": if i == 0 { "100" } else { "0" }, "sk": sk, "blinding": hex48(i + 1), "path": path() }))
+        .map(|i| json!({ "value": if i == 0 { "100" } else { "0" }, "sk": sk, "blinding": hex48(i + 1), "path": path(), "tree": 2 }))
         .collect();
     let outputs: Vec<_> = [40, 30, 20, 9]
         .iter()

@@ -66,9 +66,9 @@ fn the_unshield_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 163_802,
-            proof: "dda05259ee4bef32a2fcdba46a3595d9d02e82f2b7516b7b4a5d499f35e3f132",
-            statement: "6d1552619700a32cc2235bc8733bcc0631f6c721975057ffe6d583ab8f9b366d",
+            len: 165_098,
+            proof: "25d7d19ab6d1949fc4cd664f36a47942cdf387a97146bfac574d7cc14db5b6a0",
+            statement: "94bb577c2b58f32527baeb7f81f3fb41a08486639b5732d85341d3ad55961467",
         },
     );
     unshield::verify(&s, &CHAIN, &p).unwrap();
@@ -83,9 +83,9 @@ fn the_call_proof_is_pinned() {
         &s,
         &p,
         &Pin {
-            len: 165_866,
-            proof: "89516e2011ba1fa8b0eb4c2c958762e30620c70476b7742e906dd97fb00fec2e",
-            statement: "db33095629468d85cf276d8944b68fcd48dbba048f225787e32ff9685c01ca14",
+            len: 161_785,
+            proof: "4c33222fa417019d0cf5dd327fa42a51d681eebedabe78168c09f2eb19a4a16d",
+            statement: "52553be666fccaef1b8b783d7839578b911d54d129f3f2596e91a33a95695ea0",
         },
     );
     unshield::verify(&s, &CHAIN, &p).unwrap();
@@ -100,36 +100,36 @@ fn the_transfer_proofs_are_pinned() {
             "transfer()",
             samples::transfer(),
             Pin {
-                len: 169_570,
-                proof: "49213d1510835244cbafda284610436170f1b2b2adcdca92ffa401bf791bfa98",
-                statement: "7190b140149251b4d3bd527e0be201680087f74364f4222b076c17d528fcee67",
+                len: 167_218,
+                proof: "9a0a9570479838a89cda51e782d31042d061fee010a87e08b495fe891e8f394b",
+                statement: "62f9303bb33666d806c5229de4a7117660bae42f70b334a956a6b4cff1b35d01",
             },
         ),
         (
             "transfer_of(N2)",
             samples::transfer_of(transfer::Shape::N2),
             Pin {
-                len: 165_202,
-                proof: "27b5f92af3250fccc192b66d84be87f6f4e640e273916ae6a55e323d3608ee3e",
-                statement: "516d9338245c12b94adf20c7a290a7777212f7a0ad062a29a0c6bda7bba4d2a0",
+                len: 164_818,
+                proof: "2b26fce316d61aabd343f6a9b2781af4625e36f862b743364e2a417d29a0f8d1",
+                statement: "e2dfbd4ff602f03e1a69235a3661c1a1d5702540a325661241bc53feda5aff9a",
             },
         ),
         (
             "transfer_of(N4)",
             samples::transfer_of(transfer::Shape::N4),
             Pin {
-                len: 188_071,
-                proof: "ba47461971d24afa920add51bfc1ad9dc0a9ac42b5a6a9338552f71996b8e0d8",
-                statement: "95bf4d7352ccbcfdc1c7ea7467cd95bdc1f0dd8be84c7fe67b96808b860c4584",
+                len: 186_630,
+                proof: "1f6aaca8c8c6a1630a0374f2b9f749ce5567a9cfe7a1683673d46a22e2912340",
+                statement: "85bf604b41b7b245d6120f48d24bf075003bc5c8938a76cbeec512e499fa0e1d",
             },
         ),
         (
             "transfer_of(N8)",
             samples::transfer_of(transfer::Shape::N8),
             Pin {
-                len: 202_423,
-                proof: "d1f3e734a4323994687e964ddaa960691a097c52790397af09959756c215ab24",
-                statement: "ff0942218a302f4d7c86228ab534f1fbecb43477450dfdb9abb008f1da21cbfb",
+                len: 206_935,
+                proof: "a93a9eed8666d9f854cb1dbcf507d164755f4ea8810daf1289dd4884e41a9366",
+                statement: "541544e5b7dc19fbf60c24543b23eec46a691e4427661221a368cda3c787ddfc",
             },
         ),
     ];

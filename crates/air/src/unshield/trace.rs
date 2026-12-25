@@ -44,7 +44,7 @@ impl RawUnshield {
             cur = merkle::step(&h, &cur, s);
         }
         inputs[R_NK] = concat(&tag_block(tags::NULLIFIER_KEY), &self.sk);
-        let nf_block = nullifier_block(merkle::position(&self.path));
+        let nf_block = nullifier_block(merkle::position(&self.path), self.tree);
         inputs[R_NF_IN] = concat(&nf_block, &cm);
         inputs[R_NF_OUT] = concat(&h.compress(&nf_block, &cm), &nk);
         inputs[R_CHANGE_OUT] = concat(&header(&self.change, self.asset), &self.change_hidden);

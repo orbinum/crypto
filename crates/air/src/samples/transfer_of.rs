@@ -1,5 +1,5 @@
-//! `transfer_of`: a full transfer of `shape`: N real inputs of 1000 + 10·i, all to
-//! the first output but 5 to each other one, fee 3.
+//! `transfer_of`: a full transfer of `shape`: N real inputs of 1000 + 10·i, input i in
+//! tree i, all to the first output but 5 to each other one, fee 3.
 
 use alloc::vec::Vec;
 
@@ -18,6 +18,7 @@ pub fn transfer_of(shape: Shape) -> TransferWitness {
             sk: digest(100 + i),
             blinding: digest(200 + i),
             path: path(300 + i),
+            tree: i,
         })
         .collect();
     let total: u128 = inputs.iter().map(|x| x.value).sum::<u128>() - 3;

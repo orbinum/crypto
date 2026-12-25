@@ -2,7 +2,8 @@
 //! bytes that end inside a value `Truncated`; a bool or an option tag other than 0 and 1,
 //! a non-minimal length, one of more than 5 bytes or past 2^32, and a string that is not
 //! UTF-8 are `NonCanonical`; a length past the bytes left is `TooLong` before any item is
-//! read; a type that needs a self-describing format is `Unsupported`.
+//! read; a type that needs a self-describing format is `Unsupported`; a field element
+//! whose four bytes are at or above p is `Invalid`, below it read back.
 
 use orbinum_air::common::proof::wire::{from_bytes, to_bytes, WireError};
 use orbinum_primitives::F;
@@ -117,6 +118,20 @@ fn a_length_past_the_end_is_refused_before_reading() {
         Err(WireError::TooLong)
     );
     assert_eq!(from_bytes::<String>(&[5, b'a']), Err(WireError::TooLong));
+}
+
+#[test]
+fn a_field_element_at_or_above_p_is_invalid() {
+    let p: u32 = 0x7f00_0001;
+    for word in [p, p + 1, u32::MAX] {
+        assert_eq!(
+            from_bytes::<F>(&word.to_le_bytes()),
+            Err(WireError::Invalid),
+            "{word:#x}"
+        );
+    }
+    let below = from_bytes::<F>(&(p - 1).to_le_bytes()).unwrap();
+    assert_eq!(to_bytes(&below).unwrap(), (p - 1).to_le_bytes());
 }
 
 #[test]

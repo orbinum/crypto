@@ -10,6 +10,7 @@ fn statement(roots: usize, commitments: usize) -> String {
     serde_json::to_string(&TransferStatementJson {
         air: "orbinum/transfer/v2-n2".into(),
         roots: vec![hex48(1); roots],
+        trees: vec![0; roots],
         nullifiers: vec![hex48(2); roots],
         commitments: vec![hex48(3); commitments],
         asset: 0,

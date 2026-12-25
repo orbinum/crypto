@@ -37,7 +37,7 @@ owner  = C(tag(OWNER), sk)                       who can spend
 hidden = C(owner, blinding)                      the owner, unlinkable
 cm     = C(hdr(value, asset), hidden)            hdr = [NOTE, v0..v4, asset, 0…]
 nk     = C(tag(NULLIFIER_KEY), sk)               computes the nullifiers, cannot spend
-nf     = C(C([NULLIFIER, pos, 0…], cm), nk)     revealed when spent; pos the leaf index
+nf     = C(C([NULLIFIER, pos, tree, 0…], cm), nk)  revealed when spent; the leaf's place
 ```
 
 - `sk` is the account's spending key, a digest (see [keys](keys.md)).
@@ -50,9 +50,10 @@ nf     = C(C([NULLIFIER, pos, 0…], cm), nk)     revealed when spent; pos the l
   AIRs derive it from `sk` itself. A wallet can hand it to a watch-only device, or to an
   auditor the holder chooses.
 - `pos` is the note's leaf index in its depth-20 tree, the index its authentication path
-  spells (`merkle::position`). A commitment may appear at two leaves (a copied shield, say);
-  each leaf has its own `nf`, so the pool needs no uniqueness check, and a copy can only add
-  a note its owner holds.
+  spells (`merkle::position`), and `tree` is the index of that tree in the pool (`u32`).
+  The pair names one leaf of the whole pool. A commitment may appear at two leaves (a copied
+  shield, say), in one tree or in two; each leaf has its own `nf`, so the pool needs no
+  uniqueness check, and a copy can only add a note its owner holds.
 - `shield` needs no proof. The pool computes `cm` from the `hidden` owner it is given
   (`commitment_from_hidden`).
 
@@ -60,6 +61,8 @@ nf     = C(C([NULLIFIER, pos, 0…], cm), nk)     revealed when spent; pos the l
 
 The note tree (`merkle`) is a binary Merkle tree of depth 20 over `C`:
 `node = C(left, right)`. A path lists its steps leaf first, each a sibling and a side.
+The pool fills one tree after another; a spend names the tree its root belongs to, and the
+pool accepts the root only as that tree's.
 
 ## View key and call accounts
 

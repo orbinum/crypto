@@ -9,7 +9,7 @@
   "type": "module",
   "main": "orbinum_crypto.js",
   "types": "orbinum_crypto.d.ts",
-  "files": ["orbinum_crypto.js", "orbinum_crypto.d.ts", "orbinum_crypto_bg.wasm", "orbinum_crypto_bg.wasm.d.ts", "README.md"],
+  "files": ["orbinum_crypto.js", "orbinum_crypto.d.ts", "orbinum_crypto_bg.wasm", "orbinum_crypto_bg.wasm.d.ts", "README.md", "NOTICE"],
   "exports": {
     ".": { "types": "./orbinum_crypto.d.ts", "import": "./orbinum_crypto.js", "default": "./orbinum_crypto.js" },
     "./orbinum_crypto_bg.wasm": "./orbinum_crypto_bg.wasm"

@@ -13,7 +13,8 @@
 //! SIB, the 26 range bits RB, and POS, an input's leaf position rebuilt from its bits.
 //!
 //! Public values: ROOT_i, then NF_i, then CM_j (12 elements each, N of each), the
-//! asset, the fee limbs and the memo hash.
+//! asset, the fee limbs, the memo hash and TREE_i, the index of the pool's tree ROOT_i
+//! belongs to, which NF_i hashes.
 //!
 //! `RANGE_OFFSET_IN`, `RANGE_OFFSET_OUT`: how far into its segment a note's range
 //! rows start. Each limb equation holds over the integers only while

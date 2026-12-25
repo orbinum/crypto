@@ -37,6 +37,7 @@ fn input(value: u128, seed: u32) -> InputNote {
         sk: digest(seed),
         blinding: digest(seed + 1),
         path,
+        tree: 0,
     }
 }
 

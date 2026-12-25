@@ -63,9 +63,9 @@ fn fill(
     }
 }
 
-fn nf_input(cm: &Digest, position: u32, right: &Digest) -> [F; WIDTH] {
+fn nf_input(cm: &Digest, position: u32, tree: u32, right: &Digest) -> [F; WIDTH] {
     let h = Hasher::new();
-    concat(&h.compress(&nullifier_block(position), cm), right)
+    concat(&h.compress(&nullifier_block(position, tree), cm), right)
 }
 
 fn splice(
@@ -78,7 +78,12 @@ fn splice(
     let mut trace = raw.trace(MIN_ROWS);
     put(&mut trace, NUM_COLS, unshield::R_NK, nk_input);
     fill(&mut trace, NUM_COLS, unshield::NK, 0..MIN_ROWS, nk);
-    let input = nf_input(&raw.commitment(&h), merkle::position(&raw.path), right);
+    let input = nf_input(
+        &raw.commitment(&h),
+        merkle::position(&raw.path),
+        raw.tree,
+        right,
+    );
     put(&mut trace, NUM_COLS, unshield::R_NF_OUT, input);
     let mut pv = raw.public_values();
     pv[PV_NF..PV_NF + DIGEST].copy_from_slice(&output_of(input));
@@ -103,7 +108,13 @@ fn the_unshield_nullifier_derives_from_the_nullifier_key() {
     let pv = raw.public_values();
     assert_eq!(
         pv[PV_NF..PV_NF + DIGEST],
-        note::nullifier(&h, &raw.commitment(&h), merkle::position(&raw.path), &nk)
+        note::nullifier(
+            &h,
+            &raw.commitment(&h),
+            raw.tree,
+            merkle::position(&raw.path),
+            &nk
+        )
     );
     assert!(unshield_ok(&trace, &pv));
     let (trace, pv) = splice(
@@ -186,6 +197,7 @@ fn splice_transfer(
     let input = nf_input(
         &raw.input_commitment(&h, i),
         merkle::position(&raw.path[i]),
+        raw.tree[i],
         right,
     );
     put(&mut trace, width, b + transfer::R_NF_OUT, input);

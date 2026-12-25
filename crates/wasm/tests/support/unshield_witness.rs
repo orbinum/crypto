@@ -15,6 +15,7 @@ pub fn unshield_witness() -> serde_json::Value {
         "asset": 0,
         "blinding": hex48(9),
         "path": path(),
+        "tree": 4,
         "amount": "400000000000000000000",
         "fee": "1000",
         "changeValue": "599999999999999999000",

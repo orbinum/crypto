@@ -3,7 +3,7 @@
 //! ```text
 //! header         a note header from field-form limbs
 //! tag_block      a domain tag followed by zeros
-//! nullifier_block  the nullifier's tag block with the leaf's position
+//! nullifier_block  the nullifier's tag block with the leaf's position and tree
 //! call_block     the right half of a call digest
 //! concat         two halves, the permutation input of one compression
 //! merkle_input   the input of one tree level

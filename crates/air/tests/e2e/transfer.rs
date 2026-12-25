@@ -3,7 +3,7 @@
 //!
 //! `production_prove_and_verify`: each proof verifies both ways and stays under
 //! `MAX_PROOF_BYTES`; another chain, memo hash or fee, a trailing byte or a flipped one is
-//! refused.
+//! refused, and a chain id of zeros is `Chain`, to `prove` as to both checks.
 //!
 //! `a_proof_does_not_verify_as_another_shape`: the N4 statement with N2's values
 //! in its first slots and dummies after.
@@ -21,6 +21,10 @@ fn production_prove_and_verify() {
     let verifier = Verifier::new();
     for shape in Shape::ALL {
         let w = witness(shape, &[1000 * ORB], &[400 * ORB, 599 * ORB], ORB);
+        assert_eq!(
+            prove(&w, &[0; 32], &[9; 64]).map(|_| ()),
+            Err(ProveError::Chain)
+        );
         let (statement, proof) = prove(&w, &CHAIN, &[9; 64]).expect("prove");
         assert!(
             proof.len() < MAX_PROOF_BYTES,
@@ -37,6 +41,14 @@ fn production_prove_and_verify() {
             verify(&statement, &other_chain, &proof),
             Err(VerifyError::Invalid),
             "the chain is bound"
+        );
+        assert_eq!(
+            verify(&statement, &[0; 32], &proof),
+            Err(VerifyError::Chain)
+        );
+        assert_eq!(
+            verifier.verify(&statement, &[0; 32], &proof),
+            Err(VerifyError::Chain)
         );
         let mut other = statement.clone();
         other.memo_hash[31] ^= 1;

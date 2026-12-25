@@ -25,6 +25,7 @@ fn the_first_bad_digest_is_reported() {
     let s = TransferStatementJson {
         air: "orbinum/transfer/v2-n2".into(),
         roots: vec![hex48(1), "ff".repeat(48)],
+        trees: vec![0; 2],
         nullifiers: vec![hex48(2); 2],
         commitments: vec![hex48(3); 2],
         asset: 0,

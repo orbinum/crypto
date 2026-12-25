@@ -8,7 +8,7 @@
 //!
 //! `production_prove_and_verify`: under `PARAMS`, through `verify` and a kept
 //! `Verifier`: another chain, another recipient or a missing change commitment is
-//! `Invalid`; a
+//! `Invalid`; a chain id of zeros is `Chain`, to `prove` as to both checks; a
 //! trailing byte or half a proof `Malformed`; an oversized one `TooLarge`; a
 //! flipped byte refused.
 //!
@@ -92,6 +92,18 @@ fn production_prove_and_verify() {
     assert_eq!(
         verifier.verify(&statement, &other_chain, &proof),
         Err(VerifyError::Invalid)
+    );
+    assert_eq!(
+        verify(&statement, &[0; 32], &proof),
+        Err(VerifyError::Chain)
+    );
+    assert_eq!(
+        verifier.verify(&statement, &[0; 32], &proof),
+        Err(VerifyError::Chain)
+    );
+    assert_eq!(
+        prove(&w, &[0; 32], &[7; 64]).map(|_| ()),
+        Err(ProveError::Chain)
     );
 
     let mut other = statement.clone();

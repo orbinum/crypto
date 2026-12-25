@@ -50,7 +50,8 @@ fn statements_read_back_to_the_same_text() {
             "fee",
             "memoHash",
             "nullifiers",
-            "roots"
+            "roots",
+            "trees"
         ]
     );
     assert_eq!(
@@ -65,7 +66,8 @@ fn statements_read_back_to_the_same_text() {
             "memoHash",
             "nullifier",
             "recipient",
-            "root"
+            "root",
+            "tree"
         ]
     );
 }

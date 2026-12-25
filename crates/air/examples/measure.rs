@@ -31,6 +31,7 @@ fn main() {
                 right: l % 3 == 0,
             })
             .collect(),
+        tree: 0,
         amount: 5 * ORB,
         fee: ORB / 1000,
         change_value: 10 * ORB - 5 * ORB - ORB / 1000,

@@ -19,6 +19,7 @@ fn d(seed: u8) -> Digest {
 fn public(call: Option<Digest>) -> UnshieldPublic {
     UnshieldPublic {
         root: d(1),
+        tree: 0,
         nullifier: d(2),
         amount: 400,
         fee: u128::MAX,
@@ -37,6 +38,7 @@ fn it_is_the_airs_statement() {
         UnshieldStatementJson {
             air: unshield::AIR_ID.into(),
             root: hex48(1),
+            tree: 0,
             nullifier: hex48(2),
             amount: "400".into(),
             fee: u128::MAX.to_string(),

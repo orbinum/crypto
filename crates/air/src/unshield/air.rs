@@ -162,7 +162,7 @@ impl<AB: AirBuilder<F = F>> Air<AB> for UnshieldAir {
         tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
         output_is(builder, &w, P_NK_OUT, Source::Register(NK));
         position(builder, &w, P_CM_OUT, P_POW, BIT, POS);
-        nullifier_input(builder, &w, P_NF_IN, POS, CM);
+        nullifier_input(builder, &w, P_NF_IN, POS, w.pv[PV_TREE].clone(), CM);
         right_half_is(builder, &w, P_NF_RH, NK);
         output_is(builder, &w, P_NF_OUT, Source::Public(PV_NF));
 

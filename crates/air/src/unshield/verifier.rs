@@ -3,7 +3,7 @@
 //! kind picks the AIR, so a plain proof never verifies as a call one.
 //!
 //! `Verifier::verify`: the runtime's check, on the chain whose genesis hash is
-//! `chain`: oversized or non-canonical encodings and any height other than
+//! `chain`, never all zeros (`Chain`): oversized or non-canonical encodings and any height other than
 //! `TRACE_ROWS` are refused before the STARK verifier runs; a proof made for another
 //! chain or AIR is `Invalid`.
 
@@ -40,6 +40,9 @@ impl Verifier {
         chain: &[u8; CHAIN_ID_BYTES],
         proof: &[u8],
     ) -> Result<(), VerifyError> {
+        if *chain == [0; CHAIN_ID_BYTES] {
+            return Err(VerifyError::Chain);
+        }
         let pv = statement.public_values().map_err(VerifyError::Statement)?;
         let proof = decode(proof, MAX_PROOF_BYTES, TRACE_ROWS)?;
         let air_id = statement.kind().air_id();

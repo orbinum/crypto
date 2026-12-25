@@ -14,7 +14,9 @@
 //! - Wycheproof `mldsa_44_verify_test`: `verify` accepts exactly the valid signatures; a
 //!   key or a signature of the wrong length cannot be given to it.
 //!
-//! Only the interfaces Orbinum uses are tested: no pre-hash, no external μ.
+//! Only the interfaces Orbinum uses are tested: no pre-hash, no external μ. Each test
+//! counts the cases it ran against the files' (25, 30, 15, 78 and 180), so a file that
+//! loses cases fails.
 
 use ml_dsa::{ExpandedSigningKey, MlDsa44, B32};
 use orbinum_keys::signing::{
@@ -44,6 +46,7 @@ fn verifies(pk: &[u8], ctx: &[u8], msg: &[u8], sig: &[u8]) -> bool {
 #[test]
 fn acvp_key_generation() {
     let cases = load("acvp_keygen.json");
+    assert_eq!(cases.as_array().unwrap().len(), 25);
     for c in cases.as_array().unwrap() {
         let seed: [u8; SEED_BYTES] = bytes(c, "seed").try_into().unwrap();
         let pk = SecretKey::from_seed(seed).public_key();
@@ -55,6 +58,7 @@ fn acvp_key_generation() {
 #[allow(deprecated)]
 fn acvp_signature_generation() {
     let cases = load("acvp_siggen.json");
+    assert_eq!(cases.as_array().unwrap().len(), 30);
     for c in cases.as_array().unwrap() {
         let sk = ExpandedSigningKey::<MlDsa44>::from_expanded(
             &bytes(c, "sk").as_slice().try_into().unwrap(),
@@ -77,6 +81,7 @@ fn acvp_signature_generation() {
 #[test]
 fn acvp_signature_verification() {
     let cases = load("acvp_sigver.json");
+    assert_eq!(cases.as_array().unwrap().len(), 15);
     for c in cases.as_array().unwrap() {
         let ok = verifies(
             &bytes(c, "pk"),
@@ -97,18 +102,18 @@ fn acvp_signature_verification() {
 #[test]
 fn wycheproof_signing_from_a_seed() {
     let groups = load("wycheproof_sign_seed.json");
+    let mut ran = 0;
     for g in groups.as_array().unwrap() {
         let Ok(seed) = <[u8; SEED_BYTES]>::try_from(bytes(g, "seed")) else {
-            assert!(g["tests"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .all(|t| !t["valid"].as_bool().unwrap()));
+            let tests = g["tests"].as_array().unwrap();
+            assert!(tests.iter().all(|t| !t["valid"].as_bool().unwrap()));
+            ran += tests.len();
             continue;
         };
         let sk = SecretKey::from_seed(seed);
         assert_eq!(sk.public_key().as_bytes().to_vec(), bytes(g, "pk"));
         for t in g["tests"].as_array().unwrap() {
+            ran += 1;
             let rnd: [u8; 32] = bytes(t, "rnd").try_into().unwrap();
             let sig = sk.sign(&bytes(t, "ctx"), &bytes(t, "msg"), &rnd);
             let id = format!("tcId {}: {}", t["tcId"], t["comment"]);
@@ -119,14 +124,17 @@ fn wycheproof_signing_from_a_seed() {
             }
         }
     }
+    assert_eq!(ran, 78);
 }
 
 #[test]
 fn wycheproof_verification() {
     let groups = load("wycheproof_verify.json");
+    let mut ran = 0;
     for g in groups.as_array().unwrap() {
         let pk = bytes(g, "pk");
         for t in g["tests"].as_array().unwrap() {
+            ran += 1;
             let ok = verifies(&pk, &bytes(t, "ctx"), &bytes(t, "msg"), &bytes(t, "sig"));
             assert_eq!(
                 ok,
@@ -137,4 +145,5 @@ fn wycheproof_verification() {
             );
         }
     }
+    assert_eq!(ran, 180);
 }

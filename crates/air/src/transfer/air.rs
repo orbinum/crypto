@@ -82,6 +82,7 @@ impl TransferAir {
             set(P_NK_IN, row_in(b + R_NK));
             set(P_NK_OUT, row_out(b + R_NK));
             set(P_NF_IN, row_in(b + R_NF_IN));
+            set(p_nf_in0(shape) + i, row_in(b + R_NF_IN));
             set(P_CHAIN_LEFT, row_out(b + R_NF_IN));
             set(P_NF_RH, row_in(b + R_NF_OUT));
             set(p_nf0(shape) + i, row_out(b + R_NF_OUT));
@@ -195,7 +196,10 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
         tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
         output_is(builder, &w, P_NK_OUT, Source::Register(NK));
         position(builder, &w, P_CM_REG, P_POW, s.bit(), s.pos());
-        nullifier_input(builder, &w, P_NF_IN, s.pos(), CM);
+        let tree = (0..n).fold(AB::Expr::ZERO, |acc, i| {
+            acc + w.per[p_nf_in0(s) + i].clone() * w.pv[s.pv_tree(i)].clone()
+        });
+        nullifier_input(builder, &w, P_NF_IN, s.pos(), tree, CM);
         right_half_is(builder, &w, P_NF_RH, NK);
 
         let nz = w.local[NZ].clone();

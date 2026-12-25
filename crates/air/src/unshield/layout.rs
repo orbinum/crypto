@@ -9,6 +9,10 @@
 //! CHANGE, CARRY, INV, NZ (`CONST_REGS`, constant on every row), the Merkle BIT
 //! and SIB, the 26 range bits RB, and POS, the leaf's position rebuilt from the bits.
 //!
+//! Public values: the root, the nullifier, the amount, the fee, the asset, the change
+//! commitment, the recipient, the memo hash and `PV_TREE`, the index of the pool's tree the
+//! root belongs to, which the nullifier hashes next to the position.
+//!
 //! Rows: `R_*` index permutations; permutation `p` reads its input on row
 //! `row_in(p) = 2p` and gives its output on `row_out(p) = 2p + 1`. `MIN_ROWS` is
 //! what the schedule needs, as a power of two. The range row
@@ -56,7 +60,8 @@ pub const PV_ASSET: usize = PV_FEE + LIMBS;
 pub const PV_CHANGE_CM: usize = PV_ASSET + 1;
 pub const PV_RECIPIENT: usize = PV_CHANGE_CM + DIGEST;
 pub const PV_MEMO: usize = PV_RECIPIENT + 16;
-pub const NUM_PV: usize = PV_MEMO + 16;
+pub const PV_TREE: usize = PV_MEMO + 16;
+pub const NUM_PV: usize = PV_TREE + 1;
 pub const PV_CALL: usize = NUM_PV;
 
 pub const MIN_ROWS: usize = 64;

@@ -151,8 +151,12 @@ impl Shape {
         self.pv_fee() + LIMBS
     }
 
+    pub const fn pv_tree(self, i: usize) -> usize {
+        self.pv_memo() + 16 + i
+    }
+
     pub const fn num_pv(self) -> usize {
-        self.pv_memo() + 16
+        self.pv_tree(self.0)
     }
 
     pub fn segments(self) -> impl Iterator<Item = Range<usize>> {

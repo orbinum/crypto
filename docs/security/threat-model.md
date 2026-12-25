@@ -43,7 +43,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 ## Wanted
 - W1 A proof, trace or statement that passes verification of a false statement in any AIR (unshield, unshield-call,
   transfer n2/n4/n8): value not conserved, a limb at or above 2^26 (top limb 2^24), a carry that balances modulo p, a
-  nullifier that is not `C(C([NF, pos, 0…], cm), nk)` with `nk = C(tag(NK), sk)` and `pos` the proven leaf's index, a dummy that adds value, a note not under the public root, a call digest
+  nullifier that is not `C(C([NF, pos, tree, 0…], cm), nk)` with `nk = C(tag(NK), sk)`, `pos` the proven leaf's index and `tree` the public tree index, a dummy that adds value, a note not under the public root, a call digest
   not derived from the spending `sk`, or a public value (recipient, memo hash, fee, asset, change commitment, call digest)
   that can change after proving. Where: S1, S2. Why: mints or steals pool funds (A1, A7).
 - W2 Attacker bytes that panic, allocate without bound, or cost more than one fixed-size check in `verify`, `decode`,
@@ -133,8 +133,9 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/common/constraints/range.rs` `range`.
   - I9 A note header is exactly `[NOTE, limbs, public asset, 0…]`. Enforced:
     `crates/air/src/common/constraints/note_header.rs` `note_header`.
-  - I10 The nullifier key is `NK = C(tag(NK), SK)` and the nullifier `C(C([NF, POS, 0…], CM), NK)`, with the `SK` whose
-    owner opens the note and `POS = Σ BIT_l·2^l` the index its Merkle path spells; in a transfer `NZ = 1` iff the input's
+  - I10 The nullifier key is `NK = C(tag(NK), SK)` and the nullifier `C(C([NF, POS, TREE, 0…], CM), NK)`, with the `SK` whose
+    owner opens the note, `POS = Σ BIT_l·2^l` the index its Merkle path spells and `TREE` the
+    input's public tree index; in a transfer `NZ = 1` iff the input's
     limbs are non-zero, every input's nullifier equals the public one, a real input's root equals the public one.
     Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `nullifier_input.rs`
     `nullifier_input`, `position.rs` `position`, `right_half_is.rs`
@@ -198,8 +199,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `tag_of`.
   - I20 ChaCha20-Poly1305 with the zero nonce under a key derived for one message and bound to the commitment of the
     note it seals (`note_key`), so each key seals one plaintext even when a wallet repeats a message index or an
-    encapsulation seed (two devices on one mnemonic, a restore with a payment in flight): the chain holds one note per
-    commitment. A tagged memo binds its format byte and tag; a handshake's note binds the header (format byte, X-Wing
+    encapsulation seed (two devices on one mnemonic, a restore with a payment in flight): two leaves with one commitment
+    hold one note, so a repeated key seals the same plaintext. A tagged memo binds its format byte and tag; a handshake's note binds the header (format byte, X-Wing
     ciphertext, outgoing tag), and its recovery block binds the header and the sealed note under a key derived from the
     outgoing secret, the X-Wing ciphertext and the commitment, so the recipient cannot swap the note and a repeated
     handshake index reuses no key. The wasm sealers compute the commitment from the note and its owner, never from the

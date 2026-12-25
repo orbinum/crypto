@@ -16,9 +16,8 @@ The script needs:
 - `wasm-bindgen-cli` at the exact version of the `wasm-bindgen` crate
   (`cargo install wasm-bindgen-cli --version 0.2.100`).
 
-It builds with `--target web` and copies `crates/wasm/npm/package.json`, its `README.md` (the page npm shows) and the
-`LICENSE`
-into `pkg/`.
+It builds with `--target web` and copies `crates/wasm/npm/package.json`, its `README.md` (the page npm shows), the
+`LICENSE` and the `NOTICE` into `pkg/`.
 - The package is ESM.
 - It exports `orbinum_crypto.js`, its types and `orbinum_crypto_bg.wasm`.
 - Each release publishes it to npm (`npm install @orbinum/crypto`), with provenance.
@@ -55,7 +54,7 @@ retried proof comes back byte for byte. Entropy of 64 zero bytes is refused
 | | `signRotateKey(root, account, genesisHash, target, nonce, newPublicKey, randomness)` | the bound key's consent to its replacement by `newPublicKey` (1312 bytes in hex), for the extrinsic with `nonce` |
 | | `verifyExtrinsic(publicKey, signer, payload, signature)` | whether the signature verifies, as the runtime checks it |
 | Call accounts | `callDigest(view, index)`, `callAccount(call)` | the call digest; its EVM address |
-| Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, position, nk)`, `merkleRoot(leaf, path)` | digest |
+| Notes | `hiddenOwner(owner, blinding)`, `noteCommitment(value, asset, owner, blinding)`, `commitmentFromHidden(value, asset, hidden)`, `nullifier(commitment, tree, position, nk)`, `merkleRoot(leaf, path)` | digest |
 | Memos | `memoFormat(memo)`, `memoTag(memo)` | the format, or the tag of a tagged memo, or `undefined` |
 | | `selfChannel(root, account)`, `channelTags(channel, from, count)` | the account's own channel; the tags of a window of messages |
 | | `sealTagged(channel, n, owner, note)`, `openTagged(channel, n, commitment, memo)` | message `n ≥ 1` of a channel, sealed under the commitment of the note to `owner`; its note, opened under the leaf's `commitment`, or `undefined` |

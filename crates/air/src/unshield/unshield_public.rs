@@ -10,6 +10,9 @@
 //! for any other spend; it selects the statement's `Kind` and follows the plain
 //! public values.
 //!
+//! `tree`: the index of the pool's tree `root` belongs to; the pallet takes it from the
+//! root it accepts, and the nullifier hashes it.
+//!
 //! `kind`: `Kind::Call` with a call digest, `Kind::Plain` without. `public_values`:
 //! the AIR's public values, in its order (`layout`).
 
@@ -26,6 +29,7 @@ use crate::common::bytes_to_limbs16;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UnshieldPublic {
     pub root: Digest,
+    pub tree: u32,
     pub nullifier: Digest,
     pub amount: u128,
     pub fee: u128,
@@ -49,6 +53,9 @@ impl UnshieldPublic {
         if self.asset >= F::ORDER_U32 {
             return Err(StatementError::AssetOutOfRange);
         }
+        if self.tree >= F::ORDER_U32 {
+            return Err(StatementError::TreeOutOfRange);
+        }
         let change = match self.change_commitment {
             Some(cm) if cm.iter().all(|x| x.is_zero()) => {
                 return Err(StatementError::ZeroChangeCommitment)
@@ -65,6 +72,7 @@ impl UnshieldPublic {
         pv.extend(change);
         pv.extend(bytes_to_limbs16(&self.recipient));
         pv.extend(bytes_to_limbs16(&self.memo_hash));
+        pv.push(F::from_u32(self.tree));
         if let Some(call) = self.call {
             pv.extend(call);
         }

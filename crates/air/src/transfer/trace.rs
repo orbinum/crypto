@@ -59,7 +59,10 @@ impl RawTransfer {
                 cur = orbinum_primitives::merkle::step(&h, &cur, step);
             }
             let nk = orbinum_primitives::note::nullifier_key(&h, &self.sk[i]);
-            let nf_block = nullifier_block(orbinum_primitives::merkle::position(&self.path[i]));
+            let nf_block = nullifier_block(
+                orbinum_primitives::merkle::position(&self.path[i]),
+                self.tree[i],
+            );
             let u = h.compress(&nf_block, &cm);
             inputs[b + R_NK] = concat(&tag_block(tags::NULLIFIER_KEY), &self.sk[i]);
             inputs[b + R_NF_IN] = concat(&nf_block, &cm);

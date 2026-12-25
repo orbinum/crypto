@@ -1,5 +1,6 @@
 //! `UnshieldWitnessJson`: the witness the wallet sends: the note spent (`sk`,
-//! `noteValue`, `asset`, `blinding`, `path`), what leaves (`amount`, `fee`,
+//! `noteValue`, `asset`, `blinding`, `path`, and `tree`, the pool's tree the path climbs),
+//! what leaves (`amount`, `fee`,
 //! `recipient`, `memoHash`), the change note (`changeValue`, `changeOwner`,
 //! `changeBlinding`) and, for a call spend, `callIndex`. `parse` decodes every field.
 
@@ -18,6 +19,7 @@ pub struct UnshieldWitnessJson {
     pub asset: u32,
     pub blinding: String,
     pub path: Vec<PathStepJson>,
+    pub tree: u32,
     pub amount: String,
     pub fee: String,
     pub change_value: String,
@@ -37,6 +39,7 @@ impl UnshieldWitnessJson {
             asset: self.asset,
             blinding: digest(&self.blinding, "blinding")?,
             path: path(&self.path)?,
+            tree: self.tree,
             amount: u128_of(&self.amount, "amount")?,
             fee: u128_of(&self.fee, "fee")?,
             change_value: u128_of(&self.change_value, "changeValue")?,

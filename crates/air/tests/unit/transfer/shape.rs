@@ -81,7 +81,8 @@ fn columns_and_public_values_follow_each_other() {
             (s.pv_fee(), s.pv_memo()),
             (s.pv_asset() + 1, s.pv_asset() + 1 + LIMBS)
         );
-        assert_eq!(s.num_pv(), s.pv_memo() + 16);
+        assert_eq!(s.pv_tree(0), s.pv_memo() + 16);
+        assert_eq!(s.num_pv(), s.pv_tree(n - 1) + 1);
     }
 }
 

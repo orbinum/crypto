@@ -14,9 +14,9 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 
 | AIR id | Statement | Public values |
 |---|---|---|
-| `orbinum/unshield/v2` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash |
+| `orbinum/unshield/v2` | Spend one note: pay `amount` to a public recipient, pay `fee`, keep the rest as change | root, nullifier, amount, fee, asset, change commitment, recipient, memo hash, tree |
 | `orbinum/unshield-call/v2` | The same spend into a keyless call account | the above, plus the call digest |
-| `orbinum/transfer/v2-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash |
+| `orbinum/transfer/v2-n2`, `-n4`, `-n8` | N input notes become N output notes and a fee | N roots, N nullifiers, N commitments, asset, fee, memo hash, N trees |
 
 `shield` has no proof. The pool computes the commitment from the hidden owner it is given
 (see [primitives](primitives.md)).
@@ -26,8 +26,8 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 - The AIR proves, from the same `sk`:
   - ownership of the note;
   - its membership under `root`;
-  - its nullifier, `C(C([NF, pos, 0…], cm), nk)` with `nk = C(tag(NK), sk)` and `pos` the
-    leaf index its path spells;
+  - its nullifier, `C(C([NF, pos, tree, 0…], cm), nk)` with `nk = C(tag(NK), sk)`, `pos` the
+    leaf index its path spells and `tree` the public tree index;
   - the change commitment.
 - Conservation `note = amount + fee + change` is checked limb by limb, with carries bounded
   to {0, 1, 2}. Without that bound it would only hold modulo p.
@@ -46,17 +46,20 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
   many of its notes are real.
 - Real inputs: each is proven against its own root and reveals its nullifier.
 - Dummy inputs (value 0): a dummy proves no membership, but reveals its nullifier
-  `C(C([NF, POS, 0…], CM), NK)`, `NK` derived from its `SK` and `POS` from its path's bits, as a real input does. A wallet draws the dummy's key and blinding
-  at random and repeats a real input's root, so nothing public tells a dummy from a real
-  input. A dummy cannot take another note's nullifier without that note's key.
+  `C(C([NF, POS, TREE, 0…], CM), NK)`, `NK` derived from its `SK`, `POS` from its path's
+  bits and `TREE` its public tree index, as a real input does. A wallet draws the dummy's
+  key and blinding at random and repeats a real input's root and tree, so nothing public
+  tells a dummy from a real input. A dummy cannot take another note's nullifier without that note's key.
 - Conservation: `Σ in = Σ out + fee` holds exactly over `u128`. Accumulated limbs and signed
   carries never wrap around p.
 - `TransferPublic::public_values` refuses, before any proof is read, what the circuit leaves
   to the statement:
   - lists of different lengths, or a shape other than 2, 4 or 8;
   - a non-canonical asset;
-  - two equal nullifiers.
-- The pallet still checks that every root is known (the circuit leaves a dummy's free) and
+  - two equal nullifiers;
+  - a tree index that is not a canonical field element.
+- The pallet still checks that every root is known as the root of the tree its input
+  names (the circuit leaves a dummy's free) and
   that no nullifier is spent, and it charges a fee. A transfer of dummies alone balances
   only with zero outputs and a zero fee, so it creates nothing and the pallet refuses it.
 

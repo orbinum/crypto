@@ -27,12 +27,13 @@ fn owner_view_and_nullifier_use_their_tag_blocks() {
     assert_eq!(nk, h.compress(&block(tags::NULLIFIER_KEY), &sk));
     let mut at = block(tags::NULLIFIER);
     at[1] = F::from_u32(9);
+    at[2] = F::from_u32(4);
     assert_eq!(
-        note::nullifier(&h, &cm, 9, &nk),
+        note::nullifier(&h, &cm, 4, 9, &nk),
         h.compress(&h.compress(&at, &cm), &nk)
     );
     assert_eq!(
-        note::nullifier(&h, &cm, 0, &nk),
+        note::nullifier(&h, &cm, 0, 0, &nk),
         h.compress(&h.compress(&block(tags::NULLIFIER), &cm), &nk)
     );
 }

@@ -19,6 +19,7 @@ fn d(seed: u8) -> Digest {
 fn public(notes: usize) -> TransferPublic {
     TransferPublic {
         roots: vec![d(1); notes],
+        trees: vec![0; notes],
         nullifiers: (0..notes).map(|i| d(10 + i as u8)).collect(),
         commitments: (0..notes).map(|i| d(20 + i as u8)).collect(),
         asset: 3,
@@ -35,6 +36,7 @@ fn it_is_the_airs_statement() {
         TransferStatementJson {
             air: Shape::N4.air_id().into(),
             roots: vec![hex48(1); 4],
+            trees: vec![0; 4],
             nullifiers: (10..14).map(hex48).collect(),
             commitments: (20..24).map(hex48).collect(),
             asset: 3,

@@ -1,9 +1,10 @@
-//! The leaf position in both spend AIRs: the nullifier hashes `[NF, POS, 0…]`, and POS
-//! is the index the Merkle bits spell, so one note at one leaf has one nullifier.
+//! The leaf position and tree in both spend AIRs: the nullifier hashes
+//! `[NF, POS, TREE, 0…]`, POS the index the Merkle bits spell and TREE the public tree
+//! index, so one note at one leaf of one tree has one nullifier.
 //!
 //! `the_nullifier_hashes_the_position_the_path_spells`: the honest traces' POS on the
 //! nullifier's first row is `merkle::position(path)`, and the public nullifier is
-//! `note::nullifier` at it.
+//! `note::nullifier` at it and at the public tree.
 //!
 //! `rejects_an_unshield_nullifier_at_another_position`,
 //! `rejects_a_transfer_nullifier_at_another_position`: the nullifier rows hash another
@@ -11,14 +12,21 @@
 //! row's check refuses it; with POS rewritten from the nullifier key's row on, so the
 //! row agrees, the recurrence refuses the jump.
 //!
+//! `rejects_an_unshield_nullifier_of_another_tree`,
+//! `rejects_a_transfer_nullifier_of_another_tree`: the nullifier rows hash another tree
+//! and the public nullifier follows them, while the public tree stays: the nullifier row's
+//! check refuses it. The public tree changed alone, the honest rows disagree with it.
+//!
 //! `put`: permutation `p`'s two rows of a trace of `width` columns recomputed from
 //! `input`. `moved`: a trace whose nullifier rows, from permutation `nf_in`, hash
-//! `position`, with POS set to it from row `from` on when given, and the public values
-//! with that nullifier at `pv_nf`.
+//! `position` and `tree`, with POS set to the position from row `from` on when given, and
+//! the public values with that nullifier at `pv_nf`.
 
 use orbinum_air::common::{concat, nullifier_block, p2_trace, P2, WIDTH};
 use orbinum_air::transfer::{self, RawTransfer, Shape, TransferAir};
-use orbinum_air::unshield::{self, RawUnshield, UnshieldAir, MIN_ROWS, NUM_COLS, POS, PV_NF};
+use orbinum_air::unshield::{
+    self, RawUnshield, UnshieldAir, MIN_ROWS, NUM_COLS, POS, PV_NF, PV_TREE,
+};
 use orbinum_primitives::{merkle, note, Digest, Hasher, DIGEST_ELEMS as DIGEST, F};
 use p3_air::check_all_constraints;
 use p3_field::PrimeCharacteristicRing;
@@ -44,11 +52,11 @@ fn moved(
     (pos_col, from): (usize, Option<usize>),
     nf_in: usize,
     (cm, nk): (&Digest, &Digest),
-    position: u32,
+    (position, tree): (u32, u32),
     pv_nf: usize,
 ) -> (RowMajorMatrix<F>, Vec<F>) {
     let h = Hasher::new();
-    let block = nullifier_block(position);
+    let block = nullifier_block(position, tree);
     put(&mut trace, width, nf_in, concat(&block, cm));
     let out = concat(&h.compress(&block, cm), nk);
     put(&mut trace, width, nf_in + 1, out);
@@ -86,8 +94,9 @@ fn the_nullifier_hashes_the_position_the_path_spells() {
     let nk = note::nullifier_key(&h, &raw.sk);
     assert_eq!(
         raw.public_values()[PV_NF..PV_NF + DIGEST],
-        note::nullifier(&h, &raw.commitment(&h), position, &nk)
+        note::nullifier(&h, &raw.commitment(&h), raw.tree, position, &nk)
     );
+    assert_eq!(raw.public_values()[PV_TREE], F::from_u32(raw.tree));
 
     for shape in Shape::ALL {
         let (raw, _) = honest(&witness(shape, &[100, 50], &[150], 0));
@@ -103,8 +112,9 @@ fn the_nullifier_hashes_the_position_the_path_spells() {
             let nk = note::nullifier_key(&h, &raw.sk[i]);
             assert_eq!(
                 pv[shape.pv_nf(i)..shape.pv_nf(i) + DIGEST],
-                note::nullifier(&h, &raw.input_commitment(&h, i), position, &nk)
+                note::nullifier(&h, &raw.input_commitment(&h, i), raw.tree[i], position, &nk)
             );
+            assert_eq!(pv[shape.pv_tree(i)], F::from_u32(raw.tree[i]));
         }
         assert!(transfer_ok(shape, &trace, &pv), "{shape:?}");
     }
@@ -125,7 +135,7 @@ fn rejects_an_unshield_nullifier_at_another_position() {
             (POS, from),
             unshield::R_NF_IN,
             (&cm, &nk),
-            position,
+            (position, raw.tree),
             PV_NF,
         )
     };
@@ -163,7 +173,7 @@ fn rejects_a_transfer_nullifier_at_another_position() {
                     (shape.pos(), from),
                     b + transfer::R_NF_IN,
                     (&cm, &nk),
-                    position,
+                    (position, raw.tree[i]),
                     shape.pv_nf(i),
                 );
                 if from.is_some() {
@@ -189,6 +199,84 @@ fn rejects_a_transfer_nullifier_at_another_position() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn rejects_an_unshield_nullifier_of_another_tree() {
+    let h = Hasher::new();
+    let raw = raw_unshield();
+    let (cm, nk) = (raw.commitment(&h), note::nullifier_key(&h, &raw.sk));
+    let position = merkle::position(&raw.path);
+    let attempt = |tree: u32| {
+        moved(
+            raw.trace(MIN_ROWS),
+            raw.public_values(),
+            NUM_COLS,
+            (POS, None),
+            unshield::R_NF_IN,
+            (&cm, &nk),
+            (position, tree),
+            PV_NF,
+        )
+    };
+    let (trace, pv) = attempt(raw.tree);
+    assert!(unshield_ok(&trace, &pv), "the control");
+    for other in [raw.tree + 1, raw.tree ^ 1, 0] {
+        let (trace, pv) = attempt(other);
+        assert!(!unshield_ok(&trace, &pv), "tree {other}");
+    }
+    let mut pv = raw.public_values();
+    pv[PV_TREE] += F::ONE;
+    assert!(
+        !unshield_ok(&raw.trace(MIN_ROWS), &pv),
+        "the public tree alone"
+    );
+}
+
+#[test]
+fn rejects_a_transfer_nullifier_of_another_tree() {
+    let h = Hasher::new();
+    for shape in Shape::ALL {
+        let (raw, _): (RawTransfer, _) = honest(&witness(shape, &[100, 50], &[150], 0));
+        for i in 0..2 {
+            let b = shape.perm_in(i);
+            let cm = raw.input_commitment(&h, i);
+            let nk = note::nullifier_key(&h, &raw.sk[i]);
+            let position = merkle::position(&raw.path[i]);
+            let attempt = |tree: u32| {
+                moved(
+                    raw.trace(shape.rows()),
+                    raw.public_values(),
+                    shape.num_cols(),
+                    (shape.pos(), None),
+                    b + transfer::R_NF_IN,
+                    (&cm, &nk),
+                    (position, tree),
+                    shape.pv_nf(i),
+                )
+            };
+            let (trace, pv) = attempt(raw.tree[i]);
+            assert!(
+                transfer_ok(shape, &trace, &pv),
+                "control {shape:?} input {i}"
+            );
+            let other = raw.tree[1 - i];
+            assert_ne!(other, raw.tree[i]);
+            for tree in [other, raw.tree[i] + 100] {
+                let (trace, pv) = attempt(tree);
+                assert!(
+                    !transfer_ok(shape, &trace, &pv),
+                    "{shape:?} input {i}: tree {tree}"
+                );
+            }
+            let mut pv = raw.public_values();
+            pv[shape.pv_tree(i)] += F::ONE;
+            assert!(
+                !transfer_ok(shape, &raw.trace(shape.rows()), &pv),
+                "{shape:?} input {i}: the public tree alone"
+            );
         }
     }
 }

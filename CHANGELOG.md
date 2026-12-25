@@ -22,25 +22,33 @@ changes are marked **breaking**.
 - `orbinum-keys` tests ML-DSA-44 against the NIST ACVP key-generation, signature-generation
   and signature-verification vectors and the Wycheproof signing and verification vectors
   (`tests/e2e/ml_dsa_kat.rs`), for the interfaces Orbinum uses.
+- `@orbinum/crypto` ships the `NOTICE` file next to the `LICENSE`.
 
 ### Changed
 
-- **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, position, nk)` takes the
-  note's leaf position and the nullifier key: `nf = C(C([NF, position, 0…], cm), nk)`.
-  Every nullifier changes. Two leaves with one commitment have two nullifiers, so the chain
-  need not refuse a repeated commitment, and copying a pending shield no longer blocks it.
-  `merkle::position(path)` reads a path's leaf index. `vectors/primitives.json` (version 3)
-  adds each note's `nullifier_key` and `position`.
+- **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, tree, position, nk)` takes
+  the note's tree index, its leaf position and the nullifier key:
+  `nf = C(C([NF, position, tree, 0…], cm), nk)`. Every nullifier changes. Two leaves with
+  one commitment, in one tree or in two, have two nullifiers, so the chain need not refuse a
+  repeated commitment, and copying a pending shield no longer blocks it.
+  `merkle::position(path)` reads a path's leaf index from its first `TREE_DEPTH` steps.
+  `vectors/primitives.json` (version 4) adds each note's `nullifier_key`, `tree` and
+  `position`.
 - **Breaking** `orbinum-air`: both spend AIRs derive `NK` from `SK` (`R_NK`, the `NK`
   register) and hash the nullifier from it: an input takes 26 permutations in a transfer,
   the heights stay 128, 256 and 512, and the unshield schedule moves one row down. A `POS`
   column rebuilds the leaf's position from the Merkle bits (`POS' = (1 − reset)·POS +
   2^l·BIT'`, the weights a periodic column) and the nullifier's first row hashes
-  `[NF, POS, 0…]` (`constraints::position`, `constraints::nullifier_input`). The AIRs
+  `[NF, POS, TREE, 0…]` (`constraints::position`, `constraints::nullifier_input`), `TREE`
+  a public value: the unshield statement ends with `tree` (before the call digest) and the
+  transfer statement with one tree per input (`trees`), a dummy repeating the first real
+  input's. A tree index that is not a canonical field element is refused. The AIRs
   are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
   for the node's statement version 2. The pinned proofs change.
-- **Breaking** `@orbinum/crypto`: `nullifier(commitment, position, nk)` takes the leaf's
-  position and the nullifier key; a position outside the tree is refused.
+- **Breaking** `@orbinum/crypto`: `nullifier(commitment, tree, position, nk)` takes the
+  leaf's tree index, its position and the nullifier key; a position outside the tree is
+  refused. The unshield witness and statement JSON carry `tree`, a transfer input `tree`
+  and the transfer statement `trees`.
 - **Breaking** `orbinum-air`: proofs are encoded with `common::proof::wire` instead of
   postcard: integers keep their width, little-endian (a field element is 4 bytes, a
   SHA3-384 digest 48), and lengths and variant indices are minimal LEB128. Proofs shrink by

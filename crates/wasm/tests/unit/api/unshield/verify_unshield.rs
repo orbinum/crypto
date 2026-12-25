@@ -32,6 +32,7 @@ fn statement() -> UnshieldStatementJson {
     UnshieldStatementJson {
         air: unshield::AIR_ID.into(),
         root: hex48(1),
+        tree: 0,
         nullifier: hex48(2),
         amount: "4".into(),
         fee: "1".into(),

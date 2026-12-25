@@ -12,7 +12,7 @@ recipient, encrypted, next to the note's commitment on chain.
 |---|---|
 | `kdf(label, parts)` | `SHAKE256(len(label) ‖ label ‖ parts…)`, the same construction as key derivation |
 | `aead` | ChaCha20-Poly1305 with a zero nonce. Every key encrypts exactly one message: a ratchet or recovery key bound to the commitment of the note it seals. The additional data binds the memo's public bytes. |
-| `note_key(key, cm)` | `kdf(NOTE_KEY, key ‖ cm)`, `cm` the 48-byte commitment of the sealed note. The chain never holds two notes with one commitment, so a key repeats only if the note repeats too. |
+| `note_key(key, cm)` | `kdf(NOTE_KEY, key ‖ cm)`, `cm` the 48-byte commitment of the sealed note. A commitment fixes its note, so a key repeats only with the same plaintext, even when the commitment lands at two leaves. |
 | Note plaintext | 68 bytes: value (16, `u128`) ‖ asset (4) ‖ blinding (48) |
 
 Labels: `orbinum/v1/channel`, `…/chain`, `…/message-key`, `…/message-tag`,

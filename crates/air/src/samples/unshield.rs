@@ -1,5 +1,5 @@
-//! `unshield`: `amount` with `fee` out of a 1000-unit note of asset 0, the rest
-//! as change; `recipient` and `memo_hash` are 32 bytes of `0xab` and `0xcd`.
+//! `unshield`: `amount` with `fee` out of a 1000-unit note of asset 0 in tree 1, the
+//! rest as change; `recipient` and `memo_hash` are 32 bytes of `0xab` and `0xcd`.
 
 use orbinum_primitives::{note, Hasher};
 
@@ -15,6 +15,7 @@ pub fn unshield(amount: u128, fee: u128) -> UnshieldWitness {
         asset: 0,
         blinding: digest(2),
         path: path(3),
+        tree: 1,
         amount,
         fee,
         change_value: 1000 - amount - fee,

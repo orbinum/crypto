@@ -1,6 +1,7 @@
 //! `RawTransfer`: each input's and output's commitment is the note's; with every
 //! input real, `public_values` are the statement's; a dummy's are its own path's
-//! root and its nullifier, the statement's the first real root and that nullifier.
+//! root and its nullifier, at the first real input's tree, the statement's the first
+//! real root and that nullifier.
 
 use orbinum_air::transfer::Shape;
 use orbinum_primitives::merkle;
@@ -48,8 +49,12 @@ fn a_dummy_keeps_its_own_root_and_its_nullifier() {
     let nk = note::nullifier_key(&h, &raw.sk[1]);
     let position = merkle::position(&raw.path[1]);
     assert_eq!(
+        raw.tree[1], raw.tree[0],
+        "a dummy takes the first real input's tree"
+    );
+    assert_eq!(
         own[nf..nf + DIGEST],
-        note::nullifier(&h, &cm, position, &nk)
+        note::nullifier(&h, &cm, raw.tree[1], position, &nk)
     );
     assert_eq!(pv[nf..nf + DIGEST], own[nf..nf + DIGEST]);
     let root = merkle::root(&h, &raw.input_commitment(&h, 1), &raw.path[1]).unwrap();

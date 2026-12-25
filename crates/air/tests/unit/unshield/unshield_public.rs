@@ -58,7 +58,8 @@ fn public_values_follow_the_layout() {
         s.change_commitment.unwrap()
     );
     assert_eq!(pv[PV_RECIPIENT..PV_MEMO], bytes_to_limbs16(&[0xab; 32]));
-    assert_eq!(pv[PV_MEMO..NUM_PV], bytes_to_limbs16(&[0xcd; 32]));
+    assert_eq!(pv[PV_MEMO..PV_TREE], bytes_to_limbs16(&[0xcd; 32]));
+    assert_eq!(pv[PV_TREE], F::from_u32(s.tree));
     s.change_commitment = None;
     let pv = s.public_values().unwrap();
     assert_eq!(pv[PV_CHANGE_CM..PV_CHANGE_CM + DIGEST], [F::ZERO; DIGEST]);

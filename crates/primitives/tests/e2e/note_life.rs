@@ -34,11 +34,12 @@ fn a_note_from_spending_key_to_nullifier() {
 
     let pos = merkle::position(&path);
     let nk = note::nullifier_key(&h, &sk);
-    let nf = note::nullifier(&h, &by_chain, pos, &nk);
-    assert_eq!(note::nullifier(&h, &by_chain, pos, &nk), nf);
-    assert_ne!(note::nullifier(&h, &by_chain, pos + 1, &nk), nf);
-    assert_ne!(note::nullifier(&h, &by_chain, pos, &sk), nf);
-    assert_ne!(note::nullifier(&h, &by_chain, pos, &rng.digest()), nf);
+    let nf = note::nullifier(&h, &by_chain, 2, pos, &nk);
+    assert_eq!(note::nullifier(&h, &by_chain, 2, pos, &nk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, 2, pos + 1, &nk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, 3, pos, &nk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, 2, pos, &sk), nf);
+    assert_ne!(note::nullifier(&h, &by_chain, 2, pos, &rng.digest()), nf);
     assert_eq!(digest_from_bytes(&digest_to_bytes(&nf)), Ok(nf));
 
     let all = [
@@ -64,5 +65,5 @@ fn distinct_domains_do_not_collide() {
     let cm = note::commitment(&h, 1, 0, &note::owner(&h, &sk), &sk).unwrap();
     let nk = note::nullifier_key(&h, &sk);
     assert_ne!(note::owner(&h, &sk), nk);
-    assert_ne!(note::owner(&h, &sk), note::nullifier(&h, &cm, 0, &nk));
+    assert_ne!(note::owner(&h, &sk), note::nullifier(&h, &cm, 0, 0, &nk));
 }
