@@ -487,6 +487,7 @@ dependencies = [
  "orbinum-primitives",
  "p3-field",
  "shake",
+ "subtle",
  "zeroize",
 ]
 

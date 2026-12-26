@@ -1,9 +1,11 @@
 //! `open_sent_note`: the note of a handshake the sender recovered with
 //! `open_outgoing`, opened as message 0 of the recovered channel under the same `cm`.
 //! `None` for a memo that is not a handshake, or not this commitment's. The recovery block binds the sealed note, so a memo that
-//! `open_outgoing` accepted carries the note its sender sealed.
+//! `open_outgoing` accepted carries the note its sender sealed. The note key and the
+//! plaintext are wiped.
 
 use orbinum_primitives::DIGEST_BYTES;
+use zeroize::Zeroizing;
 
 use super::outgoing::Outgoing;
 use crate::aead;
@@ -20,10 +22,10 @@ pub fn open_sent_note(
         return None;
     }
     let message = outgoing.channel.message(0);
-    let plain = aead::open(
-        &note_key(&message.key, cm),
+    let plain = Zeroizing::new(aead::open(
+        &Zeroizing::new(note_key(&message.key, cm)),
         &memo[..HS_OUT_CT],
         &memo[HS_NOTE_CT..],
-    )?;
+    )?);
     NotePlaintext::decode(&plain)
 }

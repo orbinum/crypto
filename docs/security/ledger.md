@@ -53,7 +53,7 @@ SOUNDNESS.md) and the pool's checks (P, below).
 | P2 | Each input's `(root, tree)` must be a root that tree accepts. A root is never accepted for another tree. | `engine/merkle/storage/known_roots.rs` |
 | P3 | Each nullifier must be canonical, non-zero, absent from the set and unique within the extrinsic. All of them are inserted before the dispatch ends. | `operations/spend/*/validate.rs`, `engine/state/ledger/nullifiers.rs` |
 | P4 | The statement is built from the extrinsic's fields. The chain derives the recipient of a bound spend, and the chain id is the genesis hash. | `operations/spend/*/*_request.rs`, `zk-verifier` `chain_id.rs` |
-| P5 | An exit needs `amount ≠ 0`, a native asset and a ledger holding `amount + fee`. The fee must cover the spend's price. | `operations/spend/unshield/validate.rs`, `assets/rules.rs` |
+| P5 | An exit needs `amount ≠ 0`, a native asset, and notes backing `amount + fee`: the ledger less the fees pending (`note_backed`). A transfer needs them to back its fee. The fee must cover the spend's price. | `operations/spend/unshield/validate.rs`, `operations/spend/transfer/validate.rs`, `assets/rules.rs`, `state/ledger/pending_fees.rs` |
 | P6 | The ledger moves with every operation: up on a shield, down on an exit, down by the absorbed fee. Native solvency (`ledger + ED ≤ pool balance`) is checked after each fee settlement. | `engine/state/ledger/*.rs`, `operations/fees/settle_fee.rs` |
 | P7 | A spend names an anchor block and a deadline. The anchor must be a recent block of this chain, and the spend expires within `MaxSpendLifetime`. | `operations/spend/common/window_check.rs` |
 | P8 | A failed check after verification undoes the whole dispatch, nullifiers and leaves included. | FRAME's storage layer per dispatch |
@@ -78,7 +78,8 @@ left.
 
 The induction rests on binding: an adversary who opens a leaf to a value it never held
 has found a Poseidon collision (A1). The ledger never decides supply; it only stops an
-exit the pool's balance cannot cover (P5, P6).
+exit the notes do not back, so the fees pending stay payable even if a proof were false
+(P5, P6).
 
 **Issued assets.** A pallet-backed asset (a private-staking share) enters through its
 issuing pallet without currency behind it. C1 holds for it only as far as that pallet

@@ -184,6 +184,9 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   - I18 Every digest crossing the JS boundary is 48 bytes of hex with canonical words; witness JSON denies unknown fields.
     Enforced: `crates/wasm/src/api/encoding/digest.rs` `digest`; `crates/wasm/src/api/transfer/transfer_witness_json.rs`
     `TransferWitnessJson`.
+  - I36 Hex bytes are decoded in place into their fixed-size array, and a refusal names the field and the lengths, never
+    a character of the input, so a malformed secret reaches no log. Enforced: `crates/wasm/src/api/encoding/bytes.rs`
+    `bytes`.
 - sinks: `p3_uni_stark::prove`; proof and statement bytes published on chain.
 
 ### S4 Memos: seal and open
@@ -215,6 +218,11 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/memo/src/kdf/shake.rs` `kdf`, `crates/memo/src/kdf/labels.rs`.
   - I23 Tag windows are at most 4096 messages and `from + count` must not overflow. Enforced:
     `crates/wasm/src/api/memo/channel_tags.rs` `channel_tags`.
+  - I35 An opener compares a memo's tag with the expected one in constant time (`subtle`), and the note keys, the
+    shared secrets and the plaintexts a sealer or an opener derives are wiped when dropped, as a channel's message keys
+    are. Enforced: `crates/memo/src/tagged/open.rs` `open`, `crates/memo/src/handshake/open_outgoing.rs`
+    `open_outgoing`, `crates/memo/src/channel/message.rs` `Message`, the `Zeroizing` buffers in
+    `crates/memo/src/{tagged,handshake}/*.rs`.
 - sinks: `ChaCha20Poly1305` encrypt/decrypt, X-Wing `encapsulate`/`decapsulate`, notes the wallet records as its own.
 
 ### S5 Keys, addresses and bundles

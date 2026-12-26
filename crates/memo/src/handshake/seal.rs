@@ -4,10 +4,11 @@
 //! as additional data, then seals `ss ‖ owner_dest` under the sender's outgoing key,
 //! bound to `cm` as well, with the header and the sealed note as additional data, so the
 //! sender can recover the channel, and its note, later. A repeated `eseed` reuses no key
-//! unless the note repeats too.
+//! unless the note repeats too. The shared secret, the keys and the plaintexts are wiped.
 
 use orbinum_keys::xwing::PublicKey1216;
 use orbinum_primitives::DIGEST_BYTES;
+use zeroize::Zeroizing;
 
 use super::outgoing_key::outgoing_key;
 use super::outgoing_tag::outgoing_tag;
@@ -29,6 +30,7 @@ pub fn seal(
     note: &NotePlaintext,
 ) -> ([u8; HANDSHAKE_LEN], ChainKey) {
     let (kem_ct, ss) = recipient.encapsulate(eseed);
+    let ss = Zeroizing::new(ss);
     let channel = ChainKey::open(&ss);
     let mut memo = [0u8; HANDSHAKE_LEN];
     memo[0] = FORMAT_HANDSHAKE;
@@ -38,18 +40,18 @@ pub fn seal(
     {
         let (head, body) = memo.split_at_mut(HS_NOTE_CT);
         aead::seal(
-            &note_key(&message.key, cm),
+            &Zeroizing::new(note_key(&message.key, cm)),
             &head[..HS_OUT_CT],
-            &note.encode(),
+            &Zeroizing::new(note.encode()),
             body,
         );
     }
-    let mut out_plain = [0u8; OUT_PLAINTEXT_LEN];
-    out_plain[..32].copy_from_slice(&ss);
+    let mut out_plain = Zeroizing::new([0u8; OUT_PLAINTEXT_LEN]);
+    out_plain[..32].copy_from_slice(ss.as_slice());
     out_plain[32..].copy_from_slice(recipient_owner);
     let aad = recovery_aad(&memo);
     aead::seal(
-        &outgoing_key(outgoing_secret, &kem_ct, cm),
+        &Zeroizing::new(outgoing_key(outgoing_secret, &kem_ct, cm)),
         &aad,
         &out_plain,
         &mut memo[HS_OUT_CT..HS_NOTE_CT],

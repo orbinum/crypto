@@ -58,11 +58,7 @@ fn each_field_is_refused_by_name() {
             json!("ab"),
             "recipient: expected 32 bytes, got 1",
         ),
-        (
-            "memoHash",
-            json!("zz"),
-            "memoHash: InvalidHexCharacter { c: 'z', index: 0 }",
-        ),
+        ("memoHash", json!("zz".repeat(32)), "memoHash: not hex"),
     ];
     for (field, value, message) in cases {
         let mut w = unshield_witness();

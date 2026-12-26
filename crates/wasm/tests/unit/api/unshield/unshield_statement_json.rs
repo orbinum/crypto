@@ -126,10 +126,7 @@ fn each_field_is_refused_by_name() {
             |s, _| s.recipient = "00".into(),
             "recipient: expected 32 bytes, got 1",
         ),
-        (
-            |s, _| s.memo_hash = "zz".into(),
-            "memoHash: InvalidHexCharacter { c: 'z', index: 0 }",
-        ),
+        (|s, _| s.memo_hash = "zz".repeat(32), "memoHash: not hex"),
     ];
     for (change, message) in cases {
         let mut s = UnshieldStatementJson::from(&public(None));

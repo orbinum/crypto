@@ -1,10 +1,12 @@
 //! `open`: the recipient's side: decapsulates, opens the channel and message 0 under
 //! `note_key(mk_0, cm)`, `cm` the commitment of the leaf the memo came with; its
 //! additional data is the header. `None` when the memo is not addressed to `sk`
-//! (implicit rejection gives a secret the MAC refuses) or not to this commitment.
+//! (implicit rejection gives a secret the MAC refuses) or not to this commitment. The
+//! shared secret, the note key and the plaintext are wiped.
 
 use orbinum_keys::xwing::SecretKey;
 use orbinum_primitives::DIGEST_BYTES;
+use zeroize::Zeroizing;
 
 use super::opened::Opened;
 use crate::aead;
@@ -18,13 +20,13 @@ pub fn open(sk: &SecretKey, cm: &[u8; DIGEST_BYTES], memo: &[u8]) -> Option<Open
         return None;
     }
     let kem_ct: &[u8; KEM_CT_LEN] = memo[HS_KEM..HS_OUT_TAG].try_into().ok()?;
-    let channel = ChainKey::open(&sk.decapsulate(kem_ct));
+    let channel = ChainKey::open(&Zeroizing::new(sk.decapsulate(kem_ct)));
     let message = channel.message(0);
-    let plain = aead::open(
-        &note_key(&message.key, cm),
+    let plain = Zeroizing::new(aead::open(
+        &Zeroizing::new(note_key(&message.key, cm)),
         &memo[..HS_OUT_CT],
         &memo[HS_NOTE_CT..],
-    )?;
+    )?);
     Some(Opened {
         channel,
         note: NotePlaintext::decode(&plain)?,

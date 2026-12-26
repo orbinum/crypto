@@ -31,13 +31,16 @@ CI runs on every pull request to `main` and every push to `main`:
 | Dependencies | `cargo deny check`: advisories, licences, bans and sources, as [`deny.toml`](../../deny.toml) sets them |
 | **All Checks Passed** | the result of every job above; the one status `main` requires |
 
-Two more workflows run outside `All Checks Passed`:
+Three more workflows run outside `All Checks Passed`:
 - `fuzz.yml`: every fuzz target, two minutes on each pull request and twenty every night;
 - `necessity.yml`: the constraint-necessity tests, one AIR per job, on the latest commit
   of a pull request or push to `main` that changes the AIRs, the primitives, the p3-air
-  patch, the lockfile or the test, and on demand.
+  patch, the lockfile or the test, and on demand;
+- `sanitizers.yml`: every crate's tests under AddressSanitizer, on nightly, when the code or
+  the lockfile changes, and on demand.
 
-- The toolchain is the one `rust-toolchain.toml` pins, installed by `rustup`.
+- The toolchain is the one `rust-toolchain.toml` pins, installed by `rustup`; the fuzz and
+  sanitizer jobs alone use nightly.
 - Every third-party action is pinned to a commit SHA, with its version in a comment.
 - Dependabot proposes updates to the actions and to the crates. It skips `p3-*` and
   `wasm-bindgen`, which are pinned on purpose.

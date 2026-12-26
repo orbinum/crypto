@@ -38,6 +38,8 @@ changes are marked **breaking**.
 - `scripts/soundness.py` recomputes the proven bits apart from `p3-security`, from Block et
   al.'s round structure and DKT26's bound. CI requires it to agree with `config::security`,
   and `the_recalculation_describes_every_air` keeps its table of AIRs current.
+- `.github/workflows/sanitizers.yml`: every crate's tests under AddressSanitizer, the AIRs'
+  proving and verifying included, when the code or the lockfile changes.
 - `fuzz/`: libFuzzer targets for the proof decoder and both verifiers, statements, an
   honest proof against changed statements, digests, memo openers, addresses, bundles and
   keys. CI runs them on every pull request and every night (`.github/workflows/fuzz.yml`).
@@ -77,6 +79,13 @@ changes are marked **breaking**.
   refused. `postcard` is no longer a dependency.
 
 ### Security
+
+- `orbinum-memo`: the openers compare a memo's tag with the expected one in constant time
+  (`subtle`), and `Message`, the note and outgoing keys, the shared secrets and the
+  plaintexts a sealer or an opener derives are wiped when dropped.
+- `@orbinum/crypto`: hex bytes are decoded in place, and a refusal names the field and the
+  lengths (`sk: expected 48 bytes, got 1`, `sk: not hex`) instead of echoing a character of
+  the input, so a malformed secret reaches no log.
 
 - **Breaking** `orbinum-air`: the Fiat–Shamir transcript starts from a domain label, the
   AIR's id, every FRI setting and size of the configuration, and the chain's id, its

@@ -1,8 +1,9 @@
 //! `seal`: `note`, whose commitment is `cm`, as the memo of `message`:
 //! `0x11 ‖ tag_n ‖ AEAD(note_key(mk_n, cm), plaintext)`, the format byte and the tag as
-//! additional data.
+//! additional data. The note key and the plaintext are wiped.
 
 use orbinum_primitives::DIGEST_BYTES;
+use zeroize::Zeroizing;
 
 use crate::aead;
 use crate::channel::Message;
@@ -15,6 +16,11 @@ pub fn seal(message: &Message, cm: &[u8; DIGEST_BYTES], note: &NotePlaintext) ->
     memo[0] = FORMAT_TAGGED;
     memo[1..1 + TAG_LEN].copy_from_slice(&message.tag);
     let (head, body) = memo.split_at_mut(1 + TAG_LEN);
-    aead::seal(&note_key(&message.key, cm), head, &note.encode(), body);
+    aead::seal(
+        &Zeroizing::new(note_key(&message.key, cm)),
+        head,
+        &Zeroizing::new(note.encode()),
+        body,
+    );
     memo
 }

@@ -58,8 +58,8 @@ fn each_field_is_refused_by_name() {
         ),
         (
             "/outputs/1/blinding",
-            json!("zz"),
-            "output blinding: InvalidHexCharacter { c: 'z', index: 0 }",
+            json!("zz".repeat(48)),
+            "output blinding: not hex",
         ),
         (
             "/fee",

@@ -1,6 +1,6 @@
-//! `bytes` takes hex with or without `0x`, refuses hex it cannot read with the hex
-//! decoder's error, and refuses any other length with the expected and the given ones;
-//! a text far too long is refused by its length, before it is decoded.
+//! `bytes` takes hex with or without `0x`, refuses hex it cannot read without echoing
+//! any of it, and refuses any other length with the expected and the given ones; a text
+//! far too long is refused by its length, before it is decoded.
 
 use orbinum_wasm::api::{self, Error};
 
@@ -32,10 +32,17 @@ fn any_other_length_is_refused() {
 
 #[test]
 fn unreadable_hex_is_refused() {
-    assert_eq!(api::owner("abc"), Err(Error("sk: OddLength".into())));
+    assert_eq!(
+        api::owner("abc"),
+        Err(Error("sk: expected 48 bytes, got 1".into()))
+    );
     assert_eq!(
         api::owner(&"zz".repeat(48)),
-        Err(Error("sk: InvalidHexCharacter { c: 'z', index: 0 }".into()))
+        Err(Error("sk: not hex".into()))
+    );
+    assert_eq!(
+        api::owner(&format!("{}z", &hex48(5)[..95])),
+        Err(Error("sk: not hex".into()))
     );
 }
 

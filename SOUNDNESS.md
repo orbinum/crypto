@@ -135,6 +135,7 @@ bound, and CI requires the two to agree. Both use the same settings:
 | Each memo key seals one plaintext, even when a wallet repeats a message index or encapsulation seed (I20) | argued under A4, A6, tested | `note_key` binds the commitment; `repeated_index.rs` |
 | A changed memo never opens; openers return `None` for any memo not the caller's, without panicking (I19, I21) | tested | `tampering.rs`; the `memos` fuzz target |
 | A handshake is confidential to the payee and its recovery block to the payer | assumed A5, A6, argued | `handshake.rs`, `payment.rs` |
+| An opener's tag check takes the same time whatever the tag; note keys, shared secrets and plaintexts are wiped (I35, I36) | argued | `subtle::ConstantTimeEq` on tags; `Zeroizing` buffers; the AEAD, KEM and hash crates' own constant-time claims |
 | Labels never collide (I22, I27) | argued, tested | distinct labels in `kdf/labels.rs` and `derive/labels.rs`, each prefixed by its length; vectors pin every output |
 
 ### Keys and addresses (S5)
@@ -167,6 +168,7 @@ can fail.
 | Cell perturbation (`every_cell_is_bound_or_unread`) | every cell of an honest 2 → 2 trace is read by some constraint or by none | each change must be refused or change nothing read |
 | Pinned proofs (`pinned_proofs.rs`) | the AIRs, parameters and encoding are the ones pinned | any change to them fails it |
 | Fuzz targets (`fuzz/`) | decoders and verifiers refuse every malformed input without a panic; only the honest proof verifies; only what was sealed opens | each target starts from honest fixtures that pass its property |
+| AddressSanitizer (`sanitizers.yml`) | every crate's tests, the AIRs' proving and verifying included, run without an out-of-bounds access, a use after free or a leak, in our code or in the `unsafe` code of the dependencies (Plonky3's SIMD arithmetic, RustCrypto, dalek) | none planted: the crates forbid `unsafe`, so the check rests on the sanitizer's own detection, with the standard library rebuilt under it |
 | Mutation testing (cargo-mutants) | the tests catch changes to the decoders, statements, parameters and primitives | the mutants the tests miss are listed and each one is explained (see below) |
 | Soundness recalculation (`scripts/soundness.py`) | the proven bits, recomputed apart from `p3-security` | CI fails if either figure moves without the other |
 
@@ -214,10 +216,15 @@ Of 530 mutants:
   the node's ([ledger](docs/security/ledger.md)).
 - **Zero knowledge is not analysed here.** It rests on Plonky3's construction and the
   budget check.
-- **No constant-time analysis.** No check looks for timing leaks in memo trial decryption,
-  X-Wing decapsulation or the prover.
-- **No sanitizers or Miri.** The crates forbid `unsafe`; their dependencies, Plonky3's
-  SIMD code among them, do not.
+- **Constant time is argued, not measured.** Our code compares secret-derived tags with
+  `subtle` and wipes what it derives; ML-KEM, X25519, ChaCha20-Poly1305 and Keccak rest on
+  their crates' claims. No timing measurement runs. By design, trial decryption shows in its
+  time whether a memo was the scanner's, and the chain-key walk its message index. Secret
+  field words are reduced with `%` by the KoalaBear modulus, here and in Plonky3, which a
+  wasm32 engine may run as a hardware division.
+- **Only AddressSanitizer.** The crates forbid `unsafe`; their dependencies do not.
+  AddressSanitizer covers memory errors on the paths the tests take; no memory or thread
+  sanitizer runs, and Miri is too slow for Poseidon2 and skips the SIMD code.
 - **No external audit.**
 
 ## References

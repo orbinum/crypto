@@ -110,6 +110,26 @@ and key decoders. It is its own workspace, built with nightly; see
 [its README](../../fuzz/README.md). CI runs every target for two minutes on each pull
 request and for twenty every night.
 
+## Sanitizers
+
+The crates forbid `unsafe`; their dependencies do not. AddressSanitizer runs the tests
+with the standard library rebuilt under it, the AIRs' proving and verifying included, so
+Plonky3's SIMD arithmetic and the RustCrypto code run as they ship. It needs nightly with
+`rust-src`:
+
+```sh
+export RUSTFLAGS=-Zsanitizer=address RUSTDOCFLAGS=-Zsanitizer=address
+ASAN="--release --target x86_64-unknown-linux-gnu -Zbuild-std"
+cargo +nightly test $ASAN -p orbinum-primitives -p orbinum-memo -p orbinum-keys -p orbinum-wasm
+cargo +nightly test $ASAN -p orbinum-air --features samples --test unit --test e2e \
+  -- --skip smt_specs --skip constraint_necessity
+```
+
+It takes about ten minutes. CI runs it when the code or the lockfile changes
+(`.github/workflows/sanitizers.yml`). Miri is not used: it interprets a Poseidon2
+permutation slowly enough that the suite would take days, and it runs Plonky3's portable
+path, not the SIMD code that ships.
+
 ## Measurements
 
 Measurements are examples you run by hand. They are not tests.
