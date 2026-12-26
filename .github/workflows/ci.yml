@@ -8,9 +8,8 @@ on:
     pull_request:
         branches: [main]
 
-# A pass on a push to main starts release.yml on the same commit. A newer push to a pull
-# request supersedes its older run; a run on main is never cancelled, because a release
-# starts only from a main commit whose run here passed.
+# A newer push to a pull request supersedes its older run; a run on main is never cancelled,
+# because release.yml only takes a tag on a main commit whose run here passed.
 concurrency:
     group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
