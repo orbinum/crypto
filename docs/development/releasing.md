@@ -38,34 +38,33 @@ CI runs on every pull request to `main` and every push to `main`:
 
 ## Releasing (`.github/workflows/release.yml`)
 
-A release is a version bump that passed CI:
+A release is a version bump that passed CI on `main`, then tagged:
 
 1. On a branch, bump `version` in `Cargo.toml` and in `crates/wasm/npm/package.json`.
 2. Rename `## [Unreleased]` in the CHANGELOG to `## [X.Y.Z] - YYYY-MM-DD`.
-3. Merge the pull request into `main`.
+3. Merge the pull request into `main` and wait for CI to pass there.
+4. A maintainer tags that commit, which starts the release:
 
-A push to `main` goes through two workflows, each stage only after the one before it
-passed:
+   ```sh
+   git checkout main && git pull
+   git tag -s vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
 
 ```
-CI:       Format · Version · Clippy · Test · no_std · Build package · Dependencies
-            └─ All Checks Passed
-Release:  1. Verify version ─▶ 2. GitHub release ─▶ 3. npm publish
+Push to main:  CI: Format · Version · Clippy · Test · no_std · Build package · Dependencies
+                     └─ All Checks Passed
+Tag vX.Y.Z:    Release: 1. Verify the tag ─▶ 2. GitHub release ─▶ 3. npm publish
 ```
 
-If any CI job fails, the release does not start. The release stages:
-1. **Verify version.**
-   - Reads the version. If it already has a GitHub release and is already on npm, the
-     release ends here, green. That is why a commit that does not bump the version
-     releases nothing.
-   - Otherwise it requires the CHANGELOG section of that version and a CI run that
-     passed on this commit.
+A push to `main` without a tag releases nothing. The release stages:
+1. **Verify the tag.** It must be the version that Cargo and npm declare, with its CHANGELOG
+   section, on a commit of `main` whose CI passed. Nothing is published otherwise.
 2. **GitHub release.**
    - Takes the package from that CI run; it does not rebuild it.
    - Verifies the checksums and attests the build provenance of the assets.
-   - Creates the annotated tag `vX.Y.Z` on the tested commit and the GitHub release,
-     with the CHANGELOG section, how to pin the crates and the p3-air patch, the npm
-     tarball, the wasm and their checksums.
+   - Creates the GitHub release, with the CHANGELOG section, how to pin the crates and the
+     p3-air patch, the npm tarball, the wasm and their checksums.
 3. **npm publish.**
    - Downloads the tarball from the GitHub release and checks its checksum.
    - Publishes it as `@orbinum/crypto`, with provenance.
@@ -73,13 +72,11 @@ If any CI job fails, the release does not start. The release stages:
      not on GitHub.
 
 Things to know:
-- **Retries.** A failed release can be finished with "Run workflow" on `main`, once CI
-  has passed on that commit. Stages already done are skipped: if only npm failed, the
-  retry publishes to npm alone.
-- **Tags never move.** If `vX.Y.Z` exists on another commit, the release fails: bump the
-  version instead.
-- **Before the first release.** As long as the version has no release and no CHANGELOG
-  section, every push to `main` turns the release workflow red, as a reminder.
+- **Retries.** If the tag was pushed before CI passed, use "Re-run all jobs" once it is
+  green. After any other failure, "Re-run failed jobs": if only npm failed, the retry
+  publishes to npm alone. CI keeps the package for 30 days, so release within them.
+- **Tags never move.** A `v*` tag cannot be moved or deleted, so check the version and the
+  commit before pushing it. One pushed by mistake is left behind: release a new version.
 - **npm.** Publishing uses trusted publishing: on npmjs.com, `@orbinum/crypto` trusts
   the workflow `release.yml` of `orbinum/crypto`, with `npm publish` allowed, and the
   provenance is signed by the run. npm lets only a package that exists trust a workflow,
@@ -98,12 +95,12 @@ needs `gh` signed in as a repository admin.
 |---|---|---|
 | `main` | the default branch | pull request required; `All Checks Passed` required and the branch up to date; review threads resolved; linear history (squash or rebase); no force push; no deletion; organization owners may bypass it and push to `main` directly |
 | `release-tags` | `refs/tags/v*` | a release tag, once created, is never moved or deleted; no bypass |
+| `tag-creation` | every tag | only maintainers and admins create tags |
 
 - The `main` ruleset requires 0 approvals, so a single maintainer can merge their own pull
   request once CI passes. Raise `required_approving_review_count` when the team grows.
-- `release-tags` does not restrict who creates a tag: GitHub refuses the GitHub Actions
-  app as a bypass actor in a repository ruleset, so a creation rule would also stop the
-  release workflow. A `v*` tag pushed by hand gets no release unless it points at the
-  commit the release workflow tests, and it can never be moved afterwards.
+- `tag-creation` is a ruleset of its own because its bypass, for maintainers and admins,
+  must not reach the rules of `release-tags`. It also stops workflows from creating tags,
+  so a release starts from a tag pushed by hand.
 - The rulesets only enforce anything once they are applied. After a change in the web UI,
   read them back with `gh api repos/<owner/repo>/rulesets` and update the JSON to match.
