@@ -70,6 +70,9 @@ jobs:
             # byte for byte (parallel proofs differ).
             - name: Pinned proofs
               run: cargo test --release -p orbinum-air --features samples --test e2e --locked pinned_proofs
+            # The proven bits recomputed apart from p3-security, from the papers.
+            - name: Independent soundness recalculation
+              run: python3 scripts/soundness.py
 
     no-std:
         name: no_std (runtime)

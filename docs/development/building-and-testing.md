@@ -27,6 +27,8 @@ scripts/check.sh                                  # everything below
 - every test, including the architecture tests;
 - the pinned proofs: the sequential prover the wallet ships must reproduce
   byte-identical proofs (parallel proofs differ);
+- the soundness recalculation (`scripts/soundness.py`): the proven bits recomputed apart
+  from `p3-security`, which must agree with it and reach 132;
 - the `no_std` build for `wasm32v1-none` of the crates the runtime uses
   (`orbinum-primitives`, `orbinum-memo` and `orbinum-air`);
 - the npm package build.
@@ -46,6 +48,40 @@ Each crate's tests follow [the architecture](architecture.md):
 | `tests/support/` | shared fixtures |
 
 `crates/arch` holds the architecture rules, written as tests over every crate's sources.
+
+## Constraint necessity
+
+`crates/air/tests/e2e/constraint_necessity.rs` shows that each AIR needs each of its
+constraints. For each constraint it searches for a trace that breaks only that constraint
+and changes the public values. It takes about 20 minutes per AIR, 35 for the 8 → 8
+transfer, so its tests are `#[ignore]`d:
+
+```sh
+cargo test --release -p orbinum-air --test e2e constraint_necessity -- --ignored
+```
+
+CI runs them, one AIR per job, on the latest commit of any pull request or push to `main`
+that changes the AIRs, the primitives, the p3-air patch, the lockfile or the test itself
+(`.github/workflows/necessity.yml`); the result is deterministic, so nothing else reruns it.
+
+## Mutation testing
+
+[cargo-mutants](https://mutants.rs) changes the code one operator or return value at a
+time and checks that some test fails. It runs by hand, not in CI:
+
+```sh
+cargo install cargo-mutants --locked
+cargo mutants --profile release -p orbinum-primitives -p orbinum-memo -p orbinum-keys
+cargo mutants --profile release -p orbinum-air \
+  --file "crates/air/src/common/proof/**" --file crates/air/src/common/bytes.rs \
+  --file "crates/air/src/*/*_public.rs" --file crates/air/src/unshield/kind.rs \
+  --file "crates/air/src/config/params/**" --file crates/air/src/config/stark/prover_seeds.rs \
+  --file "crates/air/src/config/sha3/**" -- --test unit --lib
+```
+
+The AIRs' constraints are left out: constraint necessity deletes each one, a stronger
+check than changing an operator. [SOUNDNESS.md](../../SOUNDNESS.md#evidence) lists the
+mutants no test catches and why each one changes nothing.
 
 ## Fuzzing
 

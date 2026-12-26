@@ -25,11 +25,17 @@ CI runs on every pull request to `main` and every push to `main`:
 | Format | `cargo fmt --check` |
 | Version | Cargo and npm declare one version |
 | Clippy | every target and feature, warnings as errors |
-| Test | every test in release, including the architecture tests and the vectors, then the pinned proofs |
+| Test | every test in release, including the architecture tests and the vectors, then the pinned proofs and the soundness recalculation |
 | no_std (runtime) | the crates the runtime builds, for `wasm32v1-none` |
 | Build package | builds `@orbinum/crypto`, packs it and uploads the tarball, the wasm and their checksums. It publishes nothing. |
 | Dependencies | `cargo deny check`: advisories, licences, bans and sources, as [`deny.toml`](../../deny.toml) sets them |
 | **All Checks Passed** | the result of every job above; the one status `main` requires |
+
+Two more workflows run outside `All Checks Passed`:
+- `fuzz.yml`: every fuzz target, two minutes on each pull request and twenty every night;
+- `necessity.yml`: the constraint-necessity tests, one AIR per job, on the latest commit
+  of a pull request or push to `main` that changes the AIRs, the primitives, the p3-air
+  patch, the lockfile or the test, and on demand.
 
 - The toolchain is the one `rust-toolchain.toml` pins, installed by `rustup`.
 - Every third-party action is pinned to a commit SHA, with its version in a comment.

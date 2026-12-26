@@ -1,6 +1,7 @@
 //! `prover_seeds`: entropy of zeros is refused; the same inputs give the same
 //! seeds; and the AIR's name, the chain, any public value, any trace cell, the trace's shape
-//! and the entropy each change them alone. Seeds are never the entropy itself.
+//! and the entropy each change them alone. Seeds are never the entropy itself. A trace
+//! longer than the buffer it is hashed through is hashed whole: its last cell counts.
 
 use crate::support::CHAIN;
 use orbinum_air::config::prover_seeds;
@@ -97,4 +98,16 @@ fn every_input_changes_the_seeds_alone() {
             "entropy {i}"
         );
     }
+}
+
+#[test]
+fn a_trace_longer_than_one_buffer_is_hashed_whole() {
+    let tall = || RowMajorMatrix::new((0..8192u32).map(F::from_u32).collect(), 8);
+    let base = prover_seeds(AIR, &CHAIN, &pv(), &tall(), &[5; 64]).unwrap();
+    let mut t = tall();
+    *t.values.last_mut().unwrap() += F::ONE;
+    assert_ne!(
+        prover_seeds(AIR, &CHAIN, &pv(), &t, &[5; 64]).unwrap(),
+        base
+    );
 }

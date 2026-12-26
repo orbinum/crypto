@@ -1,0 +1,64 @@
+name: Constraint necessity
+
+# Every AIR's constraints, each one shown needed: a trace that breaks only it and changes
+# the statement (crates/air/tests/e2e/constraint_necessity.rs). The result is deterministic,
+# so it runs only when something it depends on changes: the AIRs, the p3-air patch, the
+# lockfile or the test itself. 20 to 35 minutes per AIR, one AIR per job, outside
+# `All Checks Passed`. Only the latest commit of a branch or pull request runs: a newer push
+# cancels the older run.
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "crates/air/src/**"
+            - "crates/primitives/src/**"
+            - "patches/**"
+            - "Cargo.lock"
+            - "crates/air/tests/e2e/constraint_necessity.rs"
+            - "crates/air/tests/support/e2e/necessity/**"
+            - ".github/workflows/necessity.yml"
+    push:
+        branches: [main]
+        paths:
+            - "crates/air/src/**"
+            - "crates/primitives/src/**"
+            - "patches/**"
+            - "Cargo.lock"
+            - "crates/air/tests/e2e/constraint_necessity.rs"
+            - "crates/air/tests/support/e2e/necessity/**"
+            - ".github/workflows/necessity.yml"
+    workflow_dispatch:
+
+concurrency:
+    group: necessity-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    necessity:
+        name: ${{ matrix.air }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        strategy:
+            fail-fast: false
+            matrix:
+                air:
+                    - unshield
+                    - call
+                    - transfer_n2
+                    - transfer_n4
+                    - transfer_n8
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - name: Install the pinned toolchain
+              run: rustup toolchain install && rustup show active-toolchain
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+              with:
+                  save-if: ${{ github.ref == 'refs/heads/main' }}
+            - name: Necessity
+              run: cargo test --release -p orbinum-air --test e2e --locked constraint_necessity::${{ matrix.air }} -- --ignored --exact

@@ -70,6 +70,8 @@ depending on `primitives` only.
   invariants each one keeps.
 - [Soundness](SOUNDNESS.md): each claim graded as proved, checked, tested, argued, assumed
   or trusted, the assumptions and trusted code under it, and its limitations.
+- [Ledger soundness](docs/security/ledger.md): what a verified proof and the pool's own
+  checks guarantee together: supply, spend authority, one spend per note, binding.
 - [Fuzzing](fuzz/README.md): libFuzzer targets for every decoder and verifier that takes
   bytes from outside.
 
@@ -98,7 +100,8 @@ crates/      the six crates
 docs/        the documentation above
 fuzz/        libFuzzer targets (cargo-fuzz), their own workspace
 patches/     p3-air 0.8.0 with Orbinum's patch, applied through [patch.crates-io]
-scripts/     check, version, wasm build, rulesets, cross-repository e2e, round constants
+scripts/     check, version, wasm build, rulesets, cross-repository e2e, round constants,
+             soundness recalculation
 vectors/     the pinned outputs every implementation must reproduce
 CHANGELOG.md the changes of each version
 SOUNDNESS.md what each claim rests on

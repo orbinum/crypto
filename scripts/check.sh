@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # What "ready to commit" means for this workspace (docs/development/architecture.md, Checking):
 # one version across Cargo and npm, formatting, Clippy with warnings as errors, every test
-# (the architecture tests of crates/arch included), the no_std build of the crates the
-# runtime uses, and the npm package. Stops at the first failure.
+# (the architecture tests of crates/arch included), the independent soundness recalculation,
+# the no_std build of the crates the runtime uses, and the npm package. Stops at the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,6 +19,8 @@ echo "== tests"
 cargo test --release --workspace --all-features
 echo "== pinned proofs (the sequential prover the wallet ships; parallel proofs differ)"
 cargo test --release -p orbinum-air --features samples --test e2e pinned_proofs
+echo "== soundness recalculated apart from p3-security"
+python3 scripts/soundness.py > /dev/null
 
 echo "== no_std (wasm32v1-none): the crates the node's runtime builds"
 for crate in orbinum-primitives orbinum-memo orbinum-air; do

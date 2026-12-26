@@ -3,7 +3,9 @@
 //! a non-minimal length, one of more than 5 bytes or past 2^32, and a string that is not
 //! UTF-8 are `NonCanonical`; a length past the bytes left is `TooLong` before any item is
 //! read; a type that needs a self-describing format is `Unsupported`; a field element
-//! whose four bytes are at or above p is `Invalid`, below it read back.
+//! whose four bytes are at or above p is `Invalid`, below it read back. Both bools come
+//! back. The format is not human-readable: a type that encodes itself two ways, such as
+//! an IPv4 address, reads its four compact bytes.
 
 use orbinum_air::common::proof::wire::{from_bytes, to_bytes, WireError};
 use orbinum_primitives::F;
@@ -83,6 +85,18 @@ fn trailing_and_truncated_bytes_are_refused() {
     assert_eq!(from_bytes::<u32>(&[1, 2, 3]), Err(WireError::Truncated));
     bytes.push(0);
     assert_eq!(from_bytes::<All>(&bytes), Err(WireError::Trailing));
+}
+
+#[test]
+fn both_bools_come_back() {
+    assert_eq!(from_bytes::<bool>(&[0]), Ok(false));
+    assert_eq!(from_bytes::<bool>(&[1]), Ok(true));
+}
+
+#[test]
+fn the_format_is_not_human_readable() {
+    let ip = std::net::Ipv4Addr::new(10, 0, 0, 1);
+    assert_eq!(from_bytes::<std::net::Ipv4Addr>(&[10, 0, 0, 1]), Ok(ip));
 }
 
 #[test]

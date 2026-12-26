@@ -24,7 +24,16 @@ changes are marked **breaking**.
   (`tests/e2e/ml_dsa_kat.rs`), for the interfaces Orbinum uses.
 - `@orbinum/crypto` ships the `NOTICE` file next to the `LICENSE`.
 - `SOUNDNESS.md` grades each claim (proved, checked, tested, argued, assumed, trusted),
-  lists the assumptions and trusted code it rests on, and states its limitations.
+  lists the assumptions and trusted code it rests on, the proven bits under each
+  Johnson-regime bound, the evidence and its controls, and its limitations.
+- `docs/security/ledger.md` argues what a verified proof and the pool's own checks
+  guarantee together: supply, spend authority, one spend per leaf and binding.
+- `orbinum-air` constraint-necessity tests: for every constraint of every AIR, a trace that
+  breaks only it and changes the public values. They take 20 to 35 minutes per AIR and run
+  when an AIR or what it depends on changes (`.github/workflows/necessity.yml`).
+- `scripts/soundness.py` recomputes the proven bits apart from `p3-security`, from Block et
+  al.'s round structure and DKT26's bound. CI requires it to agree with `config::security`,
+  and `the_recalculation_describes_every_air` keeps its table of AIRs current.
 - `fuzz/`: libFuzzer targets for the proof decoder and both verifiers, statements, an
   honest proof against changed statements, digests, memo openers, addresses, bundles and
   keys. CI runs them on every pull request and every night (`.github/workflows/fuzz.yml`).

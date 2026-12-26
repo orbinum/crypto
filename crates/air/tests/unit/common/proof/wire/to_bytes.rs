@@ -1,6 +1,7 @@
 //! `to_bytes`: integers take their width, little-endian; lengths and variant indices are
 //! LEB128; structs, tuples and arrays add no prefix; a field element is 4 bytes and a
 //! SHA3-384 digest 48; floats, `char` and a sequence of unknown length are `Unsupported`.
+//! The format is not human-readable: an IPv4 address is its four bytes, not its text.
 
 use orbinum_air::common::proof::wire::{to_bytes, WireError};
 use orbinum_primitives::F;
@@ -79,4 +80,12 @@ fn floats_chars_and_unsized_sequences_are_unsupported() {
     assert_eq!(to_bytes(&1.0f64), Err(WireError::Unsupported));
     assert_eq!(to_bytes(&'a'), Err(WireError::Unsupported));
     assert_eq!(to_bytes(&Unsized), Err(WireError::Unsupported));
+}
+
+#[test]
+fn the_format_is_not_human_readable() {
+    assert_eq!(
+        to_bytes(&std::net::Ipv4Addr::new(10, 0, 0, 1)).unwrap(),
+        [10, 0, 0, 1]
+    );
 }

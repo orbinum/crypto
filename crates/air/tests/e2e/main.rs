@@ -9,6 +9,8 @@
 //! transfer_soundness        the transfer AIR, every shape: honest cases and every attack
 //! nullifier_key_soundness   both spend AIRs: the nullifier key binds the spending key
 //! position_soundness        both spend AIRs: the nullifier hashes the leaf's position
+//! constraint_necessity      every AIR: each constraint, deleted, admits a false statement
+//!                           (ignored: run when an AIR changes)
 //! unshield                  unshield proofs: bound public values, randomized, production
 //! unshield_call             call proofs: kinds that do not mix, production
 //! transfer                  transfer proofs, every shape, and shapes that do not mix
@@ -24,6 +26,7 @@ mod e2e_support;
 #[path = "../support/mod.rs"]
 mod support;
 
+mod constraint_necessity;
 mod hedged_prover;
 mod malformed_proofs;
 mod nullifier_key_soundness;
