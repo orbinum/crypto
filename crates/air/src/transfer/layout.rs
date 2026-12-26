@@ -4,7 +4,7 @@
 //! `INPUT_PERMS`, `OUTPUT_PERMS`: the permutations of an input's and of an output's
 //! segment. `R_*`: an input's permutations, from the first of its segment.
 //!
-//! `MAX_PROOF_BYTES`: proofs measure ~161 KB (N = 2) to ~207 KB (N = 8); anything
+//! `MAX_PROOF_BYTES`: proofs measure ~162 KB (N = 2) to ~205 KB (N = 8); anything
 //! above is refused unread.
 //!
 //! Main columns: the permutation's half row (`P2`), then the segment registers

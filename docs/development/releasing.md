@@ -25,7 +25,7 @@ CI runs on every pull request to `main` and every push to `main`:
 | Format | `cargo fmt --check` |
 | Version | Cargo and npm declare one version |
 | Clippy | every target and feature, warnings as errors |
-| Test | every test in release, including the architecture tests and the vectors, then the pinned proofs and the soundness recalculation |
+| Test | every test in release, including the architecture tests and the vectors, then the pinned proofs, the soundness recalculation and the SMT check |
 | no_std (runtime) | the crates the runtime builds, for `wasm32v1-none` |
 | Build package | builds `@orbinum/crypto`, packs it and uploads the tarball, the wasm and their checksums. It publishes nothing. |
 | Dependencies | `cargo deny check`: advisories, licences, bans and sources, as [`deny.toml`](../../deny.toml) sets them |

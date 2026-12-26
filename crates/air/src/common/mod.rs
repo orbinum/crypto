@@ -22,7 +22,8 @@ pub use blocks::{
 };
 pub use bytes::bytes_to_limbs16;
 pub use permutation::{
-    even_column, p2_air, p2_trace, round_constants, row_output, P2Air, OUT, P2, P2_FULL, WIDTH,
+    even_column, p2_air, p2_trace, round_constants, row_output, P2Air, OUT, P2, P2_FULL, P2_KEPT,
+    UNREAD, WIDTH,
 };
 pub use proof::{ProveError, VerifyError};
 pub use window::Window;

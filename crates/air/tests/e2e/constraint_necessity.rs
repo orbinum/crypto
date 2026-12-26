@@ -6,11 +6,9 @@
 //!
 //! Each test asserts the whole outcome:
 //! - no constraint is dead: each one fails for some change of some cell;
-//! - `UNREAD` (220–231) needs no search: the permutation's last full round defines
-//!   all 24 output lanes, the AIRs read the 12 of the digest, and nothing reads
-//!   lanes 12–23. Deleting their constraints frees cells no other constraint reads;
-//! - the register constancies are needed as a group, not one by one: 268–283 in the
-//!   unshield and the call (NOTE, CHANGE, CARRY, INV, NZ), 268–274 in the transfer
+//! - none is unread: every cell a constraint defines is read by another one;
+//! - the register constancies are needed as a group, not one by one: 256–271 in the
+//!   unshield and the call (NOTE, CHANGE, CARRY, INV, NZ), 256–262 in the transfer
 //!   (LIMB, INV, NZ). Conservation and the nonzero flag hold on every row, so with
 //!   the other registers constant each one is fixed on every row; deleting the
 //!   group has an attack;
@@ -34,14 +32,13 @@ use crate::e2e_support::necessity::{necessity, Outcome};
 use crate::support::transfer::{honest, witness};
 use crate::support::unshield::witness as unshield_witness;
 
-const UNREAD: RangeInclusive<usize> = 220..=231;
-const SPEND_REGISTERS: RangeInclusive<usize> = 268..=283;
-const TRANSFER_REGISTERS: RangeInclusive<usize> = 268..=274;
+const SPEND_REGISTERS: RangeInclusive<usize> = 256..=271;
+const TRANSFER_REGISTERS: RangeInclusive<usize> = 256..=262;
 
 fn expected(registers: RangeInclusive<usize>) -> Outcome {
     Outcome {
         dead: vec![],
-        unread: UNREAD.collect(),
+        unread: vec![],
         unwitnessed: registers.collect(),
         groups: vec![true],
     }

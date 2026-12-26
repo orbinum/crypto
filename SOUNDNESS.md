@@ -11,7 +11,7 @@ the argument up to the pool's ledger.
 | Grade | Meaning |
 |---|---|
 | **proved** | A published theorem, cited with its statement. Not proved again here. |
-| **checked** | Enforced when the code compiles or by a static rule: a `const` assertion, a type, an architecture rule. |
+| **checked** | Enforced for every input when the code compiles, by a static rule or by a solver: a `const` assertion, a type, an architecture rule, the SMT check. |
 | **tested** | A test or fuzz target exercises it, and a control shows the test can fail. Tests cover cases, not every input. |
 | **argued** | Written reasoning in this repository, not machine-checked. |
 | **assumed** | A cryptographic hardness assumption. If it fails, the claims above it fail. |
@@ -39,11 +39,13 @@ The claim holds only if every link below holds:
 | L2 | SHA3-384 is collision resistant, and SHA3-256 behaves as a random oracle. | assumed (A2, A3) |
 | L3 | FRI over KoalaBear's degree-5 extension has round-by-round error within the bound in [Proven bits](#proven-bits), in the Johnson regime. | proved (DKT26); Plonky3 composes it (T2), and an independent script recomputes it |
 | L4 | Fiat–Shamir turns a round-by-round sound IOP into a sound non-interactive argument with straight-line extraction. No recursion adds an assumption. | proved (BCS16, CCH+19) |
-| L5 | Each AIR accepts a trace exactly when the statement is true. | tested ([Evidence](#evidence)) |
+| L5 | Each AIR accepts a trace exactly when the statement is true. | checked with the permutation left free (SMT check, T7); the permutation tested ([Evidence](#evidence)) |
 | L6 | Plonky3 0.8's `uni-stark` verifier, with the `p3-air` patch, checks what the IOP specifies. | trusted (T2, T3) |
 | L7 | The pool's checks on top of a valid proof close what the AIR leaves to the statement: known roots, unspent nullifiers, fees. | argued ([ledger](docs/security/ledger.md)) |
 
-L5 is the weakest link: no AIR is proved against a written specification.
+L5 is the weakest link. The SMT check holds each AIR to a written specification for
+every trace, but leaves the permutation free and trusts its encoder and cvc5; no proof
+assistant checks it.
 
 ## Proven bits
 
@@ -96,6 +98,7 @@ bound, and CI requires the two to agree. Both use the same settings:
 | T4 | RustCrypto and others: `ml-kem` 0.3.7, `ml-dsa` 0.1.3, `x25519-dalek` 3, `chacha20poly1305` 0.11, `sha3` 0.12, `shake` 0.1, `tiny-keccak` 2, `bech32` 0.12 | `Cargo.lock` | the primitives behind A2–A7; `ml-dsa` has no published audit |
 | T5 | `scripts/grain.py` | — | it generates the Poseidon1 round constants with the Grain LFSR of the Poseidon paper; vectors pin the constants, and the build does not derive them again |
 | T6 | `wasm-bindgen` | 0.2.100 | it builds the `@orbinum/crypto` package the wallets run |
+| T7 | cvc5, and the SMT check's encoder (`crates/air/tests/support/e2e/smt`) | 1.5.0, pinned by digest in CI | cvc5 answers each claim; the encoder turns the constraints into its input. Honest traces must satisfy the encoding, and two controls must stay satisfiable |
 
 ## Claims by surface
 
@@ -106,10 +109,10 @@ bound, and CI requires the two to agree. Both use the same settings:
 | Every AIR gives at least 132 proven bits at its height (I15) | proved under L3, computed twice | [Proven bits](#proven-bits); `production_parameters_reach_132_proven_bits`, `call_parameters_reach_132_proven_bits`, `the_recalculation_describes_every_air` |
 | Grinding adds 16 bits to the batching, query and out-of-domain rounds, and 8 to each commit round | checked | `PARAMS` in `config/params/pinned.rs` |
 | Every constraint of every AIR is needed | tested | `constraint_necessity.rs` ([Evidence](#evidence)) |
-| Conservation holds over the integers: 26-bit limbs, bounded carries, no wrap modulo p (I7, I8) | tested; the bound below p is checked | `unshield_soundness.rs`, `transfer_soundness.rs`; a `const` assertion in `transfer/layout.rs` |
-| A nullifier is `C(C([NF, pos, tree, 0…], cm), nk)`, with `nk` from the spending key, `pos` the proven leaf and `tree` the public tree (I10) | tested | `nullifier_key_soundness.rs`, `position_soundness.rs` |
-| Membership: the path's last output is the public root (I11) | tested | `unshield_soundness.rs`, `transfer_soundness.rs` |
-| A call digest is derived from the spending key (I12) | tested | `unshield_call_soundness.rs` |
+| Conservation holds over the integers: 26-bit limbs, bounded carries, no wrap modulo p (I7, I8) | checked (SMT); tested | `smt_specs.rs`; `unshield_soundness.rs`, `transfer_soundness.rs`; a `const` assertion in `transfer/layout.rs` |
+| A nullifier is `C(C([NF, pos, tree, 0…], cm), nk)`, with `nk` from the spending key, `pos` the proven leaf and `tree` the public tree (I10) | checked (SMT, the hashes' inputs); tested | `smt_specs.rs`; `nullifier_key_soundness.rs`, `position_soundness.rs` |
+| Membership: the path's last output is the public root (I11) | checked (SMT, the hashes' inputs); tested | `smt_specs.rs`; `unshield_soundness.rs`, `transfer_soundness.rs` |
+| A call digest is derived from the spending key (I12) | checked (SMT, the hashes' inputs); tested | `smt_specs.rs`; `unshield_call_soundness.rs` |
 | The transcript binds every public value, the chain id included (I5a, I13) | tested | `unshield.rs`, `transfer.rs`; the `statement_binding` fuzz target |
 | Each AIR's declared degree equals its symbolic degree (I14) | tested | `the_declared_degree_is_the_walked_degree` |
 | A proof has one encoding; malformed bytes are refused without a panic and without allocating more than the input holds (I1, W2, W7) | tested | `malformed_proofs.rs`, `wire/from_bytes.rs` unit tests; fuzz targets `proof_wire`, `proof_unshield`, `proof_transfer` |
@@ -159,6 +162,7 @@ can fail.
 | Kind | What it shows | Control |
 |---|---|---|
 | Soundness harnesses (`crates/air/tests/e2e/*_soundness.rs`) | named attacks on each AIR fail: a wrapped limb, a carry modulo p, a foreign key, a spliced nullifier, a wrong position | the honest witness passes the same check; a splicing attack also runs with the honest value spliced in, so the refusal comes from the constraint under test |
+| SMT check (`crates/air/tests/e2e/smt_specs.rs`) | for every trace each AIR accepts, with the permutation left free: conservation over the integers, limb ranges, the nonzero flag and the change, the leaf position, the Merkle ordering, and every hash's inputs and outputs | honest traces satisfy every hypothesis, so the encoding rules out no accepted trace; a leaf at 2^19 and a note of 2^127 stay possible; dropping a top-limb range bit, or the nonzero flag's `z·(1 − NZ) = 0`, makes the range and change claims fail |
 | Constraint necessity (`crates/air/tests/e2e/constraint_necessity.rs`) | for each constraint of each AIR, a trace that breaks only it and changes the public values, so deleting it lets a false statement through | each test asserts the whole outcome, so a new constraint that is dead or unneeded fails it |
 | Cell perturbation (`every_cell_is_bound_or_unread`) | every cell of an honest 2 → 2 trace is read by some constraint or by none | each change must be refused or change nothing read |
 | Pinned proofs (`pinned_proofs.rs`) | the AIRs, parameters and encoding are the ones pinned | any change to them fails it |
@@ -166,15 +170,14 @@ can fail.
 | Mutation testing (cargo-mutants) | the tests catch changes to the decoders, statements, parameters and primitives | the mutants the tests miss are listed and each one is explained (see below) |
 | Soundness recalculation (`scripts/soundness.py`) | the proven bits, recomputed apart from `p3-security` | CI fails if either figure moves without the other |
 
-Constraint necessity finds three kinds of constraint that are not needed one at a time.
-Each test lists them:
-- **Unread output lanes.** Constraints 220–231 define the permutation's output lanes 12–23.
-  No other constraint reads those lanes, because a digest is 12 elements.
-- **Register constancy in the unshield and the call (268–283).** These hold NOTE, CHANGE,
+Constraint necessity finds one kind of constraint that is not needed one at a time; each
+test lists it. No constraint is unread: the permutation keeps only the digest's output
+lanes.
+- **Register constancy in the unshield and the call (256–271).** These hold NOTE, CHANGE,
   CARRY, INV and NZ constant. They are needed as a group, not one at a time: conservation
   and the nonzero flag run on every row, so with the other registers constant each one is
   fixed.
-- **Register constancy in the transfer (268–274).** These hold LIMB, INV and NZ constant.
+- **Register constancy in the transfer (256–262).** These hold LIMB, INV and NZ constant.
   The same reason applies.
 
 Mutation testing covers:
@@ -200,9 +203,9 @@ Of 530 mutants:
 
 ## Limitations
 
-- **No formal proof of the AIRs.** L5 rests on tests: targeted attacks, constraint
-  necessity, one cell-perturbation test. Neither a solver nor a proof assistant checks any
-  constraint against a written specification.
+- **The AIRs are checked, not proved.** The SMT check covers every trace but leaves the
+  permutation free and trusts cvc5 and its encoder (T7); the permutation's constraints rest
+  on Plonky3's AIR (T2) and the permutation tests. No proof assistant checks any of it.
 - **The margin rests on DKT26**, a 2026 preprint. Under BCHKS25 the AIRs keep 128–131 bits;
   under BCIKS20, 113–117 ([Proven bits](#proven-bits)).
 - **The quantum level is about 2^66 queries**, not 128 bits. Mainnet may want a higher

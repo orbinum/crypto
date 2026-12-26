@@ -66,11 +66,11 @@ M_MAX = 1000
 
 # name, log_rows (witness), constraints, batched codewords, production proven bits (UDR, LDR)
 AIRS = [
-    ("unshield", 7, 554, 540, (65, 135)),
-    ("call", 7, 601, 540, (65, 135)),
-    ("transfer 2->2", 7, 597, 566, (65, 135)),
-    ("transfer 4->4", 8, 673, 574, (65, 134)),
-    ("transfer 8->8", 9, 821, 582, (65, 134)),
+    ("unshield", 7, 542, 528, (65, 135)),
+    ("call", 7, 589, 528, (65, 135)),
+    ("transfer 2->2", 7, 585, 554, (65, 135)),
+    ("transfer 4->4", 8, 661, 562, (65, 134)),
+    ("transfer 8->8", 9, 809, 570, (65, 134)),
 ]
 
 

@@ -66,7 +66,8 @@ with `=0.8.0` (see [dependencies](../dependencies/pinned-dependencies.md)).
 ## Trace design
 
 Both AIRs embed the width-24 Poseidon1 permutation, one permutation every two rows
-(`common::permutation`). The order of the hash calls is fixed, so periodic selector columns
+(`common::permutation`). A trace keeps only the digest's 12 lanes of its output: no
+constraint reads the other 12, so they are neither columns nor constraints. The order of the hash calls is fixed, so periodic selector columns
 give each permutation its role. Those columns are public and never committed. The module
 docs of `unshield` and `transfer` list the schedule row by row.
 
@@ -113,18 +114,18 @@ errors). Malformed proof bytes are refused without panicking; the e2e test
 
 ## Cost
 
-Measured on 2026-12-25: native release build, AMD Ryzen 5 4600H, WSL2. Each figure is the
+Measured on 2026-12-26: native release build, AMD Ryzen 5 4600H, WSL2. Each figure is the
 median of 5 runs, made with `cargo run --release -p orbinum-air --example
 measure_transfer`.
 
 | Shape | Rows × columns | Prove | Verify (`Verifier`) | Proof |
 |---|---|---|---|---|
-| 2 → 2 | 128 × 233 | 244 ms | 2.1 ms | 161 KB |
-| 4 → 4 | 256 × 237 | 407 ms | 2.5 ms | 193 KB |
-| 8 → 8 | 512 × 241 | 633 ms | 2.8 ms | 207 KB |
+| 2 → 2 | 128 × 227 | 228 ms | 2.1 ms | 162 KB |
+| 4 → 4 | 256 × 231 | 321 ms | 2.4 ms | 188 KB |
+| 8 → 8 | 512 × 235 | 592 ms | 2.8 ms | 205 KB |
 
-`examples/measure.rs` measures the unshield (195 ms to prove, 160 KB) and the call spend
-(210 ms, 163 KB). Verifying with `verify`, which builds the AIR each time, takes 5.5–8.8 ms.
+`examples/measure.rs` measures the unshield (239 ms to prove, 164 KB) and the call spend
+(220 ms, 160 KB). Verifying with `verify`, which builds the AIR each time, takes 5.6–8.8 ms.
 
 ## Test helpers
 

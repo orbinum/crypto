@@ -73,6 +73,16 @@ jobs:
             # The proven bits recomputed apart from p3-security, from the papers.
             - name: Independent soundness recalculation
               run: python3 scripts/soundness.py
+            # Every AIR's constraints imply its specification for every trace
+            # (crates/air/tests/e2e/smt_specs.rs). cvc5's static build, pinned by digest.
+            - name: Install cvc5
+              run: |
+                  curl -sSfLO https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
+                  echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5-Linux-x86_64-static.zip" | sha256sum -c
+                  unzip -q cvc5-Linux-x86_64-static.zip
+                  echo "CVC5=$PWD/cvc5-Linux-x86_64-static/bin/cvc5" >> "$GITHUB_ENV"
+            - name: SMT check
+              run: cargo test --release -p orbinum-air --test e2e --locked smt_specs -- --ignored
 
     no-std:
         name: no_std (runtime)

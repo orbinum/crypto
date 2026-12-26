@@ -2,7 +2,7 @@
 //!
 //! `AIR_ID`, `CALL_AIR_ID`: name each statement (`Kind`) and its parameters; the
 //! node stores them next to the version it activates. `TRACE_ROWS`: the height every proof
-//! has, the ZK budget of `PARAMS`. `MAX_PROOF_BYTES`: proofs measure ~160 KB (~163 KB for a
+//! has, the ZK budget of `PARAMS`. `MAX_PROOF_BYTES`: proofs measure ~164 KB (~160 KB for a
 //! call); anything above is refused unread.
 //!
 //! Main columns: the permutation's first, then the registers SK, NK, CM, NOTE,

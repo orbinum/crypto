@@ -2,6 +2,7 @@
 # What "ready to commit" means for this workspace (docs/development/architecture.md, Checking):
 # one version across Cargo and npm, formatting, Clippy with warnings as errors, every test
 # (the architecture tests of crates/arch included), the independent soundness recalculation,
+# the SMT check when cvc5 is installed,
 # the no_std build of the crates the runtime uses, and the npm package. Stops at the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,6 +22,12 @@ echo "== pinned proofs (the sequential prover the wallet ships; parallel proofs 
 cargo test --release -p orbinum-air --features samples --test e2e pinned_proofs
 echo "== soundness recalculated apart from p3-security"
 python3 scripts/soundness.py > /dev/null
+if command -v "${CVC5:-cvc5}" > /dev/null; then
+  echo "== SMT check: every AIR's specification, for every trace"
+  cargo test --release -p orbinum-air --test e2e smt_specs -- --ignored
+else
+  echo "== SMT check skipped: no cvc5 (set CVC5 or put it on the path)"
+fi
 
 echo "== no_std (wasm32v1-none): the crates the node's runtime builds"
 for crate in orbinum-primitives orbinum-memo orbinum-air; do

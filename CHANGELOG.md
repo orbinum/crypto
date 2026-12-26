@@ -28,6 +28,10 @@ changes are marked **breaking**.
   Johnson-regime bound, the evidence and its controls, and its limitations.
 - `docs/security/ledger.md` argues what a verified proof and the pool's own checks
   guarantee together: supply, spend authority, one spend per leaf and binding.
+- `orbinum-air` SMT check (`tests/e2e/smt_specs.rs`): every AIR's constraints, unrolled
+  over a production-height trace with the permutation left free and encoded as linear
+  integer arithmetic, imply its specification for every trace; cvc5 finds no
+  counterexample. CI runs it in the Test job.
 - `orbinum-air` constraint-necessity tests: for every constraint of every AIR, a trace that
   breaks only it and changes the public values. They take 20 to 35 minutes per AIR and run
   when an AIR or what it depends on changes (`.github/workflows/necessity.yml`).
@@ -63,6 +67,9 @@ changes are marked **breaking**.
   leaf's tree index, its position and the nullifier key; a position outside the tree is
   refused. The unshield witness and statement JSON carry `tree`, a transfer input `tree`
   and the transfer statement `trees`.
+- **Breaking** `orbinum-air`: the permutation's trace keeps only the digest's 12 output
+  lanes (`P2_KEPT`). No constraint read the other 12, so each AIR loses 6 columns and 12
+  constraints, and every proof changes.
 - **Breaking** `orbinum-air`: proofs are encoded with `common::proof::wire` instead of
   postcard: integers keep their width, little-endian (a field element is 4 bytes, a
   SHA3-384 digest 48), and lengths and variant indices are minimal LEB128. Proofs shrink by

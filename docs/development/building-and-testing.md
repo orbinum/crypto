@@ -64,6 +64,26 @@ CI runs them, one AIR per job, on the latest commit of any pull request or push 
 that changes the AIRs, the primitives, the p3-air patch, the lockfile or the test itself
 (`.github/workflows/necessity.yml`); the result is deterministic, so nothing else reruns it.
 
+## SMT check
+
+`crates/air/tests/e2e/smt_specs.rs` checks each AIR against a written specification for
+every trace it accepts, not only the tested ones. It unrolls the constraints over every row
+of a production-height trace, leaves the permutation free, encodes the rest as linear
+integer arithmetic (`tests/support/e2e/smt`), and asks [cvc5](https://cvc5.github.io)
+for a trace that breaks each claim: conservation over the integers, limb ranges, the
+nonzero flag and the change, the leaf position, the Merkle ordering and every hash's
+inputs and outputs. Each claim must have none. Honest traces must satisfy every hypothesis,
+so the encoding rules out no trace the AIR accepts.
+
+It takes under a minute and needs cvc5 1.5 (`CVC5`, or `cvc5` on the path):
+
+```sh
+CVC5=/path/to/cvc5 cargo test --release -p orbinum-air --test e2e smt_specs -- --ignored
+```
+
+CI runs it in the Test job, with cvc5's static build pinned by digest; `scripts/check.sh`
+runs it when cvc5 is installed. `SMT_DUMP=<dir>` writes every script it sends to cvc5.
+
 ## Mutation testing
 
 [cargo-mutants](https://mutants.rs) changes the code one operator or return value at a

@@ -11,6 +11,8 @@
 //! position_soundness        both spend AIRs: the nullifier hashes the leaf's position
 //! constraint_necessity      every AIR: each constraint, deleted, admits a false statement
 //!                           (ignored: run when an AIR changes)
+//! smt_specs                 every AIR: cvc5 finds no trace that breaks its specification
+//!                           (ignored: needs cvc5)
 //! unshield                  unshield proofs: bound public values, randomized, production
 //! unshield_call             call proofs: kinds that do not mix, production
 //! transfer                  transfer proofs, every shape, and shapes that do not mix
@@ -33,6 +35,7 @@ mod nullifier_key_soundness;
 #[cfg(all(feature = "samples", not(feature = "parallel")))]
 mod pinned_proofs;
 mod position_soundness;
+mod smt_specs;
 mod transfer;
 mod transfer_soundness;
 mod unshield;

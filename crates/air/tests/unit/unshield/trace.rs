@@ -67,6 +67,6 @@ fn a_call_witness_hashes_its_view_and_call_rows() {
         call::call_digest(&h, &view, 2).unwrap()
     );
     let zero = h.permute([F::ZERO; orbinum_air::common::WIDTH]);
-    assert_eq!(row_output(&plain, R_VIEW), zero);
-    assert_eq!(row_output(&plain, R_CALL), zero);
+    assert_eq!(row_output(&plain, R_VIEW), zero[..DIGEST]);
+    assert_eq!(row_output(&plain, R_CALL), zero[..DIGEST]);
 }
