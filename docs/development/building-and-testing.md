@@ -47,6 +47,13 @@ Each crate's tests follow [the architecture](architecture.md):
 
 `crates/arch` holds the architecture rules, written as tests over every crate's sources.
 
+## Fuzzing
+
+`fuzz/` holds libFuzzer targets for the verifier intake, the memo openers and the address
+and key decoders. It is its own workspace, built with nightly; see
+[its README](../../fuzz/README.md). CI runs every target for two minutes on each pull
+request and for twenty every night.
+
 ## Measurements
 
 Measurements are examples you run by hand. They are not tests.

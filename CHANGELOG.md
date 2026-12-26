@@ -23,6 +23,11 @@ changes are marked **breaking**.
   and signature-verification vectors and the Wycheproof signing and verification vectors
   (`tests/e2e/ml_dsa_kat.rs`), for the interfaces Orbinum uses.
 - `@orbinum/crypto` ships the `NOTICE` file next to the `LICENSE`.
+- `SOUNDNESS.md` grades each claim (proved, checked, tested, argued, assumed, trusted),
+  lists the assumptions and trusted code it rests on, and states its limitations.
+- `fuzz/`: libFuzzer targets for the proof decoder and both verifiers, statements, an
+  honest proof against changed statements, digests, memo openers, addresses, bundles and
+  keys. CI runs them on every pull request and every night (`.github/workflows/fuzz.yml`).
 
 ### Changed
 

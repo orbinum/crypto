@@ -1,0 +1,102 @@
+[package]
+name = "orbinum-fuzz"
+description = "libFuzzer targets for every decoder and verifier that takes bytes from outside: proofs, statements, digests, memos, addresses, bundles and keys."
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+hex = "0.4"
+libfuzzer-sys = "0.4"
+orbinum-air = { path = "../crates/air", features = ["samples"] }
+orbinum-keys = { path = "../crates/keys" }
+orbinum-memo = { path = "../crates/memo" }
+orbinum-primitives = { path = "../crates/primitives" }
+p3-field = { version = "=0.8.0", default-features = false }
+serde_json = "1"
+
+# Its own workspace: cargo-fuzz builds with nightly and sanitizers, which the crates'
+# pinned toolchain never sees.
+[workspace]
+members = ["."]
+
+# The same p3-air the runtime links (see ../patches/p3-air/ORBINUM.md).
+[patch.crates-io]
+p3-air = { path = "../patches/p3-air" }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "seeds"
+path = "src/bin/seeds.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "proof_unshield"
+path = "fuzz_targets/proof_unshield.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "proof_transfer"
+path = "fuzz_targets/proof_transfer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "proof_wire"
+path = "fuzz_targets/proof_wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "statement_binding"
+path = "fuzz_targets/statement_binding.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "statements"
+path = "fuzz_targets/statements.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "digests"
+path = "fuzz_targets/digests.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "memos"
+path = "fuzz_targets/memos.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "addresses"
+path = "fuzz_targets/addresses.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "keys"
+path = "fuzz_targets/keys.rs"
+test = false
+doc = false
+bench = false

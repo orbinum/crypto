@@ -68,6 +68,10 @@ depending on `primitives` only.
 
 - [Threat model](docs/security/threat-model.md): principals, assets, surfaces and the
   invariants each one keeps.
+- [Soundness](SOUNDNESS.md): each claim graded as proved, checked, tested, argued, assumed
+  or trusted, the assumptions and trusted code under it, and its limitations.
+- [Fuzzing](fuzz/README.md): libFuzzer targets for every decoder and verifier that takes
+  bytes from outside.
 
 ### Dependencies
 
@@ -92,10 +96,12 @@ The toolchain is pinned in `rust-toolchain.toml` to the node's (Rust 1.93.0).
 .github/     CI, release, Dependabot and the rulesets' source
 crates/      the six crates
 docs/        the documentation above
+fuzz/        libFuzzer targets (cargo-fuzz), their own workspace
 patches/     p3-air 0.8.0 with Orbinum's patch, applied through [patch.crates-io]
 scripts/     check, version, wasm build, rulesets, cross-repository e2e, round constants
 vectors/     the pinned outputs every implementation must reproduce
 CHANGELOG.md the changes of each version
+SOUNDNESS.md what each claim rests on
 deny.toml    the dependency policy CI enforces
 ```
 
