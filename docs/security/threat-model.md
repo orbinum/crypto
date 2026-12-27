@@ -11,7 +11,7 @@ statements), primitives (digest decoding, `commitment_from_hidden`) and memo (`l
 of every node; wallets (extension, mobile WebView, Node) run the prover on user devices, wasm, single-threaded, without the
 `parallel` feature. Testnet today, mainnet later (assumed: an external audit precedes mainnet). `patches/p3-air` is
 Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crates/arch`, `tests/`, `examples/`, `vectors/`,
-`scripts/` (except the npm build), the `samples` feature of air.
+`scripts/` (except the npm build), `fuzz/` (its own workspace), the `samples` feature of air.
 
 ## Principals
 - P1 Extrinsic submitter / malicious prover: anyone; submits unsigned extrinsics. Controls: proof bytes, every field of
@@ -62,7 +62,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   AIR, the parameters or the proof encoding. Where: S7, S2. Why: honest proofs refused or weaker checks shipped (A1, A2).
 
 ## Not wanted
-- N1 Defects in `crates/arch`, in `tests/`, `examples/` and benchmarks, and in `crates/air/src/samples/**` (feature
+- N1 Defects in `crates/arch`, in `tests/`, `examples/`, `fuzz/` and benchmarks, and in `crates/air/src/samples/**` (feature
   `samples`, honest witnesses for tests; assumed off in the runtime build). Reason: does not ship. Source: owners;
   `crates/air/src/lib.rs` header.
 
@@ -137,7 +137,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     owner opens the note, `POS = Σ BIT_l·2^l` the index its Merkle path spells and `TREE` the
     input's public tree index; in a transfer `NZ = 1` iff the input's
     limbs are non-zero, every input's nullifier equals the public one, a real input's root equals the public one.
-    Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `nullifier_input.rs`
+    The AIR does not tie `TREE` to the root: that each public root is a root of the tree its statement names is
+    the pallet's check (assumed: the node accepts a root only for its own tree). Enforced: `crates/air/src/common/constraints/tagged_input.rs` `tagged_input`, `nullifier_input.rs`
     `nullifier_input`, `position.rs` `position`, `right_half_is.rs`
     `right_half_is`, `output_is.rs` `output_is`, `nonzero_flag.rs` `nonzero_flag`; `TransferAir::eval`.
   - I11 Each Merkle level orders `(cur, SIB)` by a boolean BIT and the last output is the public root. Enforced:
