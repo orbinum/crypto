@@ -120,6 +120,8 @@ changes are marked **breaking**.
   publishes; the documented attestation check pins the signer workflow and the tag.
 - `orbinum-memo`: the inner key of a handshake's recovery block is wiped; `@orbinum/crypto`:
   `outgoingTag` wipes the outgoing secret.
+- `orbinum-keys` and `orbinum-memo` enable `shake`'s `zeroize` feature themselves, so the
+  SHAKE256 state and reader that derive keys are wiped on drop whatever else is built.
 
 - **Breaking** `orbinum-air`: the Fiat–Shamir transcript starts from a domain label, the
   AIR's id, every FRI setting and size of the configuration, and the chain's id, its
