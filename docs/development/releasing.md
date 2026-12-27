@@ -75,7 +75,9 @@ A push to `main` without a tag releases nothing. The release stages:
    - Creates the GitHub release, with the CHANGELOG section, how to pin the crates and the
      p3-air patch, the npm tarball, the wasm and their checksums.
 3. **npm publish.**
-   - Downloads the tarball from the GitHub release and checks its checksum.
+   - Runs in the `npm-release` environment, which only `v*` tags may deploy to.
+   - Takes the package from the CI run and checks that the GitHub release holds the same
+     bytes, so npm gets what CI built even if a release asset was replaced since.
    - Publishes it as `@orbinum/crypto`, with provenance.
    - It runs only after the GitHub release exists, so npm never gets a version that is
      not on GitHub.
@@ -87,12 +89,17 @@ Things to know:
 - **Tags never move.** A `v*` tag cannot be moved or deleted, so check the version and the
   commit before pushing it. One pushed by mistake is left behind: release a new version.
 - **npm.** Publishing uses trusted publishing: on npmjs.com, `@orbinum/crypto` trusts
-  the workflow `release.yml` of `orbinum/crypto`, with `npm publish` allowed, and the
-  provenance is signed by the run. npm lets only a package that exists trust a workflow,
-  so the first release publishes with the `NPM_TOKEN` secret; then the trusted publisher
-  is set and the secret deleted, and no token is stored. Without `npm publish` allowed, npm
+  the workflow `release.yml` of `orbinum/crypto` in the environment `npm-release`, with
+  `npm publish` allowed, and the provenance is signed by the run. The environment admits
+  only `v*` tags (`scripts/apply-rulesets.sh` sets it), so a `release.yml` pushed on any
+  other branch or tag cannot publish. The workflow reads no npm token, so no secret can
+  publish around the environment. Without `npm publish` allowed, npm
   would only stage each version until a maintainer approves it. npm never takes the same
   version twice, so a release with a bad package is fixed with a new version.
+- **Attestations.** Check a release asset with `gh attestation verify <file> -R
+  orbinum/crypto --signer-workflow orbinum/crypto/.github/workflows/release.yml
+  --source-ref refs/tags/vX.Y.Z`. With `-R` alone, an attestation made by a workflow on any
+  branch of the repository passes.
 
 ## Repository protection (`.github/rulesets/`)
 
@@ -105,6 +112,8 @@ needs `gh` signed in as a repository admin.
 | `main` | the default branch | pull request required; `All Checks Passed` required and the branch up to date; review threads resolved; linear history (squash or rebase); no force push; no deletion; organization owners may bypass it and push to `main` directly |
 | `release-tags` | `refs/tags/v*` | a release tag, once created, is never moved or deleted; no bypass |
 | `tag-creation` | every tag | only maintainers and admins create tags |
+
+The same script sets the `npm-release` environment: only `v*` tags may deploy to it.
 
 - The `main` ruleset requires 0 approvals, so a single maintainer can merge their own pull
   request once CI passes. Raise `required_approving_review_count` when the team grows.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Applies .github/rulesets/*.json to the GitHub repository: creates each ruleset, or
-# updates the one with the same name. Needs `gh` signed in as a repository admin.
+# updates the one with the same name. Then sets the `npm-release` environment, which only
+# `v*` tags may deploy to: the npm trusted publisher names it, so only a release run
+# publishes. Needs `gh` signed in as a repository admin.
 #
 #     scripts/apply-rulesets.sh [owner/repo]      # default: orbinum/crypto
 #
@@ -22,3 +24,12 @@ for file in .github/rulesets/*.json; do
     echo "created  $name"
   fi
 done
+
+gh api -X PUT "repos/$repo/environments/npm-release" --input - >/dev/null <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+policies="repos/$repo/environments/npm-release/deployment-branch-policies"
+if [ -z "$(gh api "$policies" --jq '.branch_policies[] | select(.type == "tag" and .name == "v*") | .id')" ]; then
+  gh api -X POST "$policies" -f name='v*' -f type=tag >/dev/null
+fi
+echo "set      environment npm-release (v* tags only)"

@@ -2,7 +2,9 @@
 //! `note_key(mk_0, cm)`, `cm` the commitment of the leaf the memo came with; its
 //! additional data is the header. `None` when the memo is not addressed to `sk`
 //! (implicit rejection gives a secret the MAC refuses) or not to this commitment. The
-//! shared secret, the note key and the plaintext are wiped.
+//! note is only what its sealer wrote: the caller recomputes its commitment under the
+//! recipient's owner before trusting it. The shared secret, the note key and the
+//! plaintext are wiped.
 
 use orbinum_keys::xwing::SecretKey;
 use orbinum_primitives::DIGEST_BYTES;

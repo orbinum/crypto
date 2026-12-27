@@ -1,7 +1,8 @@
 //! `open`: the note of a tagged memo sealed as `message` for the note committed to as
 //! `cm`, the commitment of the leaf the memo came with; `None` for a memo that is not
-//! this message's, or not this commitment's. The tag is compared in constant time, and
-//! the note key and the plaintext are wiped.
+//! this message's, or not this commitment's. The note is only what its sealer wrote: the
+//! caller recomputes its commitment under the owner it expects before trusting it. The
+//! tag is compared in constant time, and the note key and the plaintext are wiped.
 
 use orbinum_primitives::DIGEST_BYTES;
 use subtle::ConstantTimeEq;

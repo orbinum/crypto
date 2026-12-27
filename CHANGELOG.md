@@ -108,6 +108,18 @@ changes are marked **breaking**.
 - `@orbinum/crypto`: hex bytes are decoded in place, and a refusal names the field and the
   lengths (`sk: expected 48 bytes, got 1`, `sk: not hex`) instead of echoing a character of
   the input, so a malformed secret reaches no log.
+- `@orbinum/crypto`: `openHandshake` and `openOutgoing` return nothing for a note that does
+  not commit to the leaf's commitment under the owner it was sealed to: a sender who knows
+  the note key can no longer hand the recipient a note other than the one the leaf holds.
+  `openTagged` and the `orbinum-memo` openers state that their caller recomputes the
+  commitment, which needs the recipient's owner.
+- Release: the npm job runs in the `npm-release` environment, which only a `v*` tag can
+  deploy to, and publishes the package CI built after checking it byte for byte against the
+  release's assets, never the release's files alone.
+- Release: the npm job reads no npm token, so only the trusted publisher in `npm-release`
+  publishes; the documented attestation check pins the signer workflow and the tag.
+- `orbinum-memo`: the inner key of a handshake's recovery block is wiped; `@orbinum/crypto`:
+  `outgoingTag` wipes the outgoing secret.
 
 - **Breaking** `orbinum-air`: the Fiat–Shamir transcript starts from a domain label, the
   AIR's id, every FRI setting and size of the configuration, and the chain's id, its
