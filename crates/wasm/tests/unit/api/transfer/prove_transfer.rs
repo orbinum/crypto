@@ -10,7 +10,7 @@ use crate::support::CHAIN;
 #[test]
 fn a_witness_that_is_not_json_is_refused() {
     let e = api::prove_transfer("7", CHAIN, &[0u8; 64]).unwrap_err();
-    assert!(e.0.starts_with("witness: Error(\"invalid type"), "{}", e.0);
+    assert!(e.0.starts_with("witness: malformed JSON (Data)"), "{}", e.0);
 }
 
 #[test]

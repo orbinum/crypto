@@ -1,9 +1,10 @@
 //! A message index or an encapsulation seed that a wallet repeats, as two devices
 //! restored from one mnemonic do before either sees the other's memo, sealing two
-//! different notes. Every key that seals a note is bound to its commitment, which the
-//! chain never repeats: the two memos share no keystream (their ciphertexts' XOR is not
-//! their plaintexts'), and each opens only under its own commitment, for the recipient
-//! and for the sender's recovery alike.
+//! different notes. Every key that seals a note is bound to its commitment, which fixes
+//! everything the plaintext carries: the two memos share no keystream (their
+//! ciphertexts' XOR is not their plaintexts'), and each opens only under its own
+//! commitment, for the recipient and for the sender's recovery alike. One note sealed twice under one index, as at
+//! two leaves with one commitment, gives the same bytes: nothing new is encrypted.
 
 use orbinum_memo::layout::{HS_KEM, HS_NOTE_CT, HS_OUT_CT, HS_OUT_TAG, TAG_LEN};
 use orbinum_memo::{account, handshake, tagged};
@@ -33,6 +34,16 @@ fn a_repeated_tagged_index_reuses_no_keystream() {
     assert_eq!(tagged::open(&message, &CM_B, &memo_b), Some(b));
     assert_eq!(tagged::open(&message, &CM_B, &memo_a), None);
     assert_eq!(tagged::open(&message, &CM_A, &memo_b), None);
+}
+
+#[test]
+fn one_note_sealed_twice_under_one_index_is_the_same_memo() {
+    let message = account::self_channel(&root(1), 0).message(5);
+    let note = note_of(1_000);
+    assert_eq!(
+        tagged::seal(&message, &CM_A, &note),
+        tagged::seal(&message, &CM_A, &note)
+    );
 }
 
 #[test]

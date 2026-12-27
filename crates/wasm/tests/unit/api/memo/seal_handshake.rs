@@ -53,12 +53,7 @@ fn it_is_the_memo_crates_handshake() {
 fn a_bundle_or_address_it_cannot_read_is_refused() {
     let bob = parse(&api::account_address(&BOB, 0).unwrap());
     let address = bob["address"].as_str().unwrap();
-    assert_eq!(
-        seal(address, "zz"),
-        Err(Error(
-            "bundle: InvalidHexCharacter { c: 'z', index: 0 }".into()
-        ))
-    );
+    assert_eq!(seal(address, "zz"), Err(Error("bundle: not hex".into())));
     assert_eq!(
         seal(address, "00"),
         Err(Error("bundle: WrongLength".into()))

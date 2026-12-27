@@ -1,18 +1,25 @@
 //! `NotePlaintext`: the 68 bytes a note's memo carries: `value u128 LE ‖ asset u32 LE ‖
 //! blinding`, the blinding a 48-byte digest.
 //! The owner does not travel: it is the recipient's own. `decode` refuses an asset or a
-//! blinding that is not a canonical field element, since no note could hold it.
+//! blinding that is not a canonical field element, since no note could hold it. Its
+//! `Debug` shows none of its fields: they are what the memo hides.
 
 use orbinum_primitives::{digest_from_bytes, DIGEST_BYTES, F};
 use p3_field::PrimeField32;
 
 use crate::layout::PLAINTEXT_LEN;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct NotePlaintext {
     pub value: u128,
     pub asset: u32,
     pub blinding: [u8; DIGEST_BYTES],
+}
+
+impl core::fmt::Debug for NotePlaintext {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("NotePlaintext { .. }")
+    }
 }
 
 impl NotePlaintext {

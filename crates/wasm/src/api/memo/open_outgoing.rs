@@ -1,9 +1,11 @@
 //! `open_outgoing`: the account's `index`-th handshake recovered by its sender, as
 //! `SentJson`, `commitment` the commitment of the leaf it came with; `None` for a memo
-//! that is not that handshake, or not that commitment's.
+//! that is not that handshake, or not that commitment's. The outgoing secret is wiped when
+//! it returns.
 
 use orbinum_memo::{account, handshake};
 use orbinum_primitives::DIGEST_BYTES;
+use zeroize::Zeroizing;
 
 use super::from_plaintext::note_json;
 use super::sent_json::SentJson;
@@ -20,7 +22,11 @@ pub fn open_outgoing(
     memo: &[u8],
 ) -> Result<Option<String>> {
     let cm = bytes::<DIGEST_BYTES>(commitment, "commitment")?;
-    let out = account::outgoing_secret(&root(root_bytes)?, account_index, index);
+    let out = Zeroizing::new(account::outgoing_secret(
+        &root(root_bytes)?,
+        account_index,
+        index,
+    ));
     let Some(sent) = handshake::open_outgoing(&out, &cm, memo) else {
         return Ok(None);
     };

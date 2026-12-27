@@ -20,9 +20,11 @@
 //! `FIRST_TAGGED` (1) on every channel. Its recovery key `k_out` derives from the
 //! sender's outgoing secret and the X-Wing ciphertext, and binds the sealed note.
 //!
-//! Every key that seals a note is bound to its commitment `cm` (`kdf::note_key`), which
-//! the chain never repeats: a message index or encapsulation seed a wallet repeats
-//! never seals two notes under one key and the zero nonce. Whoever opens a memo has
+//! Every key that seals a note is bound to its commitment `cm` (`kdf::note_key`), and
+//! `cm` fixes the note's value, asset, owner and blinding, which is all the plaintext
+//! carries: a message index or encapsulation seed a wallet repeats seals two different
+//! notes under two keys, and one note twice to the same bytes, never two plaintexts
+//! under one key and the zero nonce. The chain may repeat a commitment at another leaf. Whoever opens a memo has
 //! the commitment of the leaf it came with.
 //!
 //! Every function that opens a memo returns `None` for one that is not the caller's:

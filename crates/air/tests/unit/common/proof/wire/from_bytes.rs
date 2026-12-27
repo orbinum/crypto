@@ -2,7 +2,8 @@
 //! bytes that end inside a value `Truncated`; a bool or an option tag other than 0 and 1,
 //! a non-minimal length, one of more than 5 bytes or past 2^32, and a string that is not
 //! UTF-8 are `NonCanonical`; a length past the bytes left is `TooLong` before any item is
-//! read; a type that needs a self-describing format is `Unsupported`; a field element
+//! read; a type that needs a self-describing format, and a map, is `Unsupported`, both
+//! ways; a field element
 //! whose four bytes are at or above p is `Invalid`, below it read back. Both bools come
 //! back. The format is not human-readable: a type that encodes itself two ways, such as
 //! an IPv4 address, reads its four compact bytes.
@@ -36,7 +37,6 @@ struct All {
     pair: (u8, u64),
     digest: [u64; 6],
     field: F,
-    map: std::collections::BTreeMap<u8, u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -66,7 +66,6 @@ fn sample() -> All {
         pair: (1, 2),
         digest: [0x0123_4567_89ab_cdef; 6],
         field: F::from_u32(123_456),
-        map: [(1, 10), (2, 20)].into_iter().collect(),
     }
 }
 
@@ -158,5 +157,15 @@ fn self_describing_types_are_unsupported() {
     assert_eq!(
         from_bytes::<Untagged>(&[1]).unwrap_err(),
         WireError::Unsupported
+    );
+}
+
+#[test]
+fn a_map_is_unsupported_both_ways() {
+    let map: std::collections::BTreeMap<u8, u32> = [(1, 10), (2, 20)].into_iter().collect();
+    assert_eq!(to_bytes(&map), Err(WireError::Unsupported));
+    assert_eq!(
+        from_bytes::<std::collections::BTreeMap<u8, u32>>(&[2, 1, 10, 0, 0, 0, 2, 20, 0, 0, 0]),
+        Err(WireError::Unsupported)
     );
 }

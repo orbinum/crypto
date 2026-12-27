@@ -23,7 +23,6 @@ use super::input_note::InputNote;
 use super::output_note::OutputNote;
 use super::raw::RawTransfer;
 use super::shape::Shape;
-use super::statement_error::StatementError;
 use super::transfer_public::TransferPublic;
 use super::witness_error::WitnessError;
 
@@ -154,12 +153,7 @@ impl TransferWitness {
             fee: self.fee,
             memo_hash: self.memo_hash,
         };
-        match statement.public_values() {
-            Ok(_) => Ok(statement),
-            Err(StatementError::SameNoteTwice) => Err(WitnessError::SameNoteTwice),
-            Err(StatementError::AssetOutOfRange) => Err(WitnessError::AssetOutOfRange),
-            Err(StatementError::TreeOutOfRange) => Err(WitnessError::TreeOutOfRange),
-            Err(StatementError::WrongShape) => Err(WitnessError::WrongShape),
-        }
+        statement.public_values()?;
+        Ok(statement)
     }
 }

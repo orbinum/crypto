@@ -1,5 +1,6 @@
 //! `CHAIN`: the chain id every fixture proves and verifies on, a genesis hash of no network.
-//! `unshield_case`, `transfer_case`: an honest statement, its proof and a verifier built once.
+//! `unshield_case`, `transfer_case`: honest statements, their proofs (checked to verify) and
+//! a verifier, built once; `transfer_case` has one of each shape.
 //! `memo_case`, `address_case`: the pinned vectors and the keys that open or check them.
 //! `cut`: fixed-size parts of an input of any length. `hasher`: one Poseidon1 hasher.
 

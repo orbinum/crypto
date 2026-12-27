@@ -45,7 +45,7 @@ fn each_field_is_refused_by_name() {
     let e =
         seal(json!({ "value": "1", "asset": 0, "blinding": "11".repeat(48), "x": 1 })).unwrap_err();
     assert!(
-        e.0.starts_with("note: Error(\"unknown field `x`"),
+        e.0.starts_with("note: malformed JSON (Data) at line 1"),
         "{}",
         e.0
     );

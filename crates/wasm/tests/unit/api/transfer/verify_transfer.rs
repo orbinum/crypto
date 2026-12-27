@@ -9,7 +9,7 @@ use crate::support::CHAIN;
 #[test]
 fn a_statement_that_is_not_json_is_refused() {
     let e = api::verify_transfer("{", CHAIN, &[]).unwrap_err();
-    assert!(e.0.starts_with("statement: Error("), "{}", e.0);
+    assert!(e.0.starts_with("statement: malformed JSON ("), "{}", e.0);
 }
 
 #[test]

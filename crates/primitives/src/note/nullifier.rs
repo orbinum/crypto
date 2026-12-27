@@ -4,8 +4,9 @@
 //! time, so a note can be spent once. The tree and the position make it unique per leaf of
 //! the pool: two leaves with one commitment, in one tree or in two, have two nullifiers, so
 //! the chain need not refuse a repeated commitment. A position at or above `2^TREE_DEPTH`
-//! names no leaf, and a tree or position at or above the field's order reduces: the
-//! nullifiers they give match no proof.
+//! names no leaf, and no proof's position reaches it. A tree at or above the field's order
+//! reduces to a smaller tree's (`t` and `t + p` give one nullifier): callers refuse it, as
+//! the statements (`TreeOutOfRange`) and the wasm API do.
 
 use p3_field::PrimeCharacteristicRing;
 

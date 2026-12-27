@@ -8,7 +8,8 @@
 //!
 //! `call_index`: `Some(i)` for a bound spend into call account `i` of `sk`.
 //!
-//! `statement`: the statement this witness proves.
+//! `statement`: the statement this witness proves, refused as `public_values` refuses
+//! it (a tree index at or above the field's order is `TreeOutOfRange`).
 
 use alloc::vec::Vec;
 
@@ -115,7 +116,7 @@ impl UnshieldWitness {
             .map(|i| call::call_digest(&h, &call::view_key(&h, &self.sk), i))
             .transpose()
             .map_err(|_| WitnessError::CallIndexOutOfRange)?;
-        Ok(UnshieldPublic {
+        let statement = UnshieldPublic {
             root: merkle::root(&h, &cm, &self.path).map_err(|_| WitnessError::WrongPathLength)?,
             tree: self.tree,
             nullifier: note::nullifier(
@@ -132,6 +133,8 @@ impl UnshieldWitness {
             recipient: self.recipient,
             memo_hash: self.memo_hash,
             call,
-        })
+        };
+        statement.public_values()?;
+        Ok(statement)
     }
 }

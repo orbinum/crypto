@@ -46,6 +46,19 @@ changes are marked **breaking**.
 
 ### Changed
 
+- **Breaking** `orbinum-primitives`: `value::from_limbs` returns `Option<u128>`, `None` for
+  a limb at or above 2^26 or a top limb at or above 2^24. It summed any limbs, overflowing
+  in a debug build and wrapping in a release one.
+- **Breaking** `orbinum-air`: the proof codec refuses a map both ways (`Unsupported`): its
+  keys could come in any order, or twice, giving one value two encodings. No proof has one.
+- `orbinum-air`: `prove` and `UnshieldWitness::statement` refuse a statement with the
+  witness error of the same name (`From<StatementError> for WitnessError`); an unshield's
+  tree at or above the field's order was `AssetOutOfRange`.
+- `orbinum-air`: `zk_budget_holds` counts the mask's out-of-domain evaluations as well as
+  the queries' openings (218 of 256 with `PARAMS`).
+- `@orbinum/crypto`: a JSON input it cannot read is refused with the kind of error, its line
+  and its column, and never serde's message, which quoted the value refused; a bundle that
+  is not hex is refused without echoing the character. `verifyUnshield` keeps its verifier.
 - **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, tree, position, nk)` takes
   the note's tree index, its leaf position and the nullifier key:
   `nf = C(C([NF, position, tree, 0…], cm), nk)`. Every nullifier changes. Two leaves with
@@ -80,6 +93,15 @@ changes are marked **breaking**.
 
 ### Security
 
+- `orbinum-memo`: the AEAD cipher wipes its copy of a note's key (`chacha20poly1305`'s
+  `zeroize`); `NotePlaintext`'s `Debug` shows none of its fields; `Message` no longer
+  compares keys with `==`, which is not constant time.
+- `@orbinum/crypto`: `nullifier` refuses a tree index at or above the field's order, which
+  gave the nullifier of the tree `p` below it; the handshake seal and the outgoing opener
+  wipe the encapsulation seed and the outgoing secret.
+- Fuzzing: every honest fixture is checked to verify; `proof_transfer` covers the three
+  shapes, each refusing the others' proofs; `statements` requires a refused statement to be
+  refused before its proof is read; CI caps a single allocation at 512 MiB.
 - `orbinum-memo`: the openers compare a memo's tag with the expected one in constant time
   (`subtle`), and `Message`, the note and outgoing keys, the shared secrets and the
   plaintexts a sealer or an opener derives are wiped when dropped.

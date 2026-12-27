@@ -1,12 +1,14 @@
 //! Any statement, of any list lengths and values, through `public_values` and the verifier
 //! with any short proof and chain: each returns, never panics, and a statement the checks
-//! refuse is refused before any proof is read (threat model I2, I3, I4, W2).
+//! refuse is refused as `VerifyError::Statement`, before any proof is read, on any chain
+//! but the zero one, which is refused first (threat model I2, I3, I4, W2).
 
 #![no_main]
 
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;
-use orbinum_air::{transfer::TransferPublic, unshield::UnshieldPublic};
+use orbinum_air::transfer::{self, TransferPublic};
+use orbinum_air::unshield::{self, UnshieldPublic};
 use orbinum_fuzz::fixtures::{transfer_case, unshield_case};
 use orbinum_primitives::{Digest, DIGEST_ELEMS, F};
 use p3_field::PrimeCharacteristicRing;
@@ -62,14 +64,17 @@ fuzz_target!(|input: Input| {
         memo_hash: u.memo_hash,
         call: u.call.as_ref().map(digest),
     };
+    let zero_chain = input.chain == [0; 32];
     let refused = unshield.public_values().is_err();
     let verified = unshield_case()
         .verifier
         .verify(&unshield, &input.chain, &input.proof);
-    assert!(
-        !(refused && verified.is_ok()),
-        "a refused unshield statement verifies"
-    );
+    if refused && !zero_chain {
+        assert!(
+            matches!(verified, Err(unshield::VerifyError::Statement(_))),
+            "a refused unshield statement reaches the proof: {verified:?}"
+        );
+    }
 
     let t = &input.transfer;
     if t.roots.len() > 16
@@ -92,8 +97,10 @@ fuzz_target!(|input: Input| {
     let verified = transfer_case()
         .verifier
         .verify(&transfer, &input.chain, &input.proof);
-    assert!(
-        !(refused && verified.is_ok()),
-        "a refused transfer statement verifies"
-    );
+    if refused && !zero_chain {
+        assert!(
+            matches!(verified, Err(transfer::VerifyError::Statement(_))),
+            "a refused transfer statement reaches the proof: {verified:?}"
+        );
+    }
 });

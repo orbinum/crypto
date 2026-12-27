@@ -44,5 +44,5 @@ fn a_short_path_a_bad_leaf_or_not_json_is_refused() {
     assert!(api::merkle_root(&hex48(1), "{}")
         .unwrap_err()
         .0
-        .starts_with("path: Error("));
+        .starts_with("path: malformed JSON ("));
 }

@@ -20,7 +20,9 @@ fn main() {
     for (target, name, proof) in [
         ("proof_unshield", "plain", &u.plain.1),
         ("proof_unshield", "call", &u.call.1),
-        ("proof_transfer", "n2", &t.proof),
+        ("proof_transfer", "n2", &t.shapes[0].1),
+        ("proof_transfer", "n4", &t.shapes[1].1),
+        ("proof_transfer", "n8", &t.shapes[2].1),
         ("proof_wire", "unshield", &u.plain.1),
         ("proof_wire", "call", &u.call.1),
         ("proof_wire", "transfer", &t.proof),

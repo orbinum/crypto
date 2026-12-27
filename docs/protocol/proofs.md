@@ -95,8 +95,9 @@ cuts verification from ~60 ms to ~2–3 ms.
   quantum random-oracle model falls as about T²·ε for T hash queries: at ε = 2^-132, a
   forgery needs about 2^66 quantum queries, not 2^132.
 - Each query opens a whole folding coset (up to 4 points) of the batch mask, which has
-  `2·N` degrees of freedom at `N = rows_for_zk(52) = 128` rows: 208 openings out of 256.
-  `zk_budget_holds` checks this at compile time, so a folding arity of 8 needs fewer
+  `2·N` degrees of freedom at `N = rows_for_zk(52) = 128` rows; with its out-of-domain
+  evaluations (2 points × 5 coordinates), 218 openings out of 256. `zk_budget_holds`
+  checks this at compile time, so a folding arity of 8 needs fewer
   queries or a taller trace.
 - Changing any field of `PARAMS` changes every proof.
 

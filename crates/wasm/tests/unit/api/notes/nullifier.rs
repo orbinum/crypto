@@ -1,10 +1,11 @@
 //! `nullifier` is the primitives' nullifier of the commitment at its tree and position
-//! under the nullifier key, refuses a position outside the tree, and names the digest it
-//! refuses.
+//! under the nullifier key, refuses a position outside the tree and a tree index at or
+//! above the field's order, and names the digest it refuses.
 
 use orbinum_primitives::merkle::TREE_DEPTH;
-use orbinum_primitives::{digest_from_bytes, digest_to_bytes, note, Digest, Hasher};
+use orbinum_primitives::{digest_from_bytes, digest_to_bytes, note, Digest, Hasher, F};
 use orbinum_wasm::api::{self, Error};
+use p3_field::PrimeField32;
 
 use crate::support::hex48;
 
@@ -43,6 +44,18 @@ fn a_position_outside_the_tree_is_refused() {
         api::nullifier(&hex48(4), 0, 1 << TREE_DEPTH, &hex48(5)),
         Err(Error("position: \"OutsideTheTree\"".into()))
     );
+}
+
+#[test]
+fn a_tree_at_or_above_the_field_order_is_refused() {
+    let p = F::ORDER_U32;
+    assert!(api::nullifier(&hex48(4), p - 1, 0, &hex48(5)).is_ok());
+    for tree in [p, p + 1, u32::MAX] {
+        assert_eq!(
+            api::nullifier(&hex48(4), tree, 0, &hex48(5)),
+            Err(Error("tree: \"TreeOutOfRange\"".into()))
+        );
+    }
 }
 
 #[test]

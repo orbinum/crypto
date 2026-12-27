@@ -94,12 +94,8 @@ fn the_shape_is_checked_before_any_note() {
 fn unknown_fields_are_refused() {
     let mut w = transfer_witness(2);
     w["extra"] = json!(1);
-    assert!(refusal(w)
-        .0
-        .starts_with("witness: Error(\"unknown field `extra`"));
+    assert!(refusal(w).0.starts_with("witness: malformed JSON (Data)"));
     let mut w = transfer_witness(2);
     w["inputs"][0]["owner"] = json!("00");
-    assert!(refusal(w)
-        .0
-        .starts_with("witness: Error(\"unknown field `owner`"));
+    assert!(refusal(w).0.starts_with("witness: malformed JSON (Data)"));
 }

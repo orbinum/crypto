@@ -9,6 +9,9 @@ version = 2
 # Each ignored advisory names why it does not reach this workspace. Re-read them whenever
 # the dependency they name moves.
 ignore = [
+    # paste is unmaintained, not vulnerable: a proc-macro that runs at compile time and
+    # ships no code. It reaches us only through p3-field 0.8, which has no release without it.
+    { id = "RUSTSEC-2024-0436", reason = "unmaintained compile-time macro, only through p3-field 0.8" },
 ]
 
 [licenses]

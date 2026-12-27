@@ -57,8 +57,9 @@ fn a_window_of_messages_is_each_message() {
         let window = channel.messages(from, count);
         assert_eq!(window.len(), count as usize);
         for (i, m) in window.iter().enumerate() {
+            let expected = channel.message(from + i as u32);
             assert!(
-                *m == channel.message(from + i as u32),
+                m.key == expected.key && m.tag == expected.tag,
                 "message {}",
                 from + i as u32
             );

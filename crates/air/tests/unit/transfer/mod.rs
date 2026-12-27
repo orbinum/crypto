@@ -8,6 +8,7 @@
 //! air                the declared degree, 132 proven bits, every cell bound or unread
 //! transfer_public    the statement's refusals and its public values
 //! transfer_witness   the witness's refusals, its carries and its statement
+//! witness_error      a statement error as the witness error of its name
 //! raw                the field form's commitments and public values, dummies included
 //! trace              the trace's permutations against the native hash, its accumulators
 //! row_output         a permutation's output in a transfer trace
@@ -31,3 +32,4 @@ mod transfer_witness;
 mod verifier;
 mod verify;
 mod verify_with;
+mod witness_error;

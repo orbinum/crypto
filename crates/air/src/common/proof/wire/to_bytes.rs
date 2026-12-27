@@ -1,5 +1,6 @@
-//! `to_bytes`: a value as its bytes (see `wire`). A sequence or a map must know its
-//! length up front, as every derived and standard collection does.
+//! `to_bytes`: a value as its bytes (see `wire`). A sequence must know its length up
+//! front, as every derived and standard collection does. A map is `Unsupported`, as
+//! `from_bytes` refuses it.
 //!
 //! `Writer`: the serializer, appending to its buffer; `len` writes a length or a variant
 //! index as LEB128.
@@ -159,9 +160,8 @@ impl ser::Serializer for &mut Writer {
         self.len(index as usize)?;
         Ok(self)
     }
-    fn serialize_map(self, len: Option<usize>) -> Result<Self, WireError> {
-        self.len(len.ok_or(WireError::Unsupported)?)?;
-        Ok(self)
+    fn serialize_map(self, _: Option<usize>) -> Result<Self, WireError> {
+        Err(WireError::Unsupported)
     }
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self, WireError> {
         Ok(self)

@@ -10,7 +10,6 @@ use super::air::TransferAir;
 use super::prove_error::ProveError;
 use super::transfer_public::TransferPublic;
 use super::transfer_witness::TransferWitness;
-use super::witness_error::WitnessError;
 use crate::common::proof::encode;
 use crate::config::{config, prover_seeds, CHAIN_ID_BYTES, PARAMS, PROVER_ENTROPY_BYTES};
 
@@ -26,7 +25,7 @@ pub fn prove(
     let raw = w.raw().map_err(ProveError::Witness)?;
     let pv = statement
         .public_values()
-        .map_err(|_| ProveError::Witness(WitnessError::AssetOutOfRange))?;
+        .map_err(|e| ProveError::Witness(e.into()))?;
     let shape = raw.shape;
     let trace = raw.trace(shape.rows());
     let seeds =

@@ -115,8 +115,8 @@ bound, and CI requires the two to agree. Both use the same settings:
 | A call digest is derived from the spending key (I12) | checked (SMT, the hashes' inputs); tested | `smt_specs.rs`; `unshield_call_soundness.rs` |
 | The transcript binds every public value, the chain id included (I5a, I13) | tested | `unshield.rs`, `transfer.rs`; the `statement_binding` fuzz target |
 | Each AIR's declared degree equals its symbolic degree (I14) | tested | `the_declared_degree_is_the_walked_degree` |
-| A proof has one encoding; malformed bytes are refused without a panic and without allocating more than the input holds (I1, W2, W7) | tested | `malformed_proofs.rs`, `wire/from_bytes.rs` unit tests; fuzz targets `proof_wire`, `proof_unshield`, `proof_transfer` |
-| A statement the checks refuse never reaches the proof (I2, I3, I4) | tested | statement-error unit tests; the `statements` fuzz target |
+| A proof has one encoding (no maps); malformed bytes are refused without a panic, allocating at most a small multiple of the input plus serde's 1 MiB cap per level of nesting (I1, W2, W7) | tested | `malformed_proofs.rs`, `wire/from_bytes.rs` unit tests; fuzz targets `proof_wire`, `proof_unshield`, `proof_transfer` |
+| A statement the checks refuse never reaches the proof (I2, I3, I4) | tested | statement-error unit tests; the `statements` fuzz target, which requires `VerifyError::Statement` for every statement `public_values` refuses |
 | Prover and verifier build the same AIR and parameters (G3, I32–I34) | checked, tested | one `config` for both; pinned Plonky3; `pinned_proofs.rs` reproduces the sequential prover's proofs byte for byte |
 
 ### Zero knowledge (S3)
@@ -124,7 +124,7 @@ bound, and CI requires the two to agree. Both use the same settings:
 | Claim | Grade | Evidence |
 |---|---|---|
 | A proof reveals nothing about the witness beyond the statement | argued from Plonky3's `HidingFriPcs` (salted leaves, masked codewords) | T2 |
-| The queries open no more points of each mask than it has degrees of freedom | checked | `zk_budget_holds`, a `const` assertion on `PARAMS`; `a_wider_folding_arity_breaks_the_zk_budget` |
+| The queries and the out-of-domain points open no more points of each mask than it has degrees of freedom | checked | `zk_budget_holds`, a `const` assertion on `PARAMS`; `a_wider_folding_arity_breaks_the_zk_budget` |
 | Masks never repeat across statements or witnesses, even with repeated entropy; all-zero entropy is refused (I17) | argued under A4, tested | `prover_seeds`; `hedged_prover.rs` |
 | No witness data appears in a statement, proof or error | argued | statement and error types carry no witness field |
 
@@ -167,7 +167,7 @@ can fail.
 | Constraint necessity (`crates/air/tests/e2e/constraint_necessity.rs`) | for each constraint of each AIR, a trace that breaks only it and changes the public values, so deleting it lets a false statement through | each test asserts the whole outcome, so a new constraint that is dead or unneeded fails it |
 | Cell perturbation (`every_cell_is_bound_or_unread`) | every cell of an honest 2 → 2 trace is read by some constraint or by none | each change must be refused or change nothing read |
 | Pinned proofs (`pinned_proofs.rs`) | the AIRs, parameters and encoding are the ones pinned | any change to them fails it |
-| Fuzz targets (`fuzz/`) | decoders and verifiers refuse every malformed input without a panic; only the honest proof verifies; only what was sealed opens | each target starts from honest fixtures that pass its property |
+| Fuzz targets (`fuzz/`) | decoders and verifiers refuse every malformed input without a panic; only the honest proof verifies, for every transfer shape; only what was sealed opens | each target starts from honest fixtures, whose proofs are checked to verify when they are built |
 | AddressSanitizer (`sanitizers.yml`) | every crate's tests, the AIRs' proving and verifying included, run without an out-of-bounds access, a use after free or a leak, in our code or in the `unsafe` code of the dependencies (Plonky3's SIMD arithmetic, RustCrypto, dalek) | none planted: the crates forbid `unsafe`, so the check rests on the sanitizer's own detection, with the standard library rebuilt under it |
 | Mutation testing (cargo-mutants) | the tests catch changes to the decoders, statements, parameters and primitives | the mutants the tests miss are listed and each one is explained (see below) |
 | Soundness recalculation (`scripts/soundness.py`) | the proven bits, recomputed apart from `p3-security` | CI fails if either figure moves without the other |

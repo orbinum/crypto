@@ -11,7 +11,6 @@ use super::layout::TRACE_ROWS;
 use super::prove_error::ProveError;
 use super::unshield_public::UnshieldPublic;
 use super::unshield_witness::UnshieldWitness;
-use super::witness_error::WitnessError;
 use crate::common::proof::encode;
 use crate::config::{config, prover_seeds, CHAIN_ID_BYTES, PARAMS, PROVER_ENTROPY_BYTES};
 
@@ -27,7 +26,7 @@ pub fn prove(
     let raw = w.raw().map_err(ProveError::Witness)?;
     let pv = statement
         .public_values()
-        .map_err(|_| ProveError::Witness(WitnessError::AssetOutOfRange))?;
+        .map_err(|e| ProveError::Witness(e.into()))?;
     let trace = raw.trace(TRACE_ROWS);
     let air_id = statement.kind().air_id();
     let seeds = prover_seeds(air_id, chain, &pv, &trace, entropy).ok_or(ProveError::Entropy)?;

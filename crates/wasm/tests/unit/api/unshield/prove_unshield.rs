@@ -44,7 +44,7 @@ fn rejects_bad_encodings() {
 #[test]
 fn a_witness_that_is_not_json_is_refused() {
     let e = api::prove_unshield("", CHAIN, &[0u8; 64]).unwrap_err();
-    assert!(e.0.starts_with("witness: Error(\"EOF"), "{}", e.0);
+    assert_eq!(e.0, "witness: malformed JSON (Eof) at line 1 column 0");
 }
 
 #[test]

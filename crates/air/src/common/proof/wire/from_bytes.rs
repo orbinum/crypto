@@ -1,11 +1,12 @@
 //! `from_bytes`: bytes as a value (see `wire`), every byte read: bytes left over are
-//! `Trailing`. Nothing is allocated past what the bytes can hold: a length longer than
-//! the bytes left is `TooLong` before any item is read, and serde caps what a collection
-//! reserves up front.
+//! `Trailing`. A length longer than the bytes left is `TooLong` before any item is read,
+//! and serde caps what a collection reserves up front (1 MiB), so an allocation is a small
+//! multiple of the input plus that cap per level of nesting. A map is `Unsupported`: its
+//! keys could come in any order, or twice, giving one value two encodings.
 //!
 //! `Reader`: the deserializer over the bytes left; `len` reads a length or a variant
 //! index (LEB128, at most 5 bytes, below 2^32, its last byte non-zero unless it is the
-//! only one). `Items` hands out a sequence's, a tuple's or a map's items, `Variant` an
+//! only one). `Items` hands out a sequence's or a tuple's items, `Variant` an
 //! enum's index and fields. The format is not self-describing: `deserialize_any` and
 //! `deserialize_ignored_any` are `Unsupported`, which a derived type never calls here.
 
@@ -177,9 +178,8 @@ impl<'de> de::Deserializer<'de> for &mut Reader<'de> {
     ) -> Result<V::Value, WireError> {
         v.visit_seq(Items { r: self, left: len })
     }
-    fn deserialize_map<V: Visitor<'de>>(self, v: V) -> Result<V::Value, WireError> {
-        let left = self.bounded_len()?;
-        v.visit_map(Items { r: self, left })
+    fn deserialize_map<V: Visitor<'de>>(self, _: V) -> Result<V::Value, WireError> {
+        Err(WireError::Unsupported)
     }
     fn deserialize_struct<V: Visitor<'de>>(
         self,
@@ -226,29 +226,6 @@ impl<'de> de::SeqAccess<'de> for Items<'_, 'de> {
         }
         self.left -= 1;
         seed.deserialize(&mut *self.r).map(Some)
-    }
-
-    fn size_hint(&self) -> Option<usize> {
-        Some(self.left)
-    }
-}
-
-impl<'de> de::MapAccess<'de> for Items<'_, 'de> {
-    type Error = WireError;
-
-    fn next_key_seed<K: DeserializeSeed<'de>>(
-        &mut self,
-        seed: K,
-    ) -> Result<Option<K::Value>, WireError> {
-        if self.left == 0 {
-            return Ok(None);
-        }
-        self.left -= 1;
-        seed.deserialize(&mut *self.r).map(Some)
-    }
-
-    fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, WireError> {
-        seed.deserialize(&mut *self.r)
     }
 
     fn size_hint(&self) -> Option<usize> {
