@@ -56,6 +56,9 @@ wallets rescan from the reset.
   refused before its proof is read. The targets build with debug assertions and overflow
   checks, and CI caps a single allocation at 512 MiB. CI runs them on every pull request
   and every night (`.github/workflows/fuzz.yml`).
+- `arch.toml` declares each crate's layers and exemptions for
+  [`orbinum-arch`](https://github.com/orbinum/rust-arch) 0.2.0, which CI's Architecture job
+  and `scripts/check.sh` run. It replaces the workspace's own `crates/arch`.
 - `scripts/smoke-wasm.mjs` loads the built npm package in Node and checks it against
   `vectors/memo.json`; CI's package job and `scripts/check.sh` run it.
 

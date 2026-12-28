@@ -154,7 +154,7 @@ bound, and CI requires the two to agree. Both use the same settings:
 |---|---|---|
 | A digest decodes only from canonical words, and encodes back to its bytes (I28, G2) | tested | `refusals.rs`; the `digests` fuzz target |
 | Domain tags separate every hash input that does not fill a block (I31) | argued, tested | `tags.rs`; `vectors.rs` pins outputs |
-| The runtime crates are `no_std` and forbid `unsafe` (G1) | checked | `#![forbid(unsafe_code)]`, `crates/arch`, the `wasm32v1-none` build |
+| The runtime crates are `no_std` and forbid `unsafe` (G1) | checked | `#![forbid(unsafe_code)]`, `orbinum-arch` (`forbid_unsafe`), the `wasm32v1-none` build |
 
 ## Evidence
 

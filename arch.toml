@@ -22,6 +22,3 @@ layers = { config = 1, common = 2, unshield = 3, transfer = 3, samples = 4 }
 allow-unsafe = true
 layers = { api = 1, bindings = 2 }
 untested = ["src/bindings/"]
-
-[crates."crates/arch"]
-layers = { policy = 1, source = 1, rules = 2, check = 3 }

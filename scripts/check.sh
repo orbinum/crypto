@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What "ready to commit" means for this workspace (docs/development/architecture.md, Checking):
-# one version across Cargo and npm, formatting, Clippy with warnings as errors, every test
-# (the architecture tests of crates/arch included), the independent soundness recalculation,
+# one version across Cargo and npm, formatting, the architecture rules (orbinum-arch over
+# arch.toml), Clippy with warnings as errors, every test, the independent soundness recalculation,
 # the SMT check when cvc5 is installed,
 # the no_std build of the crates the runtime uses, and the npm package, loaded in Node against the
 # vectors when node is installed. Stops at the first failure.
@@ -14,6 +14,12 @@ bash scripts/check-version.sh
 echo "== fmt"
 cargo fmt --all -- --check
 
+echo "== architecture (orbinum-arch, arch.toml)"
+if ! command -v orbinum-arch > /dev/null; then
+  echo "orbinum-arch is missing: cargo install orbinum-arch --version 0.2.0 --locked" >&2
+  exit 1
+fi
+orbinum-arch
 echo "== clippy"
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 

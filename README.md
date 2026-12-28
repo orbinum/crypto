@@ -29,7 +29,6 @@ Status: testnet. Version 0.3.1: the node pins its tag and wallets install
 | `orbinum-memo` | yes (+ `alloc`) | encrypted memos: hash-ratchet channels, tagged memos, X-Wing handshakes |
 | `orbinum-air` | yes (+ `alloc`) | the unshield, unshield-call and transfer (2/4/8) AIRs on Plonky3, their pinned parameters, `prove` and `verify` |
 | `orbinum-wasm` | no | the npm package `@orbinum/crypto` for the wallets |
-| `orbinum-arch` | no | the architecture rules, written as tests (not shipped) |
 
 Dependencies point one way: `primitives → keys → memo → air → wasm`, with `air`
 depending on `primitives` only.
@@ -58,7 +57,7 @@ depending on `primitives` only.
 ### Development: working on it
 
 - [Architecture](docs/development/architecture.md): the rules every crate follows, which
-  `crates/arch` enforces.
+  `orbinum-arch` enforces over `arch.toml`.
 - [Building and testing](docs/development/building-and-testing.md): toolchain, commands,
   `scripts/check.sh`, measurements.
 - [CI, releases and repository protection](docs/development/releasing.md): versioning, the

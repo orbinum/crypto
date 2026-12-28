@@ -2,7 +2,9 @@
 
 The rules every crate of this workspace follows. They are the conventions of Orbinum's
 TypeScript repositories (`wallet`, `wallet-sdk`, `ts-protocol`) carried over to Rust, and
-`crates/arch` enforces them with tests: a rule that is not checked drifts.
+[`orbinum-arch`](https://github.com/orbinum/rust-arch) enforces them over the crates
+`arch.toml` lists: a rule that is not checked drifts. Install it with
+`cargo install orbinum-arch --version 0.2.0 --locked` and run `orbinum-arch` at the root.
 
 ## Crate anatomy
 
@@ -49,7 +51,7 @@ attributes, `mod` declarations and `pub use` re-exports. The header is the map o
 folder: one line per file, saying what it holds.
 
 **Layers point one way.** Inside a crate, layers build bottom-up and each imports only
-from those below it (`crates/arch` holds each crate's ranking). Across crates, the
+from those below it (`arch.toml` holds each crate's ranking). Across crates, the
 dependency graph is
 `primitives → keys → memo → air → wasm`, with `air` depending on `primitives` only.
 When a lower layer needs something from a higher one, the abstraction is in the wrong

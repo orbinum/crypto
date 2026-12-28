@@ -1,5 +1,5 @@
 //! The unit tests of `orbinum-wasm`, one file per source file of `api`. The
-//! bindings only run inside wasm (`crates/arch` exempts them): the npm package's own
+//! bindings only run inside wasm (`arch.toml` exempts them): the npm package's own
 //! tests run them. Every function is checked against the crate it forwards to, and
 //! every refusal by its message, the text a JS `Error` carries.
 //!

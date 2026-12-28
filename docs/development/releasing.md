@@ -24,10 +24,11 @@ CI runs on every pull request to `main` and every push to `main`:
 |---|---|
 | Format | `cargo fmt --check` |
 | Version | Cargo and npm declare one version |
+| Architecture | `orbinum-arch` 0.2.0 over the crates `arch.toml` lists |
 | Clippy | every target and feature, warnings as errors |
-| Test | every test in release, including the architecture tests and the vectors, then the pinned proofs, the soundness recalculation and the SMT check |
+| Test | every test in release, including the vectors, then the pinned proofs, the soundness recalculation and the SMT check |
 | no_std (runtime) | the crates the runtime builds, for `wasm32v1-none` |
-| Build package | builds `@orbinum/crypto`, packs it and uploads the tarball, the wasm and their checksums. It publishes nothing. |
+| Build package | builds `@orbinum/crypto`, loads it in Node against the memo vectors, packs it and uploads the tarball, the wasm and their checksums. It publishes nothing. |
 | Dependencies | `cargo deny check`: advisories, licences, bans and sources, as [`deny.toml`](../../deny.toml) sets them |
 | **All Checks Passed** | the result of every job above; the one status `main` requires |
 
@@ -61,7 +62,7 @@ A release is a version bump that passed CI on `main`, then tagged:
    ```
 
 ```
-Push to main:  CI: Format · Version · Clippy · Test · no_std · Build package · Dependencies
+Push to main:  CI: Format · Version · Architecture · Clippy · Test · no_std · Build package · Dependencies
                      └─ All Checks Passed
 Tag vX.Y.Z:    Release: 1. Verify the tag ─▶ 2. GitHub release ─▶ 3. npm publish
 ```

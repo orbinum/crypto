@@ -23,8 +23,10 @@ scripts/check.sh                                  # everything below
 `scripts/check.sh` is what "ready to commit" means:
 - one version across Cargo and npm (`scripts/check-version.sh`);
 - formatting (`cargo fmt --check`);
+- the architecture rules (`orbinum-arch` over `arch.toml`; it stops if the binary is
+  missing);
 - Clippy on every target and feature, with warnings as errors;
-- every test, including the architecture tests;
+- every test;
 - the pinned proofs: the sequential prover the wallet ships must reproduce
   byte-identical proofs (parallel proofs differ);
 - the soundness recalculation (`scripts/soundness.py`): the proven bits recomputed apart
@@ -49,7 +51,8 @@ Each crate's tests follow [the architecture](architecture.md):
 | `tests/e2e/` | whole flows: a proof from the prover accepted by the verifier, malformed proofs refused, memos sealed and opened end to end, the pinned [vectors](../protocol/test-vectors.md) |
 | `tests/support/` | shared fixtures |
 
-`crates/arch` holds the architecture rules, written as tests over every crate's sources.
+`orbinum-arch` checks the architecture rules over every crate `arch.toml` lists (see
+[architecture](architecture.md)).
 
 ## Constraint necessity
 

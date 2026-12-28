@@ -40,6 +40,19 @@ jobs:
             - name: Cargo and npm declare one version
               run: bash scripts/check-version.sh
 
+    # The architecture rules (docs/development/architecture.md) over the crates arch.toml
+    # lists, with orbinum-arch at an exact version.
+    arch:
+        name: Architecture
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - name: Install the pinned toolchain
+              run: rustup toolchain install && rustup show active-toolchain
+            - name: Install orbinum-arch
+              run: cargo install orbinum-arch --version 0.2.0 --locked
+            - run: orbinum-arch
+
     clippy:
         name: Clippy
         runs-on: ubuntu-latest
@@ -63,7 +76,7 @@ jobs:
               with:
                   save-if: ${{ github.ref == 'refs/heads/main' }}
             # Release: production-parameter proofs are slow in debug. Includes the
-            # architecture tests (crates/arch) and the pinned vectors.
+            # pinned vectors.
             - name: Every test
               run: cargo test --release --workspace --all-features --locked
             # The sequential prover the wallet ships must reproduce the pinned proofs
@@ -146,7 +159,7 @@ jobs:
     all-checks:
         name: All Checks Passed
         runs-on: ubuntu-latest
-        needs: [fmt, version, clippy, test, no-std, package, deny]
+        needs: [fmt, version, arch, clippy, test, no-std, package, deny]
         if: always()
         steps:
             # Names the job and its actual result: a cancelled job is a superseded run,
@@ -157,6 +170,7 @@ jobs:
                   for job in \
                     fmt:${{ needs.fmt.result }} \
                     version:${{ needs.version.result }} \
+                    arch:${{ needs.arch.result }} \
                     clippy:${{ needs.clippy.result }} \
                     test:${{ needs.test.result }} \
                     no-std:${{ needs.no-std.result }} \

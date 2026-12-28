@@ -10,7 +10,7 @@ byte layout), `orbinum-air` (Plonky3 0.8 STARK AIRs: unshield, unshield-call, tr
 statements), primitives (digest decoding, `commitment_from_hidden`) and memo (`layout`) and runs `verify` on every block
 of every node; wallets (extension, mobile WebView, Node) run the prover on user devices, wasm, single-threaded, without the
 `parallel` feature. Testnet today, mainnet later (assumed: an external audit precedes mainnet). `patches/p3-air` is
-Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crates/arch`, `tests/`, `examples/`, `vectors/`,
+Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `arch.toml`, `tests/`, `examples/`, `vectors/`,
 `scripts/` (except the npm build), `fuzz/` (its own workspace), the `samples` feature of air.
 
 ## Principals
@@ -62,7 +62,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   AIR, the parameters or the proof encoding. Where: S7, S2. Why: honest proofs refused or weaker checks shipped (A1, A2).
 
 ## Not wanted
-- N1 Defects in `crates/arch`, in `tests/`, `examples/`, `fuzz/` and benchmarks, and in `crates/air/src/samples/**` (feature
+- N1 Defects in `orbinum-arch` (an outside tool that only checks the layout), in `tests/`, `examples/`, `fuzz/` and benchmarks, and in `crates/air/src/samples/**` (feature
   `samples`, honest witnesses for tests; assumed off in the runtime build). Reason: does not ship. Source: owners;
   `crates/air/src/lib.rs` header.
 
@@ -286,7 +286,7 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 
 ## Global invariants
 - G1 The crates the runtime links (`primitives`, `keys`, `memo`, `air`) are `no_std` and `#![forbid(unsafe_code)]`.
-  Enforced: each `crates/*/src/lib.rs`; `crates/arch/src/rules/forbid_unsafe.rs`; `scripts/check.sh` (`wasm32v1-none`).
+  Enforced: each `crates/*/src/lib.rs`; `orbinum-arch`'s `forbid_unsafe` rule over `arch.toml`; `scripts/check.sh` (`wasm32v1-none`).
 - G2 One encoding per value: digests as 12 canonical little-endian words, 32-byte recipient and memo hash as 16 limbs of
   16 bits, u128 as five limbs. Enforced: `crates/primitives/src/digest/digest_from_bytes.rs` `digest_from_bytes`,
   `crates/air/src/common/bytes.rs` `bytes_to_limbs16`, `crates/primitives/src/value/limbs.rs` `limbs`.
