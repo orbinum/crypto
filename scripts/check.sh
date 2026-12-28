@@ -3,7 +3,8 @@
 # one version across Cargo and npm, formatting, Clippy with warnings as errors, every test
 # (the architecture tests of crates/arch included), the independent soundness recalculation,
 # the SMT check when cvc5 is installed,
-# the no_std build of the crates the runtime uses, and the npm package. Stops at the first failure.
+# the no_std build of the crates the runtime uses, and the npm package, loaded in Node against the
+# vectors when node is installed. Stops at the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,11 +31,16 @@ else
 fi
 
 echo "== no_std (wasm32v1-none): the crates the node's runtime builds"
-for crate in orbinum-primitives orbinum-memo orbinum-air; do
+for crate in orbinum-primitives orbinum-keys orbinum-memo orbinum-air; do
   cargo build --release -p "$crate" --target wasm32v1-none
 done
 
 echo "== npm package (@orbinum/crypto)"
 bash scripts/build-wasm.sh
+if command -v node > /dev/null; then
+  node scripts/smoke-wasm.mjs
+else
+  echo "== npm package smoke test skipped: no node"
+fi
 
 echo "== ready"

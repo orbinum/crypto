@@ -3,6 +3,7 @@
 //! not hold (a blinding or asset at or above p) is refused as such.
 
 use orbinum_memo::{tagged, ChainKey, NotePlaintext};
+use orbinum_primitives::{digest_from_bytes, Hasher};
 use orbinum_wasm::api::{self, Error};
 use serde_json::json;
 
@@ -19,14 +20,13 @@ fn a_note_is_its_plaintext() {
         asset: 3,
         blinding: [0x11; 48],
     };
-    let leaf: [u8; 48] =
-        hex::decode(api::note_commitment("9", 3, &hex48(9), &"11".repeat(48)).unwrap())
-            .unwrap()
-            .try_into()
-            .unwrap();
+    let owner = digest_from_bytes(&hex::decode(hex48(9)).unwrap().try_into().unwrap()).unwrap();
+    let message = ChainKey([0x44; 32]).message(1);
     assert_eq!(
         seal(json!({ "value": "9", "asset": 3, "blinding": "11".repeat(48) })).unwrap(),
-        tagged::seal(&ChainKey([0x44; 32]).message(1), &leaf, &plain).to_vec()
+        tagged::seal(&Hasher::new(), &message, &owner, &plain)
+            .unwrap()
+            .to_vec()
     );
 }
 

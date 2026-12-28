@@ -9,7 +9,7 @@
 //! hidden = C(owner, blinding)
 //! cm     = C(hdr(value, asset), hidden)   hdr = [NOTE, v0..v4, asset, 0…]
 //! nk     = C(tag(NK), sk)
-//! nf     = C(C([NF, pos, 0…], cm), nk) pos: the note's leaf index
+//! nf     = C(C([NF, pos, tree, 0…], cm), nk) the leaf's position and tree
 //! node   = C(left, right)                 depth 20
 //! view   = C(tag(VIEW), sk)
 //! call   = C(view, [CALL, index, 0…])     a call account: its first 20 bytes

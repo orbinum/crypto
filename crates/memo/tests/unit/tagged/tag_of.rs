@@ -4,18 +4,21 @@
 use orbinum_memo::layout::*;
 use orbinum_memo::{tagged, ChainKey};
 
-use crate::support::{note_of, CM};
+use crate::support::{bundle, hasher, note_of, root};
 
 #[test]
 fn it_reads_the_tag_of_a_tagged_memo() {
-    let message = ChainKey::open(&[4u8; 32]).message(0);
-    let memo = tagged::seal(&message, &CM, &note_of(1));
+    let message = ChainKey::open(&[4u8; 32]).message(1);
+    let owner = bundle(&root(1), 0).owner;
+    let memo = tagged::seal(hasher(), &message, &owner, &note_of(1)).unwrap();
     assert_eq!(tagged::tag_of(&memo), Some(message.tag));
 }
 
 #[test]
 fn anything_else_has_no_tag() {
-    let memo = tagged::seal(&ChainKey::open(&[4u8; 32]).message(0), &CM, &note_of(1));
+    let message = ChainKey::open(&[4u8; 32]).message(1);
+    let owner = bundle(&root(1), 0).owner;
+    let memo = tagged::seal(hasher(), &message, &owner, &note_of(1)).unwrap();
     let mut other = memo;
     other[0] = FORMAT_HANDSHAKE;
     assert_eq!(tagged::tag_of(&other), None);

@@ -28,7 +28,7 @@ pub fn open_handshake(
     let Some(o) = handshake::open(&r.kem_key(account_index), &cm, memo) else {
         return Ok(None);
     };
-    if note_cm(&o.note, &owner).ok() != Some(cm) {
+    if note_cm(&o.note, &owner) != Some(cm) {
         return Ok(None);
     }
     Ok(Some(to_json(&OpenedJson {

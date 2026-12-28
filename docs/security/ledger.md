@@ -49,15 +49,15 @@ SOUNDNESS.md) and the pool's checks (P, below).
 
 | # | Check | Where (node) |
 |---|---|---|
-| P1 | `shield` computes `cm` itself from the amount it moved into the pool account and the given `hidden`, which must be canonical and non-zero. No proof is involved. | `engine/operations/deposit/shield.rs`, `shield_request.rs` |
-| P2 | Each input's `(root, tree)` must be a root that tree accepts. A root is never accepted for another tree. | `engine/merkle/storage/known_roots.rs` |
-| P3 | Each nullifier must be canonical, non-zero, absent from the set and unique within the extrinsic. All of them are inserted before the dispatch ends. | `operations/spend/*/validate.rs`, `engine/state/ledger/nullifiers.rs` |
-| P4 | The statement is built from the extrinsic's fields. The chain derives the recipient of a bound spend, and the chain id is the genesis hash. | `operations/spend/*/*_request.rs`, `zk-verifier` `chain_id.rs` |
-| P5 | An exit needs `amount ≠ 0`, a native asset, and notes backing `amount + fee`: the ledger less the fees pending (`note_backed`). A transfer needs them to back its fee. The fee must cover the spend's price. | `operations/spend/unshield/validate.rs`, `operations/spend/transfer/validate.rs`, `assets/rules.rs`, `state/ledger/pending_fees.rs` |
-| P6 | The ledger moves with every operation: up on a shield, down on an exit, down by the absorbed fee. Native solvency (`ledger + ED ≤ pool balance`) is checked after each fee settlement. | `engine/state/ledger/*.rs`, `operations/fees/settle_fee.rs` |
-| P7 | A spend names an anchor block and a deadline. The anchor must be a recent block of this chain, and the spend expires within `MaxSpendLifetime`. | `operations/spend/common/window_check.rs` |
+| P1 | `shield` computes `cm` itself from the amount it moved into the pool account and the given `hidden`, which must be canonical and non-zero. No proof is involved. | `src/engine/operations/deposit/shield.rs`, `shield_request.rs` |
+| P2 | Each input's `(root, tree)` must be a root that tree accepts. A root is never accepted for another tree. | `src/engine/merkle/storage/known_roots.rs` |
+| P3 | Each nullifier must be canonical, non-zero, absent from the set and unique within the extrinsic. All of them are inserted before the dispatch ends. | `src/engine/operations/spend/*/validate.rs`, `src/engine/state/ledger/nullifiers.rs` |
+| P4 | The statement is built from the extrinsic's fields. The chain derives the recipient of a bound spend, and the chain id is the genesis hash. | `src/engine/operations/spend/*/*_request.rs`, `zk-verifier` `src/engine/chain/chain_id.rs` |
+| P5 | An exit needs `amount ≠ 0`, a native asset, and notes backing `amount + fee`: the ledger less the fees pending (`note_backed`). A transfer needs them to back its fee. The fee must cover the spend's price. | `src/engine/operations/spend/unshield/validate.rs`, `src/engine/operations/spend/transfer/validate.rs`, `src/engine/operations/assets/rules.rs`, `src/engine/state/ledger/pending_fees.rs` |
+| P6 | The ledger moves with every operation: up on a shield, down on an exit, down by the absorbed fee. Native solvency (`ledger + ED ≤ pool balance`) is checked after each fee settlement. | `src/engine/state/ledger/*.rs`, `src/engine/operations/fees/settle_fee.rs` |
+| P7 | A spend names an anchor block and a deadline. The anchor must be a recent block of this chain, and the spend expires within `MaxSpendLifetime`. | `src/engine/operations/spend/common/window_check.rs` |
 | P8 | A failed check after verification undoes the whole dispatch, nullifiers and leaves included. | FRAME's storage layer per dispatch |
-| P9 | A pool reset clears every accepted root before it clears the nullifier set, and refuses spends while it runs. | `engine/state/migrations`, `engine/state/lifecycle/reset.rs` |
+| P9 | A pool reset clears every accepted root before it clears the nullifier set, and refuses spends while it runs. | `src/engine/state/migrations`, `src/engine/state/lifecycle/reset.rs` |
 
 ## C1 Supply
 
@@ -131,9 +131,6 @@ The pool's checks P1–P9 add no assumption. They are deterministic and run on e
 
 ## Limits
 
-- **A spend with zero fee skips the solvency check.** The fee settlement returns early
-  when `fee = 0`, so no solvency check follows. That is reachable only when a spend's
-  price is zero. Supply still holds (C1), but the safety check does not run.
 - **No on-chain check that the ledger equals the notes.** Only the proofs and the
   induction above give C1. The chain checks solvency and the exits.
 - **Issued assets** rest on their issuing pallet (C1).

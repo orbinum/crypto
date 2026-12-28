@@ -9,7 +9,7 @@
 //!    `[NOTE, LIMB, asset, 0]` and its commitment is CM; a real input's tree folds
 //!    to ROOT_i; the nullifier key permutation hashes `tag(NK) ‖ SK` to NK; POS
 //!    rebuilds the leaf's position from the input's Merkle bits; the nullifier
-//!    `C(C([NF, POS, 0…], CM), NK)` is public for every input, a dummy's too;
+//!    `C(C([NF, POS, TREE, 0…], CM), NK)` is public for every input, a dummy's too;
 //!    NZ = 1 iff LIMB ≠ 0;
 //! 6. per output: `C(hdr(LIMB), hidden_j) == CM_j`, `hidden_j` free;
 //! 7. Merkle levels;

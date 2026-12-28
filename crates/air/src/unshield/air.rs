@@ -8,7 +8,7 @@
 //! 6. the spent note's commitment is CM;
 //! 7. the Merkle levels fold CM to the public root;
 //! 8. the nullifier key row hashes `tag(NK) ‖ SK` to NK; POS rebuilds the leaf's
-//!    position from the Merkle bits, and the nullifier is `C(C([NF, POS, 0…], CM), NK)`
+//!    position from the Merkle bits, and the nullifier is `C(C([NF, POS, TREE, 0…], CM), NK)`
 //!    and public;
 //! 9. NZ = 1 iff there is change; with change the public change commitment is
 //!    the computed one, without it is zero;

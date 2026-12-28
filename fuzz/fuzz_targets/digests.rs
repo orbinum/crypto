@@ -2,7 +2,8 @@
 //! words and encodes back to the same bytes; a commitment from a hidden owner, a note header,
 //! a call block, a Merkle root over any path and a value from any limbs return without
 //! panicking, and limbs that give a value are that value's only limbs (threat model I28,
-//! I29, W2, W7).
+//! I29, W2, W7). Bytes that are not a digest still reach every other check, over the zero
+//! digest, so random input exercises them all.
 
 #![no_main]
 
@@ -12,7 +13,9 @@ use orbinum_fuzz::fixtures::hasher;
 use orbinum_primitives::merkle::{position, root, PathStep};
 use orbinum_primitives::note::commitment_from_hidden;
 use orbinum_primitives::value::{from_limbs, limbs};
-use orbinum_primitives::{call, digest_from_bytes, digest_to_bytes, DIGEST_BYTES, F};
+use orbinum_primitives::{
+    call, digest_from_bytes, digest_to_bytes, DIGEST_BYTES, DIGEST_ELEMS, F,
+};
 use p3_field::PrimeCharacteristicRing;
 
 #[derive(Arbitrary, Debug)]
@@ -27,25 +30,26 @@ struct Input {
 
 fuzz_target!(|input: Input| {
     let h = hasher();
-    let Ok(d) = digest_from_bytes(&input.bytes) else {
-        return;
+    let d = match digest_from_bytes(&input.bytes) {
+        Ok(d) => {
+            assert_eq!(
+                digest_to_bytes(&d),
+                input.bytes,
+                "two encodings of one digest"
+            );
+            d
+        }
+        Err(_) => [F::ZERO; DIGEST_ELEMS],
     };
-    assert_eq!(
-        digest_to_bytes(&d),
-        input.bytes,
-        "two encodings of one digest"
-    );
     let _ = commitment_from_hidden(h, input.value, input.asset, &d);
     let _ = call::call_block(input.index);
     if input.path.len() <= 64 {
         let path: Vec<PathStep> = input
             .path
             .iter()
-            .filter_map(|(b, right)| {
-                digest_from_bytes(b).ok().map(|sibling| PathStep {
-                    sibling,
-                    right: *right,
-                })
+            .map(|(b, right)| PathStep {
+                sibling: digest_from_bytes(b).unwrap_or([F::ZERO; DIGEST_ELEMS]),
+                right: *right,
             })
             .collect();
         let _ = root(h, &d, &path);

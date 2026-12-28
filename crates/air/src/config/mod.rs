@@ -1,4 +1,4 @@
-//! The STARK configuration: at least 132 proven bits (D3b, D11).
+//! The STARK configuration: at least 132 proven bits under the DKT26 bound (D3b, D11).
 //!
 //! ```text
 //! params     the FRI settings every proof is made with, and the trace height they need
@@ -36,6 +36,7 @@ pub use params::{
 };
 pub use security::{security, SecurityBits};
 pub use stark::{
-    config, prover_seeds, transcript, Challenge, Config, Proof, COLLISION_BITS, DIGEST_WORDS,
-    EXT_DEGREE, MODULUS_BITS, NUM_RANDOM_CODEWORDS, SALT_ELEMS,
+    prover_config, prover_seeds, transcript, verifier_config, Challenge, Config, Proof,
+    ProverSeeds, COLLISION_BITS, DIGEST_WORDS, EXT_DEGREE, MODULUS_BITS, NUM_RANDOM_CODEWORDS,
+    SALT_ELEMS,
 };

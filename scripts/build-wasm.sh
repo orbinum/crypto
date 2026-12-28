@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TARGET_DIR="${CARGO_TARGET_DIR:-target}"
-cargo build --release -p orbinum-wasm --target wasm32-unknown-unknown
+cargo build --release --locked -p orbinum-wasm --target wasm32-unknown-unknown
 rm -rf crates/wasm/pkg
 wasm-bindgen --target web --out-dir crates/wasm/pkg --out-name orbinum_crypto \
   "$TARGET_DIR/wasm32-unknown-unknown/release/orbinum_wasm.wasm"

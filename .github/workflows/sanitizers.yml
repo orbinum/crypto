@@ -53,6 +53,6 @@ jobs:
                   key: asan
                   save-if: ${{ github.ref == 'refs/heads/main' }}
             - name: Primitives, memos, keys and the wasm API
-              run: cargo +nightly test $SANITIZE -p orbinum-primitives -p orbinum-memo -p orbinum-keys -p orbinum-wasm
+              run: cargo +nightly test $SANITIZE --locked -p orbinum-primitives -p orbinum-memo -p orbinum-keys -p orbinum-wasm
             - name: The AIRs
-              run: cargo +nightly test $SANITIZE -p orbinum-air --features samples --test unit --test e2e -- --skip smt_specs --skip constraint_necessity
+              run: cargo +nightly test $SANITIZE --locked -p orbinum-air --features samples --test unit --test e2e -- --skip smt_specs --skip constraint_necessity

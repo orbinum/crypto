@@ -1,8 +1,7 @@
-//! `config`: the configuration of one AIR on one chain. Its transcript starts from
-//! `transcript` (the AIR's name, the settings, the chain's id); the prover's seeds
-//! (`prover_seeds`, never raw entropy) mask it: the first 32 bytes seed the leaf
-//! salts, the last 32 the FRI masks. The verifier never draws randomness, so it
-//! passes zeros.
+//! `config`: the configuration of one AIR on one chain, the one `prover_config` and
+//! `verifier_config` build. Its transcript starts from `transcript` (the AIR's name, the
+//! settings, the chain's id); `seeds` mask it: the first 32 bytes seed the leaf salts, the
+//! last 32 the FRI masks.
 
 use p3_fri::HidingFriPcs;
 use p3_uni_stark::StarkConfig;
@@ -17,7 +16,7 @@ use super::transcript::transcript;
 use crate::config::params::{FriSettings, CHAIN_ID_BYTES, PROVER_ENTROPY_BYTES};
 use crate::config::sha3::{Sha3_256, Sha3_384};
 
-pub fn config(
+pub(super) fn config(
     s: &FriSettings,
     air_id: &str,
     chain: &[u8; CHAIN_ID_BYTES],

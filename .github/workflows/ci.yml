@@ -97,7 +97,7 @@ jobs:
             # The crates the node's runtime builds, for the target it builds them for.
             - name: wasm32v1-none
               run: |
-                  for crate in orbinum-primitives orbinum-memo orbinum-air; do
+                  for crate in orbinum-primitives orbinum-keys orbinum-memo orbinum-air; do
                     cargo build --release --locked -p "$crate" --target wasm32v1-none
                   done
 
@@ -108,18 +108,15 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-              with:
-                  save-if: ${{ github.ref == 'refs/heads/main' }}
-                  cache-bin: true
+            # No cache: the package a release publishes is built from source and the lockfile only.
             # Must match the wasm-bindgen crate exactly (crates/wasm/Cargo.toml).
             - name: Install wasm-bindgen-cli
-              run: |
-                  if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.100" ]; then
-                    cargo install wasm-bindgen-cli --version 0.2.100 --locked --force
-                  fi
+              run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
             - name: Build @orbinum/crypto
               run: bash scripts/build-wasm.sh
+            # The wasm the package ships, loaded in Node and checked against vectors/memo.json.
+            - name: Smoke-test @orbinum/crypto
+              run: node scripts/smoke-wasm.mjs
             # The tarball the release attaches: this exact build, never a rebuild.
             - name: Pack
               run: |

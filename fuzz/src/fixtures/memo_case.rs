@@ -41,7 +41,7 @@ pub fn memo_case() -> &'static MemoCase {
             handshake_cm,
             handshake_note,
             bob,
-            outgoing_secret: account::outgoing_secret(&alice, 0, 0),
+            outgoing_secret: *account::outgoing_secret(&alice, 0, 0),
         }
     })
 }

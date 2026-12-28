@@ -15,7 +15,7 @@ identically in both repositories. It also installs the targets the crates ship t
 
 ```sh
 cargo test --release --workspace --all-features   # every test; release, because production-parameter proofs are slow in debug
-cargo build --release -p orbinum-air --target wasm32v1-none   # what the runtime builds (also primitives, memo)
+cargo build --release -p orbinum-air --target wasm32v1-none   # what the runtime builds (also primitives, keys, memo)
 scripts/build-wasm.sh                             # @orbinum/crypto into crates/wasm/pkg
 scripts/check.sh                                  # everything below
 ```
@@ -29,9 +29,11 @@ scripts/check.sh                                  # everything below
   byte-identical proofs (parallel proofs differ);
 - the soundness recalculation (`scripts/soundness.py`): the proven bits recomputed apart
   from `p3-security`, which must agree with it and reach 132;
+- the SMT check (`smt_specs`), when cvc5 is installed (`CVC5` or on the path);
 - the `no_std` build for `wasm32v1-none` of the crates the runtime uses
-  (`orbinum-primitives`, `orbinum-memo` and `orbinum-air`);
-- the npm package build.
+  (`orbinum-primitives`, `orbinum-keys`, `orbinum-memo` and `orbinum-air`);
+- the npm package build, then `scripts/smoke-wasm.mjs`, which loads it in Node and checks
+  it against `vectors/memo.json`, when node is installed.
 
 It stops at the first failure. CI runs the same checks, plus `cargo deny check` (see
 [CI and releases](releasing.md)); run that one locally with
@@ -126,7 +128,7 @@ cargo +nightly test $ASAN -p orbinum-air --features samples --test unit --test e
 ```
 
 It takes about ten minutes. CI runs it when the code or the lockfile changes
-(`.github/workflows/sanitizers.yml`). Miri is not used: it interprets a Poseidon2
+(`.github/workflows/sanitizers.yml`). Miri is not used: it interprets a Poseidon1
 permutation slowly enough that the suite would take days, and it runs Plonky3's portable
 path, not the SIMD code that ships.
 

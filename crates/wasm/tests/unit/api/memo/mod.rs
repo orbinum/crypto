@@ -15,14 +15,12 @@
 //! open_tagged      its note at its own index only
 //! outgoing_tag     the tag a handshake carries for its sender
 //! seal_handshake   the memo crate's handshake, and a bundle or address refused
-//! open_handshake   the recipient's opening, nothing for anyone else
-//! open_outgoing    the sender's recovery, nothing at another index
-//! forged_handshake a handshake whose note does not commit to its leaf, for both openers
+//! open_handshake   the recipient's opening, nothing for anyone else or a forged note
+//! open_outgoing    the sender's recovery, nothing at another index or for a forged note
 //! ```
 
 mod channel;
 mod channel_tags;
-mod forged_handshake;
 mod from_plaintext;
 mod memo_format;
 mod memo_tag;

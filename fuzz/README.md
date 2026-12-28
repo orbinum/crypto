@@ -14,14 +14,14 @@ property:
 | Target | Input | Property |
 |---|---|---|
 | `proof_unshield` | proof bytes for an honest unshield and call statement | only the honest proof verifies |
-| `proof_transfer` | proof bytes for an honest 2 → 2 transfer | only the honest proof verifies |
+| `proof_transfer` | proof bytes for an honest transfer of each shape | only that shape's honest proof verifies; no proof verifies another shape's statement |
 | `proof_wire` | proof bytes | a decoded proof encodes back to the same bytes |
-| `statement_binding` | changes to an honest statement or the chain id | the honest proof never verifies a changed statement |
+| `statement_binding` | changes to an honest unshield or 2 → 2 transfer statement, or the chain id | the honest proof never verifies a changed statement |
 | `statements` | any statement, chain id and short proof | a statement `public_values` refuses never verifies |
 | `digests` | digests, values, assets, Merkle paths, limbs | a digest decodes only from canonical words and encodes back |
 | `memos` | memo bytes | only what was sealed opens, to the sealed note; a decoded note encodes back |
 | `addresses` | `orbpq1` text and bundle bytes | each decodes only from the form its encoder writes |
-| `keys` | X-Wing keys and ciphertexts, ML-DSA-44 keys and signatures | every check returns |
+| `keys` | X-Wing keys and ciphertexts, ML-DSA-44 keys and signatures | every check returns; a made-up signature never verifies |
 
 The fixtures in `src/fixtures/` are built once per process: an honest proof of each kind from
 the `samples` witnesses, and the memos, addresses and bundles `vectors/` pins with the keys
@@ -41,8 +41,8 @@ cargo +nightly fuzz run -O proof_unshield -- -max_total_time=600 -fork=4
 cargo +nightly fuzz list                        # every target
 ```
 
-`-O` builds with optimisations and debug assertions, so arithmetic overflow panics as it
-would in a debug build. A crash is written under `artifacts/<target>/`; replay it with
+`-O` builds with optimisations; the release profile in `Cargo.toml` keeps debug assertions
+and overflow checks on, so arithmetic overflow panics as it would in a debug build. A crash is written under `artifacts/<target>/`; replay it with
 `cargo +nightly fuzz run -O <target> artifacts/<target>/<file>`. `corpus/`, `artifacts/` and
 `coverage/` are not committed.
 

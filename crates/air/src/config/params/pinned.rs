@@ -1,14 +1,15 @@
 //! What every production proof is made with.
 //!
-//! `PARAMS`: at least `MIN_PROVEN_BITS` (132) proven bits for every AIR at its
-//! height: 135 for the unshield, the call and the 2 → 2 transfer, 134 for the 4 → 4
-//! and 8 → 8, whose taller traces lose a bit in the commit phase. Grinding buys the
-//! margin over 128: 16 bits in the batch, query and out-of-domain phases, 8 in each
-//! commit round. Changing any field changes every proof.
+//! `PARAMS`: at least `MIN_PROVEN_BITS` (132) proven bits for every AIR at its height
+//! under the DKT26 bound, 128 to 131 under BCHKS25: 135 for the unshield, the call and
+//! the 2 → 2 transfer, 134 for the 4 → 4 and 8 → 8, whose taller traces lose a bit in
+//! the commit phase. Grinding buys the margin over 128: 16 bits in the batch, query and
+//! out-of-domain phases, 8 in each commit round. Changing any field changes every
+//! proof.
 //!
-//! The settings also keep the proof zero-knowledge (`zk_budget_holds`, checked at
-//! compile time): the queries never open more points of a mask than it has degrees
-//! of freedom.
+//! The settings also keep the proof zero-knowledge by a conservative count
+//! (`zk_budget_holds`, asserted at compile time): the queries never open more points of a
+//! mask than it has degrees of freedom.
 //!
 //! `PROVER_ENTROPY_BYTES`: the randomness of one proof, two 32-byte seeds (leaf
 //! salts, FRI masks). The prover takes it from its caller, which draws it from a

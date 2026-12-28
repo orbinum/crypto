@@ -67,14 +67,14 @@ fn every_key_is_shake256_of_its_label_the_root_and_its_parts() {
             );
             let mut outgoing = [0u8; 32];
             sub(labels::OUTGOING, &[&a, &i], &mut outgoing);
-            assert_eq!(root.outgoing_secret(account, index), outgoing);
+            assert_eq!(*root.outgoing_secret(account, index), outgoing);
             let mut eseed = [0u8; ENCAPSULATION_SEED_BYTES];
             sub(
                 labels::ENCAPSULATION,
                 &[&a, &i, recipient.as_bytes()],
                 &mut eseed,
             );
-            assert_eq!(root.encapsulation_seed(account, index, &recipient), eseed);
+            assert_eq!(*root.encapsulation_seed(account, index, &recipient), eseed);
         }
         let mut kem = [0u8; 32];
         sub(labels::KEM, &[&a], &mut kem);
@@ -87,7 +87,7 @@ fn every_key_is_shake256_of_its_label_the_root_and_its_parts() {
         );
         let mut channel = [0u8; 32];
         sub(labels::SELF_CHANNEL, &[&a], &mut channel);
-        assert_eq!(root.self_channel_seed(account), channel);
+        assert_eq!(*root.self_channel_seed(account), channel);
     }
 }
 

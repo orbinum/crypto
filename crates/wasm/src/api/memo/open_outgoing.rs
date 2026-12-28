@@ -6,7 +6,6 @@
 
 use orbinum_memo::{account, handshake};
 use orbinum_primitives::{digest_from_bytes, DIGEST_BYTES};
-use zeroize::Zeroizing;
 
 use super::from_plaintext::note_json;
 use super::note_cm::note_cm;
@@ -24,11 +23,7 @@ pub fn open_outgoing(
     memo: &[u8],
 ) -> Result<Option<String>> {
     let cm = bytes::<DIGEST_BYTES>(commitment, "commitment")?;
-    let out = Zeroizing::new(account::outgoing_secret(
-        &root(root_bytes)?,
-        account_index,
-        index,
-    ));
+    let out = account::outgoing_secret(&root(root_bytes)?, account_index, index);
     let Some(sent) = handshake::open_outgoing(&out, &cm, memo) else {
         return Ok(None);
     };
@@ -38,7 +33,7 @@ pub fn open_outgoing(
     let Ok(owner) = digest_from_bytes(&sent.owner) else {
         return Ok(None);
     };
-    if note_cm(&n, &owner).ok() != Some(cm) {
+    if note_cm(&n, &owner) != Some(cm) {
         return Ok(None);
     }
     Ok(Some(to_json(&SentJson {

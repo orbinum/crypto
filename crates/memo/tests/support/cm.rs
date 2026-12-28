@@ -1,6 +1,12 @@
-//! `CM`: a commitment the tests seal and open under when the note behind it does not
-//! matter; `vectors` seals under real commitments.
+//! `cm`: the commitment of `note` to `owner`, the one the sealers bind a memo to and
+//! the one the leaf of that note holds.
 
-use orbinum_primitives::DIGEST_BYTES;
+use orbinum_memo::NotePlaintext;
+use orbinum_primitives::{Digest, DIGEST_BYTES};
 
-pub const CM: [u8; DIGEST_BYTES] = [0x5c; DIGEST_BYTES];
+use super::hasher::hasher;
+
+pub fn cm(owner: &Digest, note: &NotePlaintext) -> [u8; DIGEST_BYTES] {
+    note.commitment(hasher(), owner)
+        .expect("a note a leaf can hold")
+}

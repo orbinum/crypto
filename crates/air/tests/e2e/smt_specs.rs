@@ -26,7 +26,7 @@
 //! satisfy every hypothesis, so the encoding rules out no trace the AIR accepts; a
 //! position of 2^19 or more and a note of 2^127 or more stay possible.
 //!
-//! cvc5 must be installed (`CVC5`, or on the path): `#[ignore]`d, run by `smt.yml`.
+//! cvc5 must be installed (`CVC5`, or on the path): `#[ignore]`d, run by `ci.yml`.
 
 use orbinum_air::common::OUT;
 use orbinum_air::transfer::{self, Shape};

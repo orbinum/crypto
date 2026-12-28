@@ -6,14 +6,14 @@ use orbinum_memo::aead;
 use orbinum_memo::kdf::{kdf, labels, note_key};
 use orbinum_memo::layout::{HS_KEM, HS_NOTE_CT, HS_OUT_CT, HS_OUT_TAG, OUT_PLAINTEXT_LEN};
 
-use crate::support::{sent_handshake, CM};
+use crate::support::sent_handshake;
 
 #[test]
 fn the_recovery_block_binds_the_header_and_the_sealed_note() {
-    let (memo, _, out) = sent_handshake(4);
+    let (memo, _, out, leaf) = sent_handshake(4);
     let key = note_key(
-        &kdf(labels::OUTGOING_KEY, &[&out, &memo[HS_KEM..HS_OUT_TAG]]),
-        &CM,
+        &kdf(labels::OUTGOING_KEY, &[&*out, &memo[HS_KEM..HS_OUT_TAG]]),
+        &leaf,
     );
     let block = &memo[HS_OUT_CT..HS_NOTE_CT];
     let aad = [&memo[..HS_OUT_CT], &memo[HS_NOTE_CT..]].concat();

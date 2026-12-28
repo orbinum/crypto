@@ -51,7 +51,7 @@
 //!                      +2   cm    = C(hdr(NOTE, LIMB, asset), hid)   out == CM
 //!                      +3…  Merkle, 20 levels         +22: NZ·(out − ROOT_i) == 0
 //!                      +23  nk    = C(tag(NK), SK)    out == NK
-//!                      +24  u     = C(tag(NF), CM)
+//!                      +24  u     = C([NF, POS, TREE, 0…], CM)
 //!                      +25  nf    = C(u, NK)          out == NF_i
 //! output j                  C(hdr(NOTE, LIMB, asset), hidden_j) == CM_j
 //! final row                 conservation

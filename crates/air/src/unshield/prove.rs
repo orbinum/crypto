@@ -1,8 +1,8 @@
-//! `prove`: the wallet's entry point, for the chain whose genesis hash is `chain`
-//! (the proof verifies on no other). It takes `entropy` from the operating
-//! system's CSPRNG, which `prover_seeds` hedges with the statement and the witness
-//! into the zero-knowledge masking; entropy of zeros is refused
-//! (`ProveError::Entropy`), and so is a chain id of zeros (`ProveError::Chain`). The statement's kind picks the AIR.
+//! `prove`: the wallet's entry point, for the chain whose genesis hash is `chain` (the
+//! proof verifies on no other). It takes `entropy` from the operating system's CSPRNG,
+//! which `prover_seeds` hedges with the statement and the witness into the
+//! zero-knowledge masking; entropy of zeros is refused (`ProveError::Entropy`), and so
+//! is a chain id of zeros (`ProveError::Chain`). The statement's kind picks the AIR.
 
 use alloc::vec::Vec;
 
@@ -12,7 +12,7 @@ use super::prove_error::ProveError;
 use super::unshield_public::UnshieldPublic;
 use super::unshield_witness::UnshieldWitness;
 use crate::common::proof::encode;
-use crate::config::{config, prover_seeds, CHAIN_ID_BYTES, PARAMS, PROVER_ENTROPY_BYTES};
+use crate::config::{prover_config, prover_seeds, CHAIN_ID_BYTES, PARAMS, PROVER_ENTROPY_BYTES};
 
 pub fn prove(
     w: &UnshieldWitness,
@@ -31,7 +31,7 @@ pub fn prove(
     let air_id = statement.kind().air_id();
     let seeds = prover_seeds(air_id, chain, &pv, &trace, entropy).ok_or(ProveError::Entropy)?;
     let proof = p3_uni_stark::prove(
-        &config(&PARAMS, air_id, chain, &seeds),
+        &prover_config(&PARAMS, air_id, chain, &seeds),
         &UnshieldAir::of(statement.kind(), TRACE_ROWS),
         trace,
         &pv,

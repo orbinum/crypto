@@ -11,7 +11,7 @@
 //! right_half_is   a row's right half is 12 registers
 //! merkle_level    one tree level, ordered by its bit
 //! position        the leaf's index, rebuilt from the tree's bits
-//! nullifier_input a row's input is `[NF, position, 0…]` and the commitment
+//! nullifier_input a row's input is `[NF, position, tree, 0…]` and the commitment
 //! nonzero_flag    a flag set iff some limbs are not all zero
 //! range           26 bits rebuild a limb, 24 for a top limb
 //! ```

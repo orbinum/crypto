@@ -52,16 +52,24 @@ any other combination.
 
 ### Tagged memo
 
-This is message `n ≥ 1` of an open channel. The format byte and the tag are the AEAD's
+This is message `n ≥ 1` of an open channel: `tagged::seal` and `tagged::open` refuse
+message 0, which is the handshake's. The format byte and the tag are the AEAD's
 additional data. The sealer computes `cm` from the note and its owner; the recipient
 opens with the commitment of the leaf the memo came with (`tagged::open(message, cm,
 memo)`).
+
+The channel key proves who sealed the memo, not which note it holds: whoever holds the
+channel can seal any note under any `cm`. After opening, the recipient recomputes the
+note's commitment under its own owner and drops the note unless it equals the leaf's
+commitment. A handshake's opener makes that check itself; `tagged::open` and
+`openTagged` leave it to the caller, which holds the owner.
 
 ### Handshake
 
 The handshake opens a channel to an `orbpq1` recipient and carries its first note.
 
-Sealing (`handshake::seal`):
+Sealing (`handshake::seal`) takes the sender's root, account and handshake index and
+derives from that one index both the encapsulation seed and the outgoing secret:
 1. Encapsulate to the recipient's checked X-Wing key, using the deterministic
    encapsulation seed. This gives `ct_xwing` and `ss`.
 2. Open the channel: `ck_0 = kdf(CHANNEL, ss)`.

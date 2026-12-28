@@ -15,8 +15,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 
 ## Principals
 - P1 Extrinsic submitter / malicious prover: anyone; submits unsigned extrinsics. Controls: proof bytes, every field of
-  `UnshieldPublic` / `TransferPublic` (roots, nullifiers, commitments, amount, fee, asset, change commitment, recipient,
-  memo hash, call digest), memo bytes, the 48-byte digests the runtime decodes (hidden owner on `shield`), and any trace it
+  `UnshieldPublic` / `TransferPublic` (roots, tree indices, nullifiers, commitments, amount, fee, asset, change
+  commitment, recipient, memo hash, call digest), memo bytes, the 48-byte digests the runtime decodes (hidden owner on `shield`), and any trace it
   commits to. Trusted for: nothing.
 - P2 Indexer or RPC node: serves wallets memos, leaves, roots, Merkle paths and registry bundles. Controls: every byte it
   serves, and which it withholds. Trusted for: nothing (assumed: availability only).
@@ -24,8 +24,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   memo bytes and note plaintext it seals. Trusted for: the terms of their own payment, not for keys or proofs.
 - P4 Wallet user / application: calls `@orbinum/crypto`. Controls: wallet root bytes, account and handshake/message
   indexes, witnesses (sk, blinding, values, paths), the 64 entropy bytes, channel keys. Trusted for: its own secrets; to
-  pass CSPRNG entropy (`crypto.getRandomValues`) and indexes it never reuses (assumed); a proof's masking no longer
-  rests on that entropy alone (I17). Two devices restored from
+  pass CSPRNG entropy (`crypto.getRandomValues`) and indexes it never reuses (assumed); a proof's masking does not
+  rest on that entropy alone (I17). Two devices restored from
   one mnemonic can still repeat a handshake index before either sees the other's: that reuses no key (I20), it only
   links the two handshakes through their equal outgoing tag.
 - P5 Node operator / release: builds the runtime from this code with the same pinned Plonky3 and `p3-air` patch, and
@@ -85,7 +85,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
 - paths: `crates/air/src/lib.rs`, `crates/air/src/*/mod.rs`, `crates/air/src/unshield/verif*.rs`,
   `crates/air/src/unshield/unshield_public.rs`, `crates/air/src/unshield/statement_error.rs`,
   `crates/air/src/transfer/verif*.rs`, `crates/air/src/transfer/transfer_public.rs`,
-  `crates/air/src/transfer/statement_error.rs`, `crates/air/src/common/proof/*.rs`, `crates/air/src/common/bytes.rs`
+  `crates/air/src/transfer/statement_error.rs`, `crates/air/src/common/proof/*.rs`, `crates/air/src/common/proof/wire/*.rs`,
+  `crates/air/src/common/bytes.rs`
 - reached by: P1
 - input: proof bytes and the statement the pallet builds from the extrinsic.
 - invariants:
@@ -95,10 +96,11 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     the statement's AIR. Enforced: `crates/air/src/common/proof/decode.rs` `decode`,
     `crates/air/src/common/proof/wire/from_bytes.rs` `from_bytes`; tested in
     `crates/air/tests/unit/common/proof/wire/from_bytes.rs` and `crates/air/tests/e2e/malformed_proofs.rs`.
-  - I2 An unshield statement refuses an asset at or above p and `Some` all-zero change commitment; public values come
+  - I2 An unshield statement refuses an asset or a tree index at or above p (`TreeOutOfRange`) and `Some` all-zero
+    change commitment; public values come
     from the statement only. Enforced: `crates/air/src/unshield/unshield_public.rs` `UnshieldPublic::public_values`.
-  - I3 A transfer statement refuses a shape other than 2/4/8 or lists of unequal length, an asset at or above p, two
-    equal nullifiers. Enforced:
+  - I3 A transfer statement refuses a shape other than 2/4/8 or lists of unequal length, an asset or a tree index at
+    or above p (`TreeOutOfRange`), two equal nullifiers. Enforced:
     `crates/air/src/transfer/transfer_public.rs` `TransferPublic::shape`, `TransferPublic::public_values`.
   - I4 The statement picks the AIR: `call` present selects the call AIR; a transfer is checked against the AIR of its
     shape and that AIR's height (`WrongShape`). Enforced: `crates/air/src/unshield/verifier.rs` `Verifier::verify`;
@@ -109,7 +111,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     configuration, and the chain's id (its genesis hash), which the verifier takes from its caller: a proof verifies
     only under the AIR, the settings and the chain it was made for, never on another network or a chain with another
     genesis. The prover's seeds hash the chain's id too. Enforced: `crates/air/src/config/stark/transcript.rs`
-    `transcript`, `crates/air/src/config/stark/config.rs` `config`, `crates/air/src/config/stark/prover_seeds.rs`
+    `transcript`, `crates/air/src/config/stark/config.rs` `config` (through `prover_config` and `verifier_config`),
+    `crates/air/src/config/stark/prover_seeds.rs`
     `prover_seeds`; tested in `crates/air/tests/unit/config/stark/config.rs` and the production e2e tests.
 - sinks: `wire::from_bytes`, `p3_uni_stark::verify`; the pallet's acceptance of nullifiers, commitments and
   payouts.
@@ -175,18 +178,20 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
     `crates/air/src/transfer/transfer_witness.rs` `TransferWitness::raw`, `TransferWitness::statement`;
     `crates/air/src/unshield/unshield_witness.rs` (`WitnessError`); `crates/wasm/src/api/transfer/shape.rs` `shape`.
   - I17 `prove` takes exactly 64 caller bytes and never masks with them directly: `prover_seeds` hashes them with the
-    AIR's name, the public values and the whole trace (the witness, `sk` included) into the two seeds, the first for the
+    AIR's name, the chain's id, the public values and the whole trace (the witness, `sk` included) into the two seeds, the first for the
     hiding leaf salts and the second for the FRI masks of `HidingFriPcs`. Repeated or weak entropy therefore never masks
     two different statements or witnesses alike, and a retry of one proof repeats it byte for byte (the sequential
     prover; a `parallel` prover needs fresh entropy for every proof). Entropy of 64 zero bytes is refused
     (`ProveError::Entropy`). Enforced: `crates/wasm/src/api/encoding/entropy.rs` `entropy`;
     `crates/air/src/config/stark/prover_seeds.rs` `prover_seeds`; `crates/air/src/unshield/prove.rs`,
-    `crates/air/src/transfer/prove.rs` `prove`; `crates/air/src/config/stark/config.rs` `config`.
+    `crates/air/src/transfer/prove.rs` `prove`; `crates/air/src/config/stark/prover_config.rs` `prover_config`
+    (only it takes seeds, as `ProverSeeds`, wiped on drop; `verifier_config` fixes zero seeds and only verifies).
   - I18 Every digest crossing the JS boundary is 48 bytes of hex with canonical words; witness JSON denies unknown fields.
     Enforced: `crates/wasm/src/api/encoding/digest.rs` `digest`; `crates/wasm/src/api/transfer/transfer_witness_json.rs`
     `TransferWitnessJson`.
   - I36 Hex bytes are decoded in place into their fixed-size array, and a refusal names the field and the lengths, never
-    a character of the input, so a malformed secret reaches no log. Enforced: `crates/wasm/src/api/encoding/bytes.rs`
+    a character of the input, so a malformed secret reaches no log. The JavaScript string or `Uint8Array` the caller
+    passes stays the caller's: the wipe covers Rust's copies only, best-effort at the boundary. Enforced: `crates/wasm/src/api/encoding/bytes.rs`
     `bytes`.
 - sinks: `p3_uni_stark::prove`; proof and statement bytes published on chain.
 
@@ -240,7 +245,8 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   - I26 A handshake is sealed only to a bundle that hashes to the given address. Enforced:
     `crates/wasm/src/api/memo/seal_handshake.rs` `seal_handshake` (`Address::matches`).
   - I27 Every derived key is `SHAKE256(len(label) ‖ label ‖ root ‖ fixed-width parts)` under distinct labels; the
-    encapsulation seed binds account, counter and the recipient key; the root is exactly 32 bytes and zeroized on drop.
+    encapsulation seed binds account, counter and the recipient key; the root is exactly 32 bytes and zeroized on drop,
+    and the byte seeds it derives (self channel, outgoing secret, encapsulation seed) come back in `Zeroizing`.
     Enforced: `crates/keys/src/derive/wallet_root.rs` `WalletRoot::sub`, `WalletRoot::encapsulation_seed`;
     `crates/keys/src/derive/labels.rs`; `crates/wasm/src/api/keys/root.rs` `root`.
 - sinks: `PublicKey1216::encapsulate` to the payee's key; the owner written into output notes.
@@ -285,4 +291,4 @@ Plonky3's p3-air with Orbinum's `ORBINUM PATCH` changes only. Do not ship: `crat
   16 bits, u128 as five limbs. Enforced: `crates/primitives/src/digest/digest_from_bytes.rs` `digest_from_bytes`,
   `crates/air/src/common/bytes.rs` `bytes_to_limbs16`, `crates/primitives/src/value/limbs.rs` `limbs`.
 - G3 Prover and verifier build the same AIR with the same `PARAMS`. Enforced: `crates/air/src/config/stark/config.rs`
-  `config`, called by `prove` and `verify` in `crates/air/src/unshield/` and `crates/air/src/transfer/`.
+  `config`, through `prover_config` and `verifier_config`, called by `prove` and `verify` in `crates/air/src/unshield/` and `crates/air/src/transfer/`.

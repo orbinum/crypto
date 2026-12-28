@@ -4,6 +4,7 @@
 
 use orbinum_memo::layout::TAGGED_LEN;
 use orbinum_memo::{tagged, ChainKey, NotePlaintext};
+use orbinum_primitives::{digest_from_bytes, Hasher};
 use orbinum_wasm::api;
 
 use crate::support::{cm, hex48, note};
@@ -20,9 +21,21 @@ fn it_is_the_tagged_memo_of_message_n() {
         .unwrap()
         .try_into()
         .unwrap();
+    let owner = digest_from_bytes(&hex::decode(hex48(9)).unwrap().try_into().unwrap()).unwrap();
     assert_eq!(
         memo,
-        tagged::seal(&ChainKey([0xaa; 32]).message(2), &leaf, &plain).to_vec()
+        tagged::seal(
+            &Hasher::new(),
+            &ChainKey([0xaa; 32]).message(2),
+            &owner,
+            &plain
+        )
+        .unwrap()
+        .to_vec()
+    );
+    assert_eq!(
+        tagged::open(&ChainKey([0xaa; 32]).message(2), &leaf, &memo),
+        Some(plain)
     );
     assert_eq!(memo.len(), TAGGED_LEN);
     assert_ne!(

@@ -13,7 +13,7 @@
 //! with the same entropy: their seeds differ, and both proofs verify. Without the
 //! hedge both would be masked by the same salts and polynomials.
 
-use orbinum_air::config::prover_seeds;
+use orbinum_air::config::{prover_seeds, ProverSeeds};
 use orbinum_air::transfer::{self, Shape};
 use orbinum_air::unshield::{self, TRACE_ROWS};
 
@@ -22,7 +22,7 @@ use crate::support::unshield::witness as unshield_witness;
 use crate::support::CHAIN;
 use crate::support::ORB;
 
-fn unshield_seeds(w: &unshield::UnshieldWitness, entropy: &[u8; 64]) -> [u8; 64] {
+fn unshield_seeds(w: &unshield::UnshieldWitness, entropy: &[u8; 64]) -> ProverSeeds {
     let s = w.statement().unwrap();
     let trace = w.raw().unwrap().trace(TRACE_ROWS);
     prover_seeds(
@@ -35,7 +35,7 @@ fn unshield_seeds(w: &unshield::UnshieldWitness, entropy: &[u8; 64]) -> [u8; 64]
     .unwrap()
 }
 
-fn transfer_seeds(w: &transfer::TransferWitness, entropy: &[u8; 64]) -> [u8; 64] {
+fn transfer_seeds(w: &transfer::TransferWitness, entropy: &[u8; 64]) -> ProverSeeds {
     let s = w.statement().unwrap();
     let raw = w.raw().unwrap();
     let trace = raw.trace(raw.shape.rows());

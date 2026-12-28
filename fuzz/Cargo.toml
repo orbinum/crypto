@@ -31,6 +31,8 @@ p3-air = { path = "../patches/p3-air" }
 
 [profile.release]
 debug = 1
+debug-assertions = true
+overflow-checks = true
 
 [[bin]]
 name = "seeds"

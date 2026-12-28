@@ -34,21 +34,13 @@ fn every_public_value_is_bound_and_proofs_are_randomized() {
     let w = witness(10 * ORB, 5 * ORB, ORB / 1000);
     let pv = w.statement().unwrap().public_values().unwrap();
     let trace = || raw(&w).trace(rows);
-    let a = p3_uni_stark::prove(
-        &config::config(&TEST_FRI, AIR_ID, &CHAIN, &[1; 64]),
-        &air,
-        trace(),
-        &pv,
-    )
-    .unwrap();
-    let b = p3_uni_stark::prove(
-        &config::config(&TEST_FRI, AIR_ID, &CHAIN, &[2; 64]),
-        &air,
-        trace(),
-        &pv,
-    )
-    .unwrap();
-    let verifier = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[0; 64]);
+    let prover = |entropy: &[u8; 64]| {
+        let seeds = config::prover_seeds(AIR_ID, &CHAIN, &pv, &trace(), entropy).unwrap();
+        config::prover_config(&TEST_FRI, AIR_ID, &CHAIN, &seeds)
+    };
+    let a = p3_uni_stark::prove(&prover(&[1; 64]), &air, trace(), &pv).unwrap();
+    let b = p3_uni_stark::prove(&prover(&[2; 64]), &air, trace(), &pv).unwrap();
+    let verifier = config::verifier_config(&TEST_FRI, AIR_ID, &CHAIN);
     p3_uni_stark::verify(&verifier, &air, &a, &pv).expect("verify");
     p3_uni_stark::verify(&verifier, &air, &b, &pv).expect("verify");
     assert_ne!(to_bytes(&a).unwrap(), to_bytes(&b).unwrap());
@@ -143,10 +135,12 @@ fn rejects_a_proof_of_another_height() {
     let statement = w.statement().unwrap();
     let pv = statement.public_values().unwrap();
     let rows = 2 * TRACE_ROWS;
+    let trace = raw(&w).trace(rows);
+    let seeds = config::prover_seeds(AIR_ID, &CHAIN, &pv, &trace, &[3; 64]).unwrap();
     let proof = p3_uni_stark::prove(
-        &config::config(&PARAMS, AIR_ID, &CHAIN, &[3; 64]),
+        &config::prover_config(&PARAMS, AIR_ID, &CHAIN, &seeds),
         &UnshieldAir::with_rows(rows),
-        raw(&w).trace(rows),
+        trace,
         &pv,
     )
     .expect("prove");
@@ -156,7 +150,7 @@ fn rejects_a_proof_of_another_height() {
         Err(VerifyError::WrongHeight)
     );
     let alone = p3_uni_stark::verify(
-        &config::config(&PARAMS, AIR_ID, &CHAIN, &[0; 64]),
+        &config::verifier_config(&PARAMS, AIR_ID, &CHAIN),
         &UnshieldAir::new(),
         &proof,
         &pv,

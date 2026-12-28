@@ -5,7 +5,8 @@
 //! outgoing_tag     the tag is kdf(OUTGOING_TAG, secret), and it is the memo's
 //! outgoing_key     the recovery block opens under kdf(OUTGOING_KEY, secret ‖ kem_ct)
 //! recovery_aad     the recovery block binds the header and the sealed note
-//! seal             every part where the layout puts it; a repeated index reuses no key
+//! seal             every part where the layout puts it, deterministic, bound to the
+//!                  note's commitment to the bundle's owner; a repeated index reuses no key
 //! open             the recipient opens it, no other key does
 //! open_outgoing    the sender recovers it from its secret, no other secret does
 //! open_sent_note   the sender's note, from the channel it recovered

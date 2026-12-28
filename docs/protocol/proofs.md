@@ -88,7 +88,8 @@ cuts verification from ~60 ms to ~2–3 ms.
 | Parameters (`PARAMS`) | `log_blowup` 5, 52 queries, folding arity up to 4, final polynomial length 16. Grinding: batch 16, commit 8, query 16, out-of-domain 16 bits. |
 
 - `PARAMS` gives at least 132 proven bits (`MIN_PROVEN_BITS`) for every statement: 135
-  for the unshield, the call and the 2 transfer, 134 for the 4 and 8 transfers.
+  for the unshield, the call and the 2 → 2 transfer, 134 for the 4 → 4 and 8 → 8, under
+  the DKT26 bound; 128 to 131 under BCHKS25 (see SOUNDNESS.md).
 - `config::security` computes the proven and conjectured soundness of any AIR under any
   settings, and tests require at least `MIN_PROVEN_BITS`.
 - These bits are classical. Against a quantum adversary, Fiat–Shamir soundness in the
@@ -97,7 +98,7 @@ cuts verification from ~60 ms to ~2–3 ms.
 - Each query opens a whole folding coset (up to 4 points) of the batch mask, which has
   `2·N` degrees of freedom at `N = rows_for_zk(52) = 128` rows; with its out-of-domain
   evaluations (2 points × 5 coordinates), 218 openings out of 256. `zk_budget_holds`
-  checks this at compile time, so a folding arity of 8 needs fewer
+  asserts this conservative count at compile time, so a folding arity of 8 needs fewer
   queries or a taller trace.
 - Changing any field of `PARAMS` changes every proof.
 
@@ -105,8 +106,8 @@ cuts verification from ~60 ms to ~2–3 ms.
 
 | Function | Caller | Notes |
 |---|---|---|
-| `unshield::prove`, `transfer::prove` | wallet | They take the witness, the chain's id (`CHAIN_ID_BYTES`, its genesis hash) and `PROVER_ENTROPY_BYTES` (64) of randomness, which the caller draws from a CSPRNG. They return the statement and the proof bytes. |
-| `unshield::verify`, `transfer::verify` | runtime | They check a statement and a proof on a chain's id, building the AIR they need. |
+| `unshield::prove`, `transfer::prove` | wallet | They take the witness, the chain's id (`CHAIN_ID_BYTES`, its genesis hash) and `PROVER_ENTROPY_BYTES` (64) of randomness, which the caller draws from a CSPRNG. A chain id of zeros is refused (`ProveError::Chain`), as is entropy of zeros (`ProveError::Entropy`). They return the statement and the proof bytes. |
+| `unshield::verify`, `transfer::verify` | runtime | They check a statement and a proof on a chain's id, building the AIR they need. A chain id of zeros is refused (`VerifyError::Chain`). |
 | `unshield::Verifier`, `transfer::Verifier` | runtime, many proofs | They build the AIRs once. |
 
 Every refusal is a typed error (`ProveError`, `VerifyError` and the statement and witness

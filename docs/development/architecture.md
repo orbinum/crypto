@@ -84,4 +84,5 @@ of their own.
 
 `scripts/check.sh` runs what "ready to commit" means: formatting, Clippy with warnings as
 errors, every test (the architecture tests included), the `no_std` build of the crates
-the runtime uses (`wasm32v1-none`) and the npm package build.
+the runtime uses (`wasm32v1-none`) and the npm package build. The full list is in
+[building and testing](building-and-testing.md).

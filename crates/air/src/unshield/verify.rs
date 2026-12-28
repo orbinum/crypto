@@ -1,6 +1,7 @@
-//! `verify`: the runtime's check, on the chain whose genesis hash is `chain`: oversized or non-canonical encodings and any
-//! height other than `TRACE_ROWS` are refused before the STARK verifier runs. It
-//! builds a `Verifier` for this one call; a node keeps one instead.
+//! `verify`: the runtime's check, on the chain whose genesis hash is `chain`: oversized
+//! or non-canonical encodings and any height other than `TRACE_ROWS` are refused before
+//! the STARK verifier runs. It builds a `Verifier` for this one call; a node keeps one
+//! instead.
 
 use super::unshield_public::UnshieldPublic;
 use super::verifier::Verifier;

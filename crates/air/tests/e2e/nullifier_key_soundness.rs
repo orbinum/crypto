@@ -1,5 +1,5 @@
 //! The nullifier key in both spend AIRs: `nk = C(tag(NK), SK)` and
-//! `nf = C(C([NF, POS, 0…], CM), NK)`. Each attack rewrites an honest trace consistently,
+//! `nf = C(C([NF, POS, TREE, 0…], CM), NK)`. Each attack rewrites an honest trace consistently,
 //! every permutation recomputed from its new input, so the failure comes from the guard
 //! under test; `splice` with the honest key is the control that the rewrite alone
 //! breaks nothing.

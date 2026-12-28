@@ -6,13 +6,12 @@
 //!
 //! `kem_key`: the account's X-Wing decapsulation key.
 //!
-//! `spending_key_at`, `kem_key_at`, `view_key_at`, `nullifier_key_at`: the same keys for
-//! the account's
-//! `address`-th address, its own owner and X-Wing key so no two addresses of an account
-//! are linkable, and every note to any of them is the account's to spend. Address 0 is
-//! the account's main address, derived exactly as `spending_key`, `kem_key`, `view_key`
-//! and `nullifier_key` derive it (no address in the hash); address `i > 0` adds `i` after the
-//! account. Wallets use address 0 only for now.
+//! `spending_key_at`, `kem_key_at`, `view_key_at`, `nullifier_key_at`: the same keys
+//! for the account's `address`-th address, its own owner and X-Wing key so no two
+//! addresses of an account are linkable, and every note to any of them is the account's
+//! to spend. Address 0 is the account's main address, derived exactly as
+//! `spending_key`, `kem_key`, `view_key` and `nullifier_key` derive it (no address in
+//! the hash); address `i > 0` adds `i` after the account. Wallets use address 0.
 //!
 //! `signing_key`: the account's ML-DSA-44 key, the one that signs its extrinsics and
 //! that a classical account binds to move to post-quantum signatures.
@@ -29,6 +28,10 @@
 //! the sender later recognises it and recovers the channel it opened. The memo's
 //! recovery key also binds the handshake's X-Wing ciphertext, so an index repeated for
 //! another recipient reuses no key; only the outgoing tag repeats, linking the two.
+//!
+//! `self_channel_seed`, `outgoing_secret` and `encapsulation_seed` return their bytes
+//! in `Zeroizing`, wiped when the caller drops them. The `Digest` keys are `Copy` field
+//! elements and are not wiped.
 //!
 //! `bound_blinding`: the blinding of the account's `index`-th bound output, the note
 //! the chain mints for an action (private staking's shares, an exit's ORB). The chain
@@ -50,7 +53,7 @@ use alloc::vec::Vec;
 use orbinum_primitives::{call, note, Digest, Hasher, DIGEST_ELEMS, F};
 use p3_field::PrimeCharacteristicRing;
 use shake::{ExtendableOutput, Shake256, Update, XofReader};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::labels;
 use crate::{signing, xwing};
@@ -158,18 +161,22 @@ impl WalletRoot {
         sk
     }
 
-    pub fn self_channel_seed(&self, account: u32) -> [u8; 32] {
-        let mut out = [0u8; 32];
-        self.sub(labels::SELF_CHANNEL, &[&account.to_le_bytes()], &mut out);
+    pub fn self_channel_seed(&self, account: u32) -> Zeroizing<[u8; 32]> {
+        let mut out = Zeroizing::new([0u8; 32]);
+        self.sub(
+            labels::SELF_CHANNEL,
+            &[&account.to_le_bytes()],
+            out.as_mut_slice(),
+        );
         out
     }
 
-    pub fn outgoing_secret(&self, account: u32, index: u64) -> [u8; 32] {
-        let mut out = [0u8; 32];
+    pub fn outgoing_secret(&self, account: u32, index: u64) -> Zeroizing<[u8; 32]> {
+        let mut out = Zeroizing::new([0u8; 32]);
         self.sub(
             labels::OUTGOING,
             &[&account.to_le_bytes(), &index.to_le_bytes()],
-            &mut out,
+            out.as_mut_slice(),
         );
         out
     }
@@ -179,8 +186,8 @@ impl WalletRoot {
         account: u32,
         counter: u64,
         recipient: &xwing::PublicKey1216,
-    ) -> [u8; xwing::ENCAPSULATION_SEED_BYTES] {
-        let mut out = [0u8; xwing::ENCAPSULATION_SEED_BYTES];
+    ) -> Zeroizing<[u8; xwing::ENCAPSULATION_SEED_BYTES]> {
+        let mut out = Zeroizing::new([0u8; xwing::ENCAPSULATION_SEED_BYTES]);
         self.sub(
             labels::ENCAPSULATION,
             &[
@@ -188,7 +195,7 @@ impl WalletRoot {
                 &counter.to_le_bytes(),
                 recipient.as_bytes(),
             ],
-            &mut out,
+            out.as_mut_slice(),
         );
         out
     }

@@ -21,8 +21,11 @@ use crate::support::{digest, TEST_FRI};
 #[test]
 fn kinds_do_not_mix() {
     let rows = rows_for_zk(TEST_FRI.num_queries).max(MIN_ROWS);
-    let prover = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[1; 64]);
-    let verifier = config::config(&TEST_FRI, AIR_ID, &CHAIN, &[0; 64]);
+    let prover = |pv: &[F], trace: &p3_matrix::dense::RowMajorMatrix<F>| {
+        let seeds = config::prover_seeds(AIR_ID, &CHAIN, pv, trace, &[1; 64]).unwrap();
+        config::prover_config(&TEST_FRI, AIR_ID, &CHAIN, &seeds)
+    };
+    let verifier = config::verifier_config(&TEST_FRI, AIR_ID, &CHAIN);
     let plain_w = plain(600, 1);
     let called_w = called(600, 1, 3);
     let plain_pv = plain_w.statement().unwrap().public_values().unwrap();
@@ -30,17 +33,19 @@ fn kinds_do_not_mix() {
     let plain_air = UnshieldAir::of(Kind::Plain, rows);
     let call_air = UnshieldAir::of(Kind::Call, rows);
 
+    let plain_trace = plain_w.raw().unwrap().trace(rows);
+    let call_trace = called_w.raw().unwrap().trace(rows);
     let a = p3_uni_stark::prove(
-        &prover,
+        &prover(&plain_pv, &plain_trace),
         &plain_air,
-        plain_w.raw().unwrap().trace(rows),
+        plain_trace,
         &plain_pv,
     )
     .unwrap();
     let b = p3_uni_stark::prove(
-        &prover,
+        &prover(&call_pv, &call_trace),
         &call_air,
-        called_w.raw().unwrap().trace(rows),
+        call_trace,
         &call_pv,
     )
     .unwrap();

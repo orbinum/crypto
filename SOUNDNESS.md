@@ -20,7 +20,8 @@ the argument up to the pool's ledger.
 ## The headline claim
 
 > No one makes the runtime accept a spend it should refuse, with probability above about
-> 2^-132 per attempt against a classical attacker.
+> 2^-132 per attempt against a classical attacker, under the DKT26 bound (L3); about
+> 2^-128 under the older BCHKS25 bound.
 
 A spend it should refuse is one that:
 - mints value;
@@ -67,8 +68,8 @@ bound, and CI requires the two to agree. Both use the same settings:
 
 - **Trace.** The committed height: zero knowledge doubles the witness rows.
 - **The bound decides the margin.** DKT26 (a 2026 preprint) gives the production figures.
-  The previous Johnson-regime bounds give fewer bits:
-  - BCHKS25, as Ethereum Foundation's soundcalc computes it, stays above 128;
+  Other Johnson-regime bounds give fewer bits:
+  - BCHKS25, as Ethereum Foundation's soundcalc computes it, keeps 128 or more;
   - BCIKS20 does not.
 - **Unique-decoding regime.** It gives 65 bits for every AIR, so the proven figure relies on
   the list-decoding regime.
@@ -95,7 +96,7 @@ bound, and CI requires the two to agree. Both use the same settings:
 | T1 | rustc and core/alloc | 1.93.0 (`rust-toolchain.toml`) | it compiles both the prover and the runtime verifier |
 | T2 | Plonky3: `p3-uni-stark`, `p3-fri`, `p3-security`, `p3-merkle-tree`, `p3-challenger`, `p3-commit`, `p3-dft`, `p3-field`, `p3-koala-bear`, `p3-poseidon1`, `p3-poseidon1-air` | `=0.8.0`, pinned | the proof system, its soundness calculator and the permutation; unaudited for this use |
 | T3 | `patches/p3-air` | Plonky3 0.8.0 p3-air with Orbinum's `ORBINUM PATCH` changes | it trusts each AIR's declared constraint degree instead of walking it; `the_declared_degree_is_the_walked_degree` tests the declaration |
-| T4 | RustCrypto and others: `ml-kem` 0.3.7, `ml-dsa` 0.1.3, `x25519-dalek` 3, `chacha20poly1305` 0.11, `sha3` 0.12, `shake` 0.1, `tiny-keccak` 2, `bech32` 0.12 | `Cargo.lock` | the primitives behind A2–A7; `ml-dsa` has no published audit |
+| T4 | RustCrypto and others: `ml-kem` 0.3.7, `ml-dsa` 0.1.3, `x25519-dalek` 3, `chacha20poly1305` 0.11, `sha3` 0.12, `shake` 0.1, `tiny-keccak` 2, `bech32` 0.12, `subtle` 2, `zeroize` 1 | `Cargo.lock` | the primitives behind A2–A7, constant-time comparison and wiping; `ml-dsa` has no published audit |
 | T5 | `scripts/grain.py` | — | it generates the Poseidon1 round constants with the Grain LFSR of the Poseidon paper; vectors pin the constants, and the build does not derive them again |
 | T6 | `wasm-bindgen` | 0.2.100 | it builds the `@orbinum/crypto` package the wallets run |
 | T7 | cvc5, and the SMT check's encoder (`crates/air/tests/support/e2e/smt`) | 1.5.0, pinned by digest in CI | cvc5 answers each claim; the encoder turns the constraints into its input. Honest traces must satisfy the encoding, and two controls must stay satisfiable |
@@ -117,15 +118,15 @@ bound, and CI requires the two to agree. Both use the same settings:
 | Each AIR's declared degree equals its symbolic degree (I14) | tested | `the_declared_degree_is_the_walked_degree` |
 | A proof has one encoding (no maps); malformed bytes are refused without a panic, allocating at most a small multiple of the input plus serde's 1 MiB cap per level of nesting (I1, W2, W7) | tested | `malformed_proofs.rs`, `wire/from_bytes.rs` unit tests; fuzz targets `proof_wire`, `proof_unshield`, `proof_transfer` |
 | A statement the checks refuse never reaches the proof (I2, I3, I4) | tested | statement-error unit tests; the `statements` fuzz target, which requires `VerifyError::Statement` for every statement `public_values` refuses |
-| Prover and verifier build the same AIR and parameters (G3, I32–I34) | checked, tested | one `config` for both; pinned Plonky3; `pinned_proofs.rs` reproduces the sequential prover's proofs byte for byte |
+| Prover and verifier build the same AIR and parameters (G3, I32–I34) | checked, tested | `prover_config` and `verifier_config` build one configuration and differ only in the masking seeds, which the verifier never reads; pinned Plonky3; `pinned_proofs.rs` reproduces the sequential prover's proofs byte for byte |
 
 ### Zero knowledge (S3)
 
 | Claim | Grade | Evidence |
 |---|---|---|
 | A proof reveals nothing about the witness beyond the statement | argued from Plonky3's `HidingFriPcs` (salted leaves, masked codewords) | T2 |
-| The queries and the out-of-domain points open no more points of each mask than it has degrees of freedom | checked | `zk_budget_holds`, a `const` assertion on `PARAMS`; `a_wider_folding_arity_breaks_the_zk_budget` |
-| Masks never repeat across statements or witnesses, even with repeated entropy; all-zero entropy is refused (I17) | argued under A4, tested | `prover_seeds`; `hedged_prover.rs` |
+| The queries and the out-of-domain points open no more points of each mask than it has degrees of freedom | argued: a conservative count, asserted at compile time | `zk_budget_holds`, a `const` assertion on `PARAMS`; `a_wider_folding_arity_breaks_the_zk_budget` |
+| Masks never repeat across statements or witnesses, even with repeated entropy, for the sequential prover the wallets ship; all-zero entropy is refused (I17) | argued under A4, tested | `prover_seeds`; `hedged_prover.rs` |
 | No witness data appears in a statement, proof or error | argued | statement and error types carry no witness field |
 
 ### Memos (S4)
@@ -224,7 +225,7 @@ Of 530 mutants:
   wasm32 engine may run as a hardware division.
 - **Only AddressSanitizer.** The crates forbid `unsafe`; their dependencies do not.
   AddressSanitizer covers memory errors on the paths the tests take; no memory or thread
-  sanitizer runs, and Miri is too slow for Poseidon2 and skips the SIMD code.
+  sanitizer runs, and Miri is too slow for Poseidon1 and skips the SIMD code.
 - **No external audit.**
 
 ## References

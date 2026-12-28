@@ -418,7 +418,9 @@ dependencies = [
  "p3-util",
  "rand",
  "serde",
+ "shake",
  "tiny-keccak",
+ "zeroize",
 ]
 
 [[package]]

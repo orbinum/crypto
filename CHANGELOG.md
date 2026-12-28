@@ -11,14 +11,22 @@ changes are marked **breaking**.
 
 ## [Unreleased]
 
+Every proof, nullifier and memo changes: a chain on 0.3 resets its shielded state, and
+wallets rescan from the reset.
+
 ### Added
 
 - `orbinum-primitives`: the nullifier key `nk = C(tag(NULLIFIER_KEY), sk)`
   (`note::nullifier_key`, `tags::NULLIFIER_KEY = 6`). It computes the nullifiers of a
-  spending key's notes and cannot spend them.
+  spending key's notes and cannot spend them. `merkle::position(path)` reads a path's leaf
+  index from its first `TREE_DEPTH` steps.
 - `orbinum-keys`: `WalletRoot::nullifier_key(account)` and `nullifier_key_at(account,
-  address)`.
-- `@orbinum/crypto`: `nullifierKey(sk)`.
+  address)`. `@orbinum/crypto`: `nullifierKey(sk)`.
+- `orbinum-air`: `prover_config(s, air_id, chain, seeds)` builds the prover's
+  configuration from `ProverSeeds`, which only `prover_seeds` makes, compares in constant
+  time and wipes on drop; `verifier_config(s, air_id, chain)` builds the verifier's.
+- `orbinum-air`: `ProveError::Entropy` and `ProveError::Chain`, `VerifyError::Chain`, and
+  `TreeOutOfRange` in both statement and witness errors.
 - `orbinum-keys` tests ML-DSA-44 against the NIST ACVP key-generation, signature-generation
   and signature-verification vectors and the Wycheproof signing and verification vectors
   (`tests/e2e/ml_dsa_kat.rs`), for the interfaces Orbinum uses.
@@ -31,7 +39,8 @@ changes are marked **breaking**.
 - `orbinum-air` SMT check (`tests/e2e/smt_specs.rs`): every AIR's constraints, unrolled
   over a production-height trace with the permutation left free and encoded as linear
   integer arithmetic, imply its specification for every trace; cvc5 finds no
-  counterexample. CI runs it in the Test job.
+  counterexample. CI runs it in the Test job, and `scripts/check.sh` when cvc5 is
+  installed.
 - `orbinum-air` constraint-necessity tests: for every constraint of every AIR, a trace that
   breaks only it and changes the public values. They take 20 to 35 minutes per AIR and run
   when an AIR or what it depends on changes (`.github/workflows/necessity.yml`).
@@ -42,29 +51,21 @@ changes are marked **breaking**.
   proving and verifying included, when the code or the lockfile changes.
 - `fuzz/`: libFuzzer targets for the proof decoder and both verifiers, statements, an
   honest proof against changed statements, digests, memo openers, addresses, bundles and
-  keys. CI runs them on every pull request and every night (`.github/workflows/fuzz.yml`).
+  keys. Every honest fixture is checked to verify, `proof_transfer` covers the three shapes,
+  each refusing the others' proofs, and `statements` requires a refused statement to be
+  refused before its proof is read. The targets build with debug assertions and overflow
+  checks, and CI caps a single allocation at 512 MiB. CI runs them on every pull request
+  and every night (`.github/workflows/fuzz.yml`).
+- `scripts/smoke-wasm.mjs` loads the built npm package in Node and checks it against
+  `vectors/memo.json`; CI's package job and `scripts/check.sh` run it.
 
 ### Changed
 
-- **Breaking** `orbinum-primitives`: `value::from_limbs` returns `Option<u128>`, `None` for
-  a limb at or above 2^26 or a top limb at or above 2^24. It summed any limbs, overflowing
-  in a debug build and wrapping in a release one.
-- **Breaking** `orbinum-air`: the proof codec refuses a map both ways (`Unsupported`): its
-  keys could come in any order, or twice, giving one value two encodings. No proof has one.
-- `orbinum-air`: `prove` and `UnshieldWitness::statement` refuse a statement with the
-  witness error of the same name (`From<StatementError> for WitnessError`); an unshield's
-  tree at or above the field's order was `AssetOutOfRange`.
-- `orbinum-air`: `zk_budget_holds` counts the mask's out-of-domain evaluations as well as
-  the queries' openings (218 of 256 with `PARAMS`).
-- `@orbinum/crypto`: a JSON input it cannot read is refused with the kind of error, its line
-  and its column, and never serde's message, which quoted the value refused; a bundle that
-  is not hex is refused without echoing the character. `verifyUnshield` keeps its verifier.
 - **Breaking** `orbinum-primitives`: `note::nullifier(h, cm, tree, position, nk)` takes
   the note's tree index, its leaf position and the nullifier key:
   `nf = C(C([NF, position, tree, 0…], cm), nk)`. Every nullifier changes. Two leaves with
   one commitment, in one tree or in two, have two nullifiers, so the chain need not refuse a
   repeated commitment, and copying a pending shield no longer blocks it.
-  `merkle::position(path)` reads a path's leaf index from its first `TREE_DEPTH` steps.
   `vectors/primitives.json` (version 4) adds each note's `nullifier_key`, `tree` and
   `position`.
 - **Breaking** `orbinum-air`: both spend AIRs derive `NK` from `SK` (`R_NK`, the `NK`
@@ -75,90 +76,107 @@ changes are marked **breaking**.
   `[NF, POS, TREE, 0…]` (`constraints::position`, `constraints::nullifier_input`), `TREE`
   a public value: the unshield statement ends with `tree` (before the call digest) and the
   transfer statement with one tree per input (`trees`), a dummy repeating the first real
-  input's. A tree index that is not a canonical field element is refused. The AIRs
-  are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and `orbinum/transfer/v2-n{2,4,8}`,
-  for the node's statement version 2. The pinned proofs change.
+  input's. A tree index at or above the field's order is refused (`TreeOutOfRange`). The
+  AIRs are `orbinum/unshield/v2`, `orbinum/unshield-call/v2` and
+  `orbinum/transfer/v2-n{2,4,8}`, for the node's statement version 2.
 - **Breaking** `@orbinum/crypto`: `nullifier(commitment, tree, position, nk)` takes the
-  leaf's tree index, its position and the nullifier key; a position outside the tree is
-  refused. The unshield witness and statement JSON carry `tree`, a transfer input `tree`
-  and the transfer statement `trees`.
-- **Breaking** `orbinum-air`: the permutation's trace keeps only the digest's 12 output
-  lanes (`P2_KEPT`). No constraint read the other 12, so each AIR loses 6 columns and 12
-  constraints, and every proof changes.
-- **Breaking** `orbinum-air`: proofs are encoded with `common::proof::wire` instead of
-  postcard: integers keep their width, little-endian (a field element is 4 bytes, a
-  SHA3-384 digest 48), and lengths and variant indices are minimal LEB128. Proofs shrink by
-  12–18 KB (~7–8 %). A non-canonical encoding, a length past the end and trailing bytes are
-  refused. `postcard` is no longer a dependency.
-
-### Security
-
-- `orbinum-memo`: the AEAD cipher wipes its copy of a note's key (`chacha20poly1305`'s
-  `zeroize`); `NotePlaintext`'s `Debug` shows none of its fields; `Message` no longer
-  compares keys with `==`, which is not constant time.
-- `@orbinum/crypto`: `nullifier` refuses a tree index at or above the field's order, which
-  gave the nullifier of the tree `p` below it; the handshake seal and the outgoing opener
-  wipe the encapsulation seed and the outgoing secret.
-- Fuzzing: every honest fixture is checked to verify; `proof_transfer` covers the three
-  shapes, each refusing the others' proofs; `statements` requires a refused statement to be
-  refused before its proof is read; CI caps a single allocation at 512 MiB.
-- `orbinum-memo`: the openers compare a memo's tag with the expected one in constant time
-  (`subtle`), and `Message`, the note and outgoing keys, the shared secrets and the
-  plaintexts a sealer or an opener derives are wiped when dropped.
-- `@orbinum/crypto`: hex bytes are decoded in place, and a refusal names the field and the
-  lengths (`sk: expected 48 bytes, got 1`, `sk: not hex`) instead of echoing a character of
-  the input, so a malformed secret reaches no log.
-- `@orbinum/crypto`: `openHandshake` and `openOutgoing` return nothing for a note that does
-  not commit to the leaf's commitment under the owner it was sealed to: a sender who knows
-  the note key can no longer hand the recipient a note other than the one the leaf holds.
-  `openTagged` and the `orbinum-memo` openers state that their caller recomputes the
-  commitment, which needs the recipient's owner.
-- Release: the npm job runs in the `npm-release` environment, which only a `v*` tag can
-  deploy to, and publishes the package CI built after checking it byte for byte against the
-  release's assets, never the release's files alone.
-- Release: the npm job reads no npm token, so only the trusted publisher in `npm-release`
-  publishes; the documented attestation check pins the signer workflow and the tag.
-- `orbinum-memo`: the inner key of a handshake's recovery block is wiped; `@orbinum/crypto`:
-  `outgoingTag` wipes the outgoing secret.
-- `orbinum-keys` and `orbinum-memo` enable `shake`'s `zeroize` feature themselves, so the
-  SHAKE256 state and reader that derive keys are wiped on drop whatever else is built.
-
+  leaf's tree index, its position and the nullifier key; a position outside the tree and a
+  tree index at or above the field's order are refused. The unshield witness and statement
+  JSON carry `tree`, a transfer input `tree` and the transfer statement `trees`.
 - **Breaking** `orbinum-air`: the Fiat–Shamir transcript starts from a domain label, the
   AIR's id, every FRI setting and size of the configuration, and the chain's id, its
   genesis hash (`config::transcript`, `CHAIN_ID_BYTES`), and the prover's seeds hash the
   chain's id too. A proof verifies only under the AIR, the settings and the chain it was
   made for: it never replays on another network or on a chain with another genesis.
-  `unshield::prove`/`verify`, `transfer::prove`/`verify`, both `Verifier::verify` and
-  `config::config` take the chain's id. Every proof changes. `@orbinum/crypto`:
+  `unshield::prove`/`verify`, `transfer::prove`/`verify` and both `Verifier::verify` take
+  the chain's id and refuse one of zeros (`Chain`). `@orbinum/crypto`:
   `proveUnshield(witness, chain, entropy)`, `proveTransfer(witness, chain, entropy)`,
   `verifyUnshield(statement, chain, proof)` and `verifyTransfer(statement, chain, proof)`.
-
+- **Breaking** `orbinum-air`: a proof's masking is hedged. `prover_seeds` derives the two
+  seeds of `HidingFriPcs` as SHAKE256 of the AIR's name, the chain's id, the public values,
+  the whole trace and the caller's entropy, so a repeated or weak entropy source never masks
+  two different statements or witnesses alike, and a retried proof repeats itself byte for
+  byte (the sequential prover). `prove` refuses 64 zero bytes of entropy
+  (`ProveError::Entropy`). `config::config` is no longer public: the prover builds its
+  configuration with `prover_config` and the verifier with `verifier_config`.
+- **Breaking** `orbinum-air`: `PARAMS` grind 16 bits in the batch, query and out-of-domain
+  phases and 8 in each commit round, for at least 132 proven bits on every AIR under the
+  DKT26 bound (`MIN_PROVEN_BITS`): 135 for the unshield, the call and the 2 → 2 transfer,
+  134 for the 4 → 4 and 8 → 8.
+- `orbinum-air`: `zk_budget_holds` checks at compile time that `PARAMS` open no more
+  points of the ZK masks than they have degrees of freedom, `2^max_log_arity ·
+  num_queries + 2 · EXT_DEGREE ≤ 2 · rows_for_zk(num_queries)` (218 of 256 with
+  `PARAMS`), and that there is a random codeword per extension coordinate: raising the
+  folding arity to 8 does not compile.
 - **Breaking** `orbinum-memo`: every key that seals a note is bound to the note's
   commitment, `kdf::note_key(key, cm) = kdf(NOTE_KEY, key ‖ cm)`: a tagged memo seals under
   `note_key(mk_n, cm)`, a handshake's note under `note_key(mk_0, cm)` and its recovery
   block under `note_key(kdf(OUTGOING_KEY, outgoing_secret ‖ ct_xwing), cm)`. The chain holds
-  one plaintext per commitment, so a message index or encapsulation seed a wallet repeats (two
-  devices on one mnemonic, a restore with a payment in flight) no longer seals two notes
-  under one key and the zero nonce. `tagged::seal`/`open`, `handshake::seal`/`open`,
-  `open_outgoing` and `open_sent_note` take `cm`; `vectors/memo.json` changes and pins each
-  note's commitment. `@orbinum/crypto`: `sealTagged(channel, n, owner, note)` and
-  `sealHandshake` compute the commitment from the note and its owner;
-  `openTagged(channel, n, commitment, memo)`, `openHandshake(root, account, commitment,
-  memo)` and `openOutgoing(root, account, index, commitment, memo)` take the leaf's.
-- `orbinum-air`: a proof's masking is hedged. `config::prover_seeds` derives the two seeds
-  of `HidingFriPcs` as SHAKE256 of the AIR's name, the public values, the whole trace and
-  the caller's entropy, so a repeated or weak entropy source never masks two different
-  statements or witnesses alike, and a retried proof repeats itself byte for byte (the
-  sequential prover). `prove` refuses 64 zero bytes of entropy with the new
-  `ProveError::Entropy`. Verification is unchanged; the pinned proofs change.
-- **Breaking** `orbinum-air`: `PARAMS` grind 16 bits in the batch, query and out-of-domain
-  phases and 8 in each commit round, for at least 132 proven bits on every AIR
-  (`MIN_PROVEN_BITS`): 135 for the unshield, the call and the 2 → 2 transfer, 134 for the
-  4 → 4 and 8 → 8. Every proof changes.
-- `orbinum-air`: `zk_budget_holds` checks at compile time that `PARAMS` open no more
-  points of the ZK masks than they have degrees of freedom, `2^max_log_arity ·
-  num_queries ≤ 2 · rows_for_zk(num_queries)`, and that there is a random codeword per
-  extension coordinate: raising the folding arity to 8 does not compile.
+  one plaintext per commitment, so a message index or encapsulation seed a wallet repeats
+  (two devices on one mnemonic, a restore with a payment in flight) never seals two notes
+  under one key and the zero nonce. `vectors/memo.json` changes and pins each note's
+  commitment. `@orbinum/crypto`: `sealTagged(channel, n, owner, note)` and `sealHandshake`
+  compute the commitment from the note and its owner; `openTagged(channel, n, commitment,
+  memo)`, `openHandshake(root, account, commitment, memo)` and `openOutgoing(root, account,
+  index, commitment, memo)` take the leaf's.
+- **Breaking** `orbinum-memo`: `Message` carries its `index`. `tagged::seal(h, message,
+  owner, note)` computes the commitment itself and returns `None` for a message below
+  `FIRST_TAGGED` or a note with no commitment; `tagged::open` returns `None` below
+  `FIRST_TAGGED`, so message 0 of a channel, the handshake's, is never sealed twice.
+  `handshake::seal(h, root, account, index, recipient, note)` derives the encapsulation
+  seed and the outgoing secret from one handshake index and the commitment from the
+  recipient bundle's owner, so a caller cannot pair the seed of one index with the secret
+  of another. `NotePlaintext::commitment(h, owner)` is new. `ChainKey` no longer
+  implements `PartialEq`.
+- **Breaking** `orbinum-keys`: `WalletRoot::self_channel_seed`, `outgoing_secret` and
+  `encapsulation_seed` return `Zeroizing<[u8; N]>`, and `orbinum_memo::account::
+  outgoing_secret` returns `Zeroizing<[u8; 32]>`: the caller's copy is wiped on drop.
+- **Breaking** `orbinum-primitives`: `value::from_limbs` returns `Option<u128>`, `None` for
+  a limb at or above 2^26 or a top limb at or above 2^24. It summed any limbs, overflowing
+  in a debug build and wrapping in a release one.
+- **Breaking** `orbinum-air`: the permutation's trace keeps only the digest's 12 output
+  lanes (`P2_KEPT`). No constraint read the other 12, so each AIR loses 6 columns and 12
+  constraints.
+- **Breaking** `orbinum-air`: proofs are encoded with `common::proof::wire` instead of
+  postcard: integers keep their width, little-endian (a field element is 4 bytes, a
+  SHA3-384 digest 48), and lengths and variant indices are minimal LEB128. Proofs shrink by
+  12–18 KB (~7–8 %). A non-canonical encoding, a map, a length past the end and trailing
+  bytes are refused. `postcard` is no longer a dependency.
+- `orbinum-air`: `prove` and `UnshieldWitness::statement` refuse a statement with the
+  witness error of the same name (`From<StatementError> for WitnessError`).
+- `@orbinum/crypto`: a JSON input it cannot read is refused with the kind of error, its line
+  and its column, and never serde's message, which quoted the value refused; a bundle that
+  is not hex is refused without echoing the character. `verifyUnshield` keeps its verifier.
+- `orbinum-air` uses the `shake` crate for SHAKE256, as `orbinum-keys` and `orbinum-memo`
+  do; `tiny-keccak` keeps SHA3 only.
+
+### Security
+
+- `orbinum-memo`: the openers compare a memo's tag with the expected one in constant time
+  (`subtle`), and `Message`, the note and outgoing keys, the shared secrets, the inner key
+  of a handshake's recovery block and the plaintexts a sealer or an opener derives are
+  wiped when dropped. The AEAD cipher wipes its copy of a note's key
+  (`chacha20poly1305`'s `zeroize`); `NotePlaintext`'s `Debug` shows none of its fields;
+  `Message` no longer compares keys with `==`, which is not constant time.
+- `orbinum-keys` and `orbinum-memo` enable `shake`'s `zeroize` feature themselves, so the
+  SHAKE256 state and reader that derive keys are wiped on drop whatever else is built.
+- `@orbinum/crypto`: hex bytes are decoded in place, and a refusal names the field and the
+  lengths (`sk: expected 48 bytes, got 1`, `sk: not hex`) instead of echoing a character of
+  the input, so a malformed secret reaches no log. The handshake seal, the outgoing opener
+  and `outgoingTag` wipe the encapsulation seed and the outgoing secret.
+- `@orbinum/crypto`: `openHandshake` and `openOutgoing` return nothing for a note that does
+  not commit to the leaf's commitment under the owner it was sealed to: a sender who knows
+  the note key cannot hand the recipient a note other than the one the leaf holds.
+  `openTagged` and the `orbinum-memo` openers state that their caller recomputes the
+  commitment, which needs the recipient's owner.
+- Release: the npm job runs in the `npm-release` environment, which only a `v*` tag can
+  deploy to, reads no npm token, so only the trusted publisher publishes, and publishes the
+  package CI built after checking it byte for byte against the release's assets. It runs a
+  pinned npm (11.21.3); the GitHub release job keeps no credentials in its checkout. The
+  documented attestation check pins the signer workflow and the tag.
+- CI builds the npm package without a cache and with a pinned `wasm-bindgen-cli`, and
+  every build, test and fuzz run uses `--locked`. The `no_std` check builds
+  `orbinum-keys` too, which the node's runtime links.
 
 ## [0.3.1] - 2026-12-23
 

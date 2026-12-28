@@ -7,7 +7,7 @@ use orbinum_memo::kdf::{kdf, labels, note_key};
 use orbinum_memo::layout::{HS_KEM, HS_NOTE_CT, HS_OUT_CT, HS_OUT_TAG, OUT_PLAINTEXT_LEN};
 use orbinum_memo::{aead, ChainKey};
 
-use crate::support::{owner_bytes, root, sent_handshake, CM};
+use crate::support::{owner_bytes, root, sent_handshake};
 
 fn aad(memo: &[u8]) -> Vec<u8> {
     [&memo[..HS_OUT_CT], &memo[HS_NOTE_CT..]].concat()
@@ -15,28 +15,33 @@ fn aad(memo: &[u8]) -> Vec<u8> {
 
 #[test]
 fn the_recovery_block_opens_under_the_outgoing_key() {
-    let (memo, channel, out) = sent_handshake(1);
+    let (memo, channel, out, leaf) = sent_handshake(1);
     let key = note_key(
-        &kdf(labels::OUTGOING_KEY, &[&out, &memo[HS_KEM..HS_OUT_TAG]]),
-        &CM,
+        &kdf(labels::OUTGOING_KEY, &[&*out, &memo[HS_KEM..HS_OUT_TAG]]),
+        &leaf,
     );
     let plain: [u8; OUT_PLAINTEXT_LEN] =
         aead::open(&key, &aad(&memo), &memo[HS_OUT_CT..HS_NOTE_CT]).unwrap();
     let ss: [u8; 32] = plain[..32].try_into().unwrap();
-    assert!(ChainKey::open(&ss) == channel);
+    assert_eq!(ChainKey::open(&ss).0, channel.0);
     assert_eq!(plain[32..], owner_bytes(&root(2), 0));
 }
 
 #[test]
 fn no_other_key_opens_it() {
-    let (memo, _, out) = sent_handshake(1);
+    let (memo, _, out, leaf) = sent_handshake(1);
+    let out = *out;
     for key in [
         kdf::<32>(labels::OUTGOING_TAG, &[&out]),
         kdf::<32>(labels::OUTGOING_KEY, &[&out]),
         kdf::<32>(labels::OUTGOING_KEY, &[&out, &memo[HS_KEM..HS_OUT_TAG]]),
         note_key(
             &kdf(labels::OUTGOING_KEY, &[&out, &memo[HS_KEM..HS_OUT_TAG]]),
-            &[0x5d; 48],
+            &{
+                let mut other = leaf;
+                other[0] ^= 1;
+                other
+            },
         ),
         kdf::<32>(
             labels::OUTGOING_KEY,

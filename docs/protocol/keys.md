@@ -48,7 +48,7 @@ with its own `sk`).
 | `0`, the main address | `account` (the same keys as `spending_key`, `kem_key`, `view_key`) |
 | `i > 0` | `account ‖ i`, each a little-endian `u32` |
 
-Wallets use address 0 only for now: the derivation is fixed so later addresses are the
+Wallets use address 0: the derivation is fixed so later addresses are the
 same in every implementation (`vectors/subaddress.json`). An account with more addresses
 tries each address's X-Wing key on every handshake it receives, so wallets keep their
 number small.

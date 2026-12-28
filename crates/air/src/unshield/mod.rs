@@ -32,7 +32,7 @@
 //! rows 3..22  node  = merkle(cur, SIB, BIT)               ← cur chained from the row above
 //! row 22                                        out == ROOT (public)
 //! row 23      nk    = C(tag(NK), SK)            out == NK
-//! row 24      u     = C(tag(NF), CM)
+//! row 24      u     = C([NF, POS, TREE, 0…], CM)
 //! row 25      nf    = C(u, NK)                  out == NULLIFIER (public)
 //! row 26      ccm   = C(hdr(CHANGE, asset), change_hidden)
 //!                                               NZ·(out − CHANGE_CM) == 0, (1 − NZ)·CHANGE_CM == 0

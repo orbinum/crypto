@@ -1,27 +1,13 @@
 //! `vectors/memo.json` pins every output for the TypeScript side: the self channel and
 //! its tags, a tagged memo, a handshake, its channel and outgoing tag, each note sealed
-//! under its real commitment, pinned too (`UPDATE_VECTORS=1` regenerates it).
-//!
-//! `cm`: the commitment of `note_of(1000)` to an owner's 48 bytes.
+//! under its real commitment, pinned too. `UPDATE_VECTORS=1` regenerates it, and panics
+//! when `CI` is set, so a CI run never rewrites what it is meant to check.
 
 use orbinum_memo::{account, handshake, tagged};
-use orbinum_primitives::{digest_from_bytes, digest_to_bytes, note, Hasher, DIGEST_BYTES};
+use orbinum_primitives::DIGEST_BYTES;
 use serde_json::{json, Value};
 
-use crate::support::{bundle, note_of, owner_bytes, root};
-
-fn cm(owner: &[u8; DIGEST_BYTES]) -> [u8; DIGEST_BYTES] {
-    let n = note_of(1000);
-    let c = note::commitment(
-        &Hasher::new(),
-        n.value,
-        n.asset,
-        &digest_from_bytes(owner).unwrap(),
-        &digest_from_bytes(&n.blinding).unwrap(),
-    )
-    .unwrap();
-    digest_to_bytes(&c)
-}
+use crate::support::{bundle, cm, hasher, note_of, owner_bytes, root};
 
 const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors/memo.json");
 
@@ -30,17 +16,12 @@ fn vectors() {
     let h = |b: &[u8]| hex::encode(b);
     let (alice, bob) = (root(1), root(2));
     let self_channel = account::self_channel(&alice, 0);
-    let b = bundle(&bob, 0);
+    let (a, b) = (bundle(&alice, 0), bundle(&bob, 0));
     let out = account::outgoing_secret(&alice, 0, 0);
-    let (self_cm, bob_cm) = (cm(&owner_bytes(&alice, 0)), cm(&owner_bytes(&bob, 0)));
-    let (hs, channel) = handshake::seal(
-        &b.kem,
-        &owner_bytes(&bob, 0),
-        &alice.encapsulation_seed(0, 0, &b.kem),
-        &out,
-        &bob_cm,
-        &note_of(1000),
-    );
+    let (self_cm, bob_cm) = (cm(&a.owner, &note_of(1000)), cm(&b.owner, &note_of(1000)));
+    let (hs, channel) = handshake::seal(hasher(), &alice, 0, 0, &b, &note_of(1000)).unwrap();
+    let self_memo =
+        tagged::seal(hasher(), &self_channel.message(2), &a.owner, &note_of(1000)).unwrap();
     let built = json!({
         "roots": { "alice": h(&[1u8; 32]), "bob": h(&[2u8; 32]) },
         "account": 0,
@@ -49,7 +30,7 @@ fn vectors() {
         "self_tags": (0..3).map(|n| h(&self_channel.message(n).tag)).collect::<Vec<_>>(),
         "alice_owner": h(&owner_bytes(&alice, 0)),
         "self_cm": h(&self_cm),
-        "self_memo_n2": h(&tagged::seal(&self_channel.message(2), &self_cm, &note_of(1000))),
+        "self_memo_n2": h(&self_memo),
         "outgoing_tag_0": h(&handshake::outgoing_tag(&out)),
         "handshake": h(&hs),
         "handshake_channel": h(&channel.0),
@@ -58,6 +39,10 @@ fn vectors() {
         "handshake_cm": h(&bob_cm),
     });
     if std::env::var("UPDATE_VECTORS").is_ok() {
+        assert!(
+            std::env::var("CI").is_err(),
+            "UPDATE_VECTORS is set under CI: the vectors are checked there, never rewritten"
+        );
         std::fs::write(FILE, serde_json::to_string_pretty(&built).unwrap() + "\n").unwrap();
         return;
     }
