@@ -1,11 +1,14 @@
-name: Sanitizers
-
 # The crates forbid `unsafe`; their dependencies do not (Plonky3's SIMD field arithmetic,
 # the RustCrypto and dalek crates). AddressSanitizer runs the tests of every crate, the
 # AIRs' proving and verifying included, with the standard library rebuilt under it, so an
 # out-of-bounds access, a use after free or a leak in any of that code fails the job. It
 # needs a nightly toolchain, and takes about ten minutes. It runs when the code or the
 # lockfile changes, outside `All Checks Passed`; a newer push cancels the older run.
+# A Markdown file never triggers it.
+# Every action is pinned by its full commit SHA, and Dependabot moves them.
+
+name: Sanitizers
+
 on:
     pull_request:
         branches: [main]
@@ -15,6 +18,7 @@ on:
             - "Cargo.toml"
             - "Cargo.lock"
             - ".github/workflows/sanitizers.yml"
+            - "!**/*.md"
     push:
         branches: [main]
         paths:
@@ -23,6 +27,7 @@ on:
             - "Cargo.toml"
             - "Cargo.lock"
             - ".github/workflows/sanitizers.yml"
+            - "!**/*.md"
     workflow_dispatch:
 
 concurrency:
@@ -45,10 +50,10 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 60
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install nightly with the standard library's source
               run: rustup toolchain install nightly --profile minimal --component rust-src
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   key: asan
                   save-if: ${{ github.ref == 'refs/heads/main' }}

@@ -1,11 +1,17 @@
-name: Fuzz
-
 # Every target of fuzz/ (cargo-fuzz, libFuzzer): two minutes each on a pull request, twenty
 # each every night. A crash fails the job and uploads its input. Not part of `All Checks
 # Passed`: a fuzzer finds what it finds, a pull request is not blocked on a nightly's luck.
+# A pull request that changes only documentation (`*.md` files, `docs/`) skips it.
+# Every action is pinned by its full commit SHA, and Dependabot moves them.
+
+name: Fuzz
+
 on:
     pull_request:
         branches: [main]
+        paths-ignore:
+            - "**/*.md"
+            - "docs/**"
     schedule:
         - cron: "17 3 * * *"
     workflow_dispatch:
@@ -38,12 +44,12 @@ jobs:
                     - addresses
                     - keys
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install nightly and cargo-fuzz
               run: |
                   rustup toolchain install nightly --profile minimal
                   cargo +nightly install cargo-fuzz --locked
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   workspaces: fuzz
                   save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'schedule' }}
@@ -55,7 +61,7 @@ jobs:
               env:
                   SECONDS_EACH: ${{ github.event_name == 'schedule' && 1200 || 120 }}
               run: cargo +nightly fuzz run -O ${{ matrix.target }} -- -max_total_time="$SECONDS_EACH" -rss_limit_mb=3000 -malloc_limit_mb=512
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               if: failure()
               with:
                   name: crash-${{ matrix.target }}

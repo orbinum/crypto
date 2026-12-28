@@ -1,11 +1,13 @@
-name: Constraint necessity
-
 # Every AIR's constraints, each one shown needed: a trace that breaks only it and changes
 # the statement (crates/air/tests/e2e/constraint_necessity.rs). The result is deterministic,
 # so it runs only when something it depends on changes: the AIRs, the p3-air patch, the
 # lockfile or the test itself. 20 to 35 minutes per AIR, one AIR per job, outside
 # `All Checks Passed`. Only the latest commit of a branch or pull request runs: a newer push
-# cancels the older run.
+# cancels the older run. A Markdown file never triggers it.
+# Every action is pinned by its full commit SHA, and Dependabot moves them.
+
+name: Constraint necessity
+
 on:
     pull_request:
         branches: [main]
@@ -17,6 +19,7 @@ on:
             - "crates/air/tests/e2e/constraint_necessity.rs"
             - "crates/air/tests/support/e2e/necessity/**"
             - ".github/workflows/necessity.yml"
+            - "!**/*.md"
     push:
         branches: [main]
         paths:
@@ -27,6 +30,7 @@ on:
             - "crates/air/tests/e2e/constraint_necessity.rs"
             - "crates/air/tests/support/e2e/necessity/**"
             - ".github/workflows/necessity.yml"
+            - "!**/*.md"
     workflow_dispatch:
 
 concurrency:
@@ -54,10 +58,10 @@ jobs:
                     - transfer_n4
                     - transfer_n8
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   save-if: ${{ github.ref == 'refs/heads/main' }}
             - name: Necessity

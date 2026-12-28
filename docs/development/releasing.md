@@ -22,6 +22,7 @@ CI runs on every pull request to `main` and every push to `main`:
 
 | Job | Checks |
 |---|---|
+| Changes | whether anything beyond documentation (`*.md` files, `docs/`) changed; if not, every job below but the last is skipped |
 | Format | `cargo fmt --check` |
 | Version | Cargo and npm declare one version |
 | Architecture | `orbinum-arch` 0.2.0 over the crates `arch.toml` lists |
@@ -30,7 +31,7 @@ CI runs on every pull request to `main` and every push to `main`:
 | no_std (runtime) | the crates the runtime builds, for `wasm32v1-none` |
 | Build package | builds `@orbinum/crypto`, loads it in Node against the memo vectors, packs it and uploads the tarball, the wasm and their checksums. It publishes nothing. |
 | Dependencies | `cargo deny check`: advisories, licences, bans and sources, as [`deny.toml`](../../deny.toml) sets them |
-| **All Checks Passed** | the result of every job above; the one status `main` requires |
+| **All Checks Passed** | the result of every job above, green when only documentation changed; the one status `main` requires |
 
 Three more workflows run outside `All Checks Passed`:
 - `fuzz.yml`: every fuzz target, two minutes on each pull request and twenty every night;
