@@ -1,4 +1,5 @@
-//! `InputNoteJson`: a note the transfer spends, `{ value, sk, blinding, path }`.
+//! `InputNoteJson`: a note the transfer spends, `{ value, sk, blinding, path, tree }`,
+//! `tree` the pool's tree its path climbs.
 
 use serde::Deserialize;
 
@@ -11,4 +12,5 @@ pub struct InputNoteJson {
     pub sk: String,
     pub blinding: String,
     pub path: Vec<PathStepJson>,
+    pub tree: u32,
 }

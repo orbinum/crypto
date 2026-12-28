@@ -8,11 +8,12 @@
 //! the statement:
 //!
 //! - a shape other than 2, 4 or 8, or lists of different lengths;
-//! - an asset id that is not a canonical field element;
+//! - an asset id or a tree index that is not a canonical field element;
 //! - two equal nullifiers: the same note spent twice in one transfer.
 //!
-//! The pallet still checks that every root is known (the circuit leaves a dummy's
-//! free) and no nullifier is spent.
+//! `trees`: the index of the pool's tree each root belongs to, which each nullifier
+//! hashes. The pallet still checks that every root is known as a root of its tree (the
+//! circuit leaves a dummy's free) and no nullifier is spent.
 
 use alloc::vec::Vec;
 
@@ -27,6 +28,7 @@ use crate::common::bytes_to_limbs16;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TransferPublic {
     pub roots: Vec<Digest>,
+    pub trees: Vec<u32>,
     pub nullifiers: Vec<Digest>,
     pub commitments: Vec<Digest>,
     pub asset: u32,
@@ -37,7 +39,10 @@ pub struct TransferPublic {
 impl TransferPublic {
     pub fn shape(&self) -> Result<Shape, StatementError> {
         let shape = Shape::of(self.roots.len()).ok_or(StatementError::WrongShape)?;
-        if self.nullifiers.len() != shape.notes() || self.commitments.len() != shape.notes() {
+        if self.nullifiers.len() != shape.notes()
+            || self.commitments.len() != shape.notes()
+            || self.trees.len() != shape.notes()
+        {
             return Err(StatementError::WrongShape);
         }
         Ok(shape)
@@ -47,6 +52,9 @@ impl TransferPublic {
         let shape = self.shape()?;
         if self.asset >= F::ORDER_U32 {
             return Err(StatementError::AssetOutOfRange);
+        }
+        if self.trees.iter().any(|&t| t >= F::ORDER_U32) {
+            return Err(StatementError::TreeOutOfRange);
         }
         for i in 0..shape.notes() {
             for j in i + 1..shape.notes() {
@@ -62,6 +70,7 @@ impl TransferPublic {
         pv.push(F::from_u32(self.asset));
         pv.extend(limbs(self.fee));
         pv.extend(bytes_to_limbs16(&self.memo_hash));
+        pv.extend(self.trees.iter().map(|&t| F::from_u32(t)));
         debug_assert_eq!(pv.len(), shape.num_pv());
         Ok(pv)
     }

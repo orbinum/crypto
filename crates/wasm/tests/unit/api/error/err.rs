@@ -1,11 +1,10 @@
 //! `err` reads as `context: Debug`: the field that failed, then the underlying error's
-//! debug form, for a hex error, a field error and a decimal error alike.
+//! debug form, for a field error and a decimal error alike.
 
 use orbinum_wasm::api::{self, Error};
 
 #[test]
 fn the_message_is_the_context_then_the_debug_form() {
-    assert_eq!(api::owner("abc"), Err(Error("sk: OddLength".into())));
     let view = api::view_key(&[1u8; 32], 0).unwrap();
     assert_eq!(
         api::call_digest(&view, u32::MAX),

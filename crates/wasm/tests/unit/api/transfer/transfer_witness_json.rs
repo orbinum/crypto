@@ -6,9 +6,10 @@ use orbinum_wasm::api::{self, Error, TransferWitnessJson};
 use serde_json::json;
 
 use crate::support::transfer_witness;
+use crate::support::CHAIN;
 
 fn refusal(w: serde_json::Value) -> Error {
-    api::prove_transfer(&w.to_string(), &[0u8; 64]).unwrap_err()
+    api::prove_transfer(&w.to_string(), CHAIN, &[0u8; 64]).unwrap_err()
 }
 
 #[test]
@@ -57,8 +58,8 @@ fn each_field_is_refused_by_name() {
         ),
         (
             "/outputs/1/blinding",
-            json!("zz"),
-            "output blinding: InvalidHexCharacter { c: 'z', index: 0 }",
+            json!("zz".repeat(48)),
+            "output blinding: not hex",
         ),
         (
             "/fee",
@@ -93,12 +94,8 @@ fn the_shape_is_checked_before_any_note() {
 fn unknown_fields_are_refused() {
     let mut w = transfer_witness(2);
     w["extra"] = json!(1);
-    assert!(refusal(w)
-        .0
-        .starts_with("witness: Error(\"unknown field `extra`"));
+    assert!(refusal(w).0.starts_with("witness: malformed JSON (Data)"));
     let mut w = transfer_witness(2);
     w["inputs"][0]["owner"] = json!("00");
-    assert!(refusal(w)
-        .0
-        .starts_with("witness: Error(\"unknown field `owner`"));
+    assert!(refusal(w).0.starts_with("witness: malformed JSON (Data)"));
 }

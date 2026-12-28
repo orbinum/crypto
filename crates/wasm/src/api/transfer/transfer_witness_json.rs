@@ -32,6 +32,7 @@ impl TransferWitnessJson {
                     sk: digest(&n.sk, "input sk")?,
                     blinding: digest(&n.blinding, "input blinding")?,
                     path: path(&n.path)?,
+                    tree: n.tree,
                 })
             })?,
             outputs: each(&self.outputs, |n| {

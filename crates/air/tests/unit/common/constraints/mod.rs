@@ -10,6 +10,8 @@
 //! output_is       an output against registers and against public values
 //! right_half_is   a right half against registers
 //! merkle_level    the next level ordered by its bit, and the bit boolean
+//! position        the position column against its recurrence
+//! nullifier_input the tag, the position, the zeros and the commitment half
 //! nonzero_flag    the flag against zero and nonzero limbs
 //! range           the bits, their sum, and the top limb's 24 bits
 //! ```
@@ -19,7 +21,9 @@ mod constant;
 mod merkle_level;
 mod nonzero_flag;
 mod note_header;
+mod nullifier_input;
 mod output_is;
+mod position;
 mod range;
 mod right_half_is;
 mod tagged_input;

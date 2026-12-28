@@ -3,8 +3,8 @@
 //! `padded_traces_keep_the_schedule_once`: taller traces only add padding rows: an
 //! honest witness still satisfies the AIR at 64, 128 and 256 rows.
 //!
-//! `production_parameters_reach_128_proven_bits` and
-//! `call_parameters_reach_128_proven_bits`: both kinds at `TRACE_ROWS`, which is the
+//! `production_parameters_reach_132_proven_bits` and
+//! `call_parameters_reach_132_proven_bits`: both kinds at `TRACE_ROWS`, which is the
 //! ZK budget of `PARAMS`.
 //!
 //! `the_declared_degree_is_the_walked_degree`: each kind's declared degree (4) is the
@@ -16,7 +16,7 @@
 //! AIR.
 
 use orbinum_air::common::even_column;
-use orbinum_air::config::{rows_for_zk, security, PARAMS};
+use orbinum_air::config::{rows_for_zk, security, MIN_PROVEN_BITS, PARAMS};
 use orbinum_air::unshield::*;
 use orbinum_primitives::F;
 use p3_air::{check_all_constraints, Air, AirBuilder, AirLayout, BaseAir};
@@ -68,7 +68,7 @@ fn padded_traces_keep_the_schedule_once() {
 }
 
 #[test]
-fn production_parameters_reach_128_proven_bits() {
+fn production_parameters_reach_132_proven_bits() {
     assert_eq!(TRACE_ROWS, 128);
     assert_eq!(rows_for_zk(PARAMS.num_queries), TRACE_ROWS);
     let bits = security(
@@ -76,17 +76,17 @@ fn production_parameters_reach_128_proven_bits() {
         &PARAMS,
         TRACE_ROWS.trailing_zeros() as usize,
     );
-    assert!(bits.proven >= 128, "{bits:?}");
+    assert!(bits.proven >= MIN_PROVEN_BITS, "{bits:?}");
 }
 
 #[test]
-fn call_parameters_reach_128_proven_bits() {
+fn call_parameters_reach_132_proven_bits() {
     let bits = security(
         &UnshieldAir::call(),
         &PARAMS,
         TRACE_ROWS.trailing_zeros() as usize,
     );
-    assert!(bits.proven >= 128, "{bits:?}");
+    assert!(bits.proven >= MIN_PROVEN_BITS, "{bits:?}");
 }
 
 #[test]

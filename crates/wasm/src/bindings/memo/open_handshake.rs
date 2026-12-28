@@ -6,6 +6,11 @@ use crate::api;
 use crate::bindings::js::js;
 
 #[wasm_bindgen(js_name = openHandshake)]
-pub fn open_handshake(root: &[u8], account: u32, memo: &[u8]) -> Result<Option<String>, JsError> {
-    js(api::open_handshake(root, account, memo))
+pub fn open_handshake(
+    root: &[u8],
+    account: u32,
+    commitment: &str,
+    memo: &[u8],
+) -> Result<Option<String>, JsError> {
+    js(api::open_handshake(root, account, commitment, memo))
 }

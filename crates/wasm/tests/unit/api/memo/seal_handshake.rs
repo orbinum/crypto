@@ -1,16 +1,16 @@
-//! `seal_handshake` is the memo crate's handshake to the bundle's key and owner, with
-//! the account's encapsulation seed and outgoing secret of the index, so the same call
-//! seals the same memo. It refuses a bundle it cannot read, an address it cannot
-//! decode, and a bundle that is not the address's.
+//! `seal_handshake` is the memo crate's handshake of the account's index to the bundle,
+//! so the same call seals the same memo, under the commitment of the note to the
+//! bundle's owner. It refuses a bundle it cannot read, an address it cannot decode, and
+//! a bundle that is not the address's.
 
 use orbinum_keys::address::Bundle;
 use orbinum_keys::derive::WalletRoot;
-use orbinum_memo::{account, handshake, NotePlaintext};
-use orbinum_primitives::digest_to_bytes;
+use orbinum_memo::{handshake, NotePlaintext};
+use orbinum_primitives::Hasher;
 use orbinum_wasm::api::{self, Error};
 use serde_json::Value;
 
-use crate::support::{note, parse, ALICE, BOB};
+use crate::support::{cm, note, parse, ALICE, BOB};
 
 fn seal(address: &str, bundle: &str) -> Result<Value, Error> {
     api::seal_handshake(&ALICE, 0, 2, address, bundle, &note("8")).map(|s| parse(&s))
@@ -28,14 +28,14 @@ fn it_is_the_memo_crates_handshake() {
         asset: 0,
         blinding: [0x11; 48],
     };
-    let (memo, ck) = handshake::seal(
-        &bundle.kem,
-        &digest_to_bytes(&bundle.owner),
-        &alice.encapsulation_seed(0, 2, &bundle.kem),
-        &account::outgoing_secret(&alice, 0, 2),
-        &plain,
-    );
+    let (memo, ck) = handshake::seal(&Hasher::new(), &alice, 0, 2, &bundle, &plain).unwrap();
     assert_eq!(sealed["memo"], hex::encode(memo));
+    let leaf: [u8; 48] = hex::decode(cm(bob["owner"].as_str().unwrap(), "8"))
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let sk = WalletRoot::from_bytes(BOB).kem_key(0);
+    assert!(handshake::open(&sk, &leaf, &memo).is_some());
     assert_eq!(sealed["channel"], hex::encode(ck.0));
     assert_eq!(
         seal(bob["address"].as_str().unwrap(), &format!("0x{bundle_hex}")).unwrap(),
@@ -47,12 +47,7 @@ fn it_is_the_memo_crates_handshake() {
 fn a_bundle_or_address_it_cannot_read_is_refused() {
     let bob = parse(&api::account_address(&BOB, 0).unwrap());
     let address = bob["address"].as_str().unwrap();
-    assert_eq!(
-        seal(address, "zz"),
-        Err(Error(
-            "bundle: InvalidHexCharacter { c: 'z', index: 0 }".into()
-        ))
-    );
+    assert_eq!(seal(address, "zz"), Err(Error("bundle: not hex".into())));
     assert_eq!(
         seal(address, "00"),
         Err(Error("bundle: WrongLength".into()))

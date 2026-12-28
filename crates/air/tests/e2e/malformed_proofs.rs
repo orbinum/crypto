@@ -14,37 +14,38 @@ use orbinum_air::{transfer, unshield};
 use crate::e2e_support::proof::{reshaped, shape_changes};
 use crate::support::transfer::witness as transfer_witness;
 use crate::support::unshield::witness as unshield_witness;
+use crate::support::CHAIN;
 use crate::support::ORB;
 
 #[test]
 fn every_shape_change_is_refused() {
     let w = unshield_witness(10 * ORB, 5 * ORB, ORB / 1000);
-    let (statement, proof) = unshield::prove(&w, &[7; 64]).expect("prove");
+    let (statement, proof) = unshield::prove(&w, &CHAIN, &[7; 64]).expect("prove");
     let verifier = unshield::Verifier::new();
     for (name, change) in shape_changes() {
         let bad = reshaped(&proof, change);
         assert!(
-            unshield::verify(&statement, &bad).is_err(),
+            unshield::verify(&statement, &CHAIN, &bad).is_err(),
             "unshield: {name}"
         );
         assert!(
-            verifier.verify(&statement, &bad).is_err(),
+            verifier.verify(&statement, &CHAIN, &bad).is_err(),
             "unshield, kept: {name}"
         );
     }
 
     let shape = transfer::Shape::ALL[0];
     let w = transfer_witness(shape, &[1000 * ORB], &[400 * ORB, 599 * ORB], ORB);
-    let (statement, proof) = transfer::prove(&w, &[9; 64]).expect("prove");
+    let (statement, proof) = transfer::prove(&w, &CHAIN, &[9; 64]).expect("prove");
     let verifier = transfer::Verifier::new();
     for (name, change) in shape_changes() {
         let bad = reshaped(&proof, change);
         assert!(
-            transfer::verify(&statement, &bad).is_err(),
+            transfer::verify(&statement, &CHAIN, &bad).is_err(),
             "transfer: {name}"
         );
         assert!(
-            verifier.verify(&statement, &bad).is_err(),
+            verifier.verify(&statement, &CHAIN, &bad).is_err(),
             "transfer, kept: {name}"
         );
     }
@@ -53,18 +54,18 @@ fn every_shape_change_is_refused() {
 #[test]
 fn a_flipped_or_cut_proof_is_refused() {
     let w = unshield_witness(10 * ORB, 5 * ORB, ORB / 1000);
-    let (statement, proof) = unshield::prove(&w, &[5; 64]).expect("prove");
+    let (statement, proof) = unshield::prove(&w, &CHAIN, &[5; 64]).expect("prove");
     let verifier = unshield::Verifier::new();
     let step = proof.len() / 100;
     for at in (0..proof.len()).step_by(step) {
         let mut flipped = proof.clone();
         flipped[at] ^= 0x5a;
         assert!(
-            verifier.verify(&statement, &flipped).is_err(),
+            verifier.verify(&statement, &CHAIN, &flipped).is_err(),
             "flipped at {at}"
         );
         assert!(
-            verifier.verify(&statement, &proof[..at]).is_err(),
+            verifier.verify(&statement, &CHAIN, &proof[..at]).is_err(),
             "cut at {at}"
         );
     }

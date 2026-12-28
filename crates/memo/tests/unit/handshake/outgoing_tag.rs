@@ -22,6 +22,6 @@ fn it_is_the_outgoing_tag_label_over_the_secret() {
 
 #[test]
 fn a_handshake_carries_its_senders_tag() {
-    let (memo, _, out) = sent_handshake(1);
+    let (memo, _, out, _) = sent_handshake(1);
     assert_eq!(memo[HS_OUT_TAG..HS_OUT_CT], handshake::outgoing_tag(&out));
 }

@@ -7,7 +7,8 @@
 //! absorbs every public value.
 //!
 //! `production_prove_and_verify`: under `PARAMS`, through `verify` and a kept
-//! `Verifier`: another recipient or a missing change commitment is `Invalid`; a
+//! `Verifier`: another chain, another recipient or a missing change commitment is
+//! `Invalid`; a chain id of zeros is `Chain`, to `prove` as to both checks; a
 //! trailing byte or half a proof `Malformed`; an oversized one `TooLarge`; a
 //! flipped byte refused.
 //!
@@ -16,12 +17,14 @@
 //! also rejects it (the periodic schedule no longer matches): the height check
 //! is defense in depth with a clear error.
 
+use orbinum_air::common::proof::wire::to_bytes;
 use orbinum_air::config::{self, rows_for_zk, PARAMS};
 use orbinum_air::unshield::*;
 use orbinum_primitives::F;
 use p3_field::PrimeCharacteristicRing;
 
 use crate::support::unshield::{raw, witness};
+use crate::support::CHAIN;
 use crate::support::{ORB, TEST_FRI};
 
 #[test]
@@ -31,15 +34,16 @@ fn every_public_value_is_bound_and_proofs_are_randomized() {
     let w = witness(10 * ORB, 5 * ORB, ORB / 1000);
     let pv = w.statement().unwrap().public_values().unwrap();
     let trace = || raw(&w).trace(rows);
-    let a = p3_uni_stark::prove(&config::config(&TEST_FRI, &[1; 64]), &air, trace(), &pv).unwrap();
-    let b = p3_uni_stark::prove(&config::config(&TEST_FRI, &[2; 64]), &air, trace(), &pv).unwrap();
-    let verifier = config::config(&TEST_FRI, &[0; 64]);
+    let prover = |entropy: &[u8; 64]| {
+        let seeds = config::prover_seeds(AIR_ID, &CHAIN, &pv, &trace(), entropy).unwrap();
+        config::prover_config(&TEST_FRI, AIR_ID, &CHAIN, &seeds)
+    };
+    let a = p3_uni_stark::prove(&prover(&[1; 64]), &air, trace(), &pv).unwrap();
+    let b = p3_uni_stark::prove(&prover(&[2; 64]), &air, trace(), &pv).unwrap();
+    let verifier = config::verifier_config(&TEST_FRI, AIR_ID, &CHAIN);
     p3_uni_stark::verify(&verifier, &air, &a, &pv).expect("verify");
     p3_uni_stark::verify(&verifier, &air, &b, &pv).expect("verify");
-    assert_ne!(
-        postcard::to_allocvec(&a).unwrap(),
-        postcard::to_allocvec(&b).unwrap()
-    );
+    assert_ne!(to_bytes(&a).unwrap(), to_bytes(&b).unwrap());
 
     for (name, index) in [
         ("root", PV_ROOT),
@@ -63,36 +67,66 @@ fn every_public_value_is_bound_and_proofs_are_randomized() {
 #[test]
 fn production_prove_and_verify() {
     let w = witness(10 * ORB, 5 * ORB, ORB / 1000);
-    let (statement, proof) = prove(&w, &[7; 64]).expect("prove");
+    let (statement, proof) = prove(&w, &CHAIN, &[7; 64]).expect("prove");
     assert_eq!(statement, w.statement().unwrap());
     assert!(proof.len() < MAX_PROOF_BYTES, "{} bytes", proof.len());
-    verify(&statement, &proof).expect("verify");
+    verify(&statement, &CHAIN, &proof).expect("verify");
     let verifier = Verifier::new();
-    verifier.verify(&statement, &proof).expect("Verifier");
+    verifier
+        .verify(&statement, &CHAIN, &proof)
+        .expect("Verifier");
+    let mut other_chain = CHAIN;
+    other_chain[0] ^= 1;
+    assert_eq!(
+        verify(&statement, &other_chain, &proof),
+        Err(VerifyError::Invalid)
+    );
+    assert_eq!(
+        verifier.verify(&statement, &other_chain, &proof),
+        Err(VerifyError::Invalid)
+    );
+    assert_eq!(
+        verify(&statement, &[0; 32], &proof),
+        Err(VerifyError::Chain)
+    );
+    assert_eq!(
+        verifier.verify(&statement, &[0; 32], &proof),
+        Err(VerifyError::Chain)
+    );
+    assert_eq!(
+        prove(&w, &[0; 32], &[7; 64]).map(|_| ()),
+        Err(ProveError::Chain)
+    );
 
     let mut other = statement.clone();
     other.recipient[0] ^= 1;
-    assert_eq!(verify(&other, &proof), Err(VerifyError::Invalid));
-    assert_eq!(verifier.verify(&other, &proof), Err(VerifyError::Invalid));
+    assert_eq!(verify(&other, &CHAIN, &proof), Err(VerifyError::Invalid));
+    assert_eq!(
+        verifier.verify(&other, &CHAIN, &proof),
+        Err(VerifyError::Invalid)
+    );
     let mut other = statement.clone();
     other.change_commitment = None;
-    assert_eq!(verify(&other, &proof), Err(VerifyError::Invalid));
+    assert_eq!(verify(&other, &CHAIN, &proof), Err(VerifyError::Invalid));
 
     let mut trailing = proof.clone();
     trailing.push(0);
-    assert_eq!(verify(&statement, &trailing), Err(VerifyError::Malformed));
     assert_eq!(
-        verify(&statement, &proof[..proof.len() / 2]),
+        verify(&statement, &CHAIN, &trailing),
         Err(VerifyError::Malformed)
     );
     assert_eq!(
-        verify(&statement, &vec![0; MAX_PROOF_BYTES + 1]),
+        verify(&statement, &CHAIN, &proof[..proof.len() / 2]),
+        Err(VerifyError::Malformed)
+    );
+    assert_eq!(
+        verify(&statement, &CHAIN, &vec![0; MAX_PROOF_BYTES + 1]),
         Err(VerifyError::TooLarge)
     );
     let mut flipped = proof.clone();
     let mid = flipped.len() / 2;
     flipped[mid] ^= 1;
-    assert!(verify(&statement, &flipped).is_err());
+    assert!(verify(&statement, &CHAIN, &flipped).is_err());
 }
 
 #[test]
@@ -101,17 +135,22 @@ fn rejects_a_proof_of_another_height() {
     let statement = w.statement().unwrap();
     let pv = statement.public_values().unwrap();
     let rows = 2 * TRACE_ROWS;
+    let trace = raw(&w).trace(rows);
+    let seeds = config::prover_seeds(AIR_ID, &CHAIN, &pv, &trace, &[3; 64]).unwrap();
     let proof = p3_uni_stark::prove(
-        &config::config(&PARAMS, &[3; 64]),
+        &config::prover_config(&PARAMS, AIR_ID, &CHAIN, &seeds),
         &UnshieldAir::with_rows(rows),
-        raw(&w).trace(rows),
+        trace,
         &pv,
     )
     .expect("prove");
-    let bytes = postcard::to_allocvec(&proof).unwrap();
-    assert_eq!(verify(&statement, &bytes), Err(VerifyError::WrongHeight));
+    let bytes = to_bytes(&proof).unwrap();
+    assert_eq!(
+        verify(&statement, &CHAIN, &bytes),
+        Err(VerifyError::WrongHeight)
+    );
     let alone = p3_uni_stark::verify(
-        &config::config(&PARAMS, &[0; 64]),
+        &config::verifier_config(&PARAMS, AIR_ID, &CHAIN),
         &UnshieldAir::new(),
         &proof,
         &pv,

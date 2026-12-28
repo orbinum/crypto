@@ -12,23 +12,28 @@
 #     agree. Its CHANGELOG section, required too, becomes the release notes.
 #   - Tag on main: a release is a commit of main. The other jobs use this commit, not the tag.
 #   - CI passed on this commit: merge, wait for green, then tag. That run built the package
-#     released here.
+#     released here, so a commit that changes only documentation, which CI does not build,
+#     cannot be tagged.
 #   - Check release state: which stages are left, so a re-run skips those already done.
 # - `github` (GitHub release): the tag is what the node and the other Rust consumers pin.
 #   - Download the package CI built: not rebuilt, so the package released is byte for byte the
-#     one CI built and tested.
-#   - Attest the release assets: `gh attestation verify <file> -R orbinum/crypto` shows where
-#     an asset was built.
+#     one CI built on main and loaded in Node against the vectors (`scripts/smoke-wasm.mjs`).
+#   - Attest the release assets: `gh attestation verify <file> -R orbinum/crypto
+#     --signer-workflow orbinum/crypto/.github/workflows/release.yml --source-ref
+#     refs/tags/vX.Y.Z` shows that this workflow attested the asset at that tag, after checking
+#     it against the checksums CI wrote when it built it on main; without the last two, an
+#     attestation from a workflow on any branch passes.
 #   - Write the release notes: the section of this version, by its exact heading.
 # - `npm` (npm publish): after the GitHub release passed, or on a re-run where it already
 #   existed. Never when it failed: npm only gets a version that is released on GitHub.
-#   - Download the released package: checked against its checksums, so npm gets the same bytes
-#     as GitHub.
+#   - Runs in the `npm-release` environment, whose deployment rule admits only `v*` tags: the
+#     trusted publisher on npmjs.com names that environment, so a release.yml pushed on any
+#     other ref cannot publish.
+#   - Download the package CI built and the released one: they must be the same bytes, so npm
+#     gets what CI built and tested, whatever the release assets were changed to since.
 #   - Publish to npm: trusted publishing (OIDC). npmjs.com trusts this repository's release.yml
-#     (with `npm publish` allowed), and this run signs the provenance.
-#     - npm only lets a package that exists trust a workflow, so the first release publishes
-#       with the `NPM_TOKEN` secret; once the trusted publisher is set, the secret is deleted
-#       and no token is stored.
+#     in the `npm-release` environment (with `npm publish` allowed), and this run signs the
+#     provenance.
 #     - It needs npm 11.5.1 or later, and the runner's Node ships an older one. npm 11 runs
 #       through npx: a global install would write to /usr/local, which the runner user cannot.
 #     - `./` before the tarball: without it npm reads `release/<file>` as a GitHub `owner/repo`.
@@ -68,7 +73,7 @@ jobs:
 
         steps:
             - name: Checkout code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   fetch-depth: 0
 
@@ -105,6 +110,12 @@ jobs:
                     echo "::error::CI has not passed on main for $SHA. Re-run all jobs here once it is green."
                     exit 1
                   fi
+                  BUILT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" \
+                    --jq '[.artifacts[] | select(.name == "orbinum-crypto" and (.expired | not))] | length')
+                  if [ "$BUILT" != "1" ]; then
+                    echo "::error::CI run $RUN built no package: $SHA changes only documentation. Tag the commit that sets the version."
+                    exit 1
+                  fi
                   echo "run=$RUN" >> "$GITHUB_OUTPUT"
 
             - name: Check release state
@@ -139,12 +150,13 @@ jobs:
             attestations: write
 
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   ref: ${{ needs.verify.outputs.sha }}
+                  persist-credentials: false
 
             - name: Download the package CI built
-              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
               with:
                   name: orbinum-crypto
                   path: release
@@ -158,7 +170,7 @@ jobs:
                   sha256sum -c "checksums-${{ needs.verify.outputs.tag }}.txt"
 
             - name: Attest the release assets
-              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+              uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
               with:
                   subject-path: |
                       release/*.tgz
@@ -220,29 +232,37 @@ jobs:
             (needs.github.result == 'success' || needs.github.result == 'skipped') &&
             needs.verify.outputs.npm_published == 'false'
         runs-on: ubuntu-latest
+        environment: npm-release
         permissions:
             contents: read
+            actions: read
             id-token: write
 
         steps:
-            - name: Download the released package
+            - name: Download the package CI built
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+              with:
+                  name: orbinum-crypto
+                  path: built
+                  run-id: ${{ needs.verify.outputs.ci_run }}
+                  github-token: ${{ github.token }}
+
+            - name: Check the released package is the one CI built
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   TAG="${{ needs.verify.outputs.tag }}"
+                  VERSION="${{ needs.verify.outputs.version }}"
                   gh release download "$TAG" -R "$GITHUB_REPOSITORY" --dir release \
-                    --pattern '*.tgz' --pattern '*.wasm' --pattern "checksums-$TAG.txt"
-                  cd release
-                  ls -lh
-                  sha256sum -c "checksums-$TAG.txt"
+                    --pattern '*.tgz' --pattern '*.wasm'
+                  ls -lh built release
+                  (cd built && sha256sum -c "checksums-$TAG.txt")
+                  for f in "orbinum-crypto-$VERSION.tgz" orbinum_crypto_bg.wasm; do
+                    cmp "built/$f" "release/$f"
+                  done
 
             - name: Publish to npm
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
               run: |
                   VERSION="${{ needs.verify.outputs.version }}"
-                  if [ -n "$NODE_AUTH_TOKEN" ]; then
-                    echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
-                  fi
-                  npx --yes npm@11 publish "./release/orbinum-crypto-$VERSION.tgz" --access public --provenance
+                  npx --yes npm@11.21.3 publish "./built/orbinum-crypto-$VERSION.tgz" --access public --provenance
                   echo "✅ Published $PACKAGE@$VERSION"

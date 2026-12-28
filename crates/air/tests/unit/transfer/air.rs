@@ -3,7 +3,7 @@
 //! `Walked`: the AIR with its declared degree hidden, so the symbolic walk computes
 //! it. `the_declared_degree_is_the_walked_degree`: for every shape.
 //!
-//! `production_parameters_reach_128_proven_bits`: every shape at its height.
+//! `production_parameters_reach_132_proven_bits`: every shape at its height.
 //!
 //! `every_cell_is_bound_or_unread`: changing any single cell of an honest 2 → 2
 //! trace (with a dummy) breaks a constraint, unless no constraint reads that cell
@@ -13,7 +13,7 @@
 //! `the_air_is_the_shape_it_was_built_for`: its shape, its height, its width and its
 //! public values.
 
-use orbinum_air::config::{security, PARAMS};
+use orbinum_air::config::{security, MIN_PROVEN_BITS, PARAMS};
 use orbinum_air::transfer::*;
 use orbinum_primitives::merkle::TREE_DEPTH;
 use orbinum_primitives::F;
@@ -63,14 +63,14 @@ fn the_declared_degree_is_the_walked_degree() {
 }
 
 #[test]
-fn production_parameters_reach_128_proven_bits() {
+fn production_parameters_reach_132_proven_bits() {
     for shape in Shape::ALL {
         let bits = security(
             &TransferAir::new(shape),
             &PARAMS,
             shape.rows().trailing_zeros() as usize,
         );
-        assert!(bits.proven >= 128, "{shape:?}: {bits:?}");
+        assert!(bits.proven >= MIN_PROVEN_BITS, "{shape:?}: {bits:?}");
     }
 }
 

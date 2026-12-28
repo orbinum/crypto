@@ -1,5 +1,6 @@
 //! `tagged_input`: the row's input is `tag(t) ‖ R`, `R` the 12 registers at `reg`:
-//! the owner row (`tag(OWNER) ‖ SK`) and a nullifier's first row (`tag(NF) ‖ CM`).
+//! the owner row (`tag(OWNER) ‖ SK`), the nullifier key's (`tag(NK) ‖ SK`) and the view
+//! key's (`tag(VIEW) ‖ SK`).
 
 use orbinum_primitives::{DIGEST_ELEMS as DIGEST, F};
 use p3_air::AirBuilder;

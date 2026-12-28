@@ -10,6 +10,8 @@ use orbinum_primitives::merkle::{PathStep, TREE_DEPTH};
 use orbinum_primitives::{note, Digest, Hasher, F};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
 
+const CHAIN: [u8; 32] = [0xc4; 32];
+
 fn digest(seed: u32) -> Digest {
     core::array::from_fn(|i| {
         F::from_u32(seed.wrapping_mul(2_654_435_761).wrapping_add(i as u32) % F::ORDER_U32)
@@ -29,6 +31,7 @@ fn main() {
                 right: l % 3 == 0,
             })
             .collect(),
+        tree: 0,
         amount: 5 * ORB,
         fee: ORB / 1000,
         change_value: 10 * ORB - 5 * ORB - ORB / 1000,
@@ -52,18 +55,18 @@ fn run(name: &str, w: &UnshieldWitness) {
     let mut size = 0;
     for run in 0..5u8 {
         let t = Instant::now();
-        let (statement, proof) = prove(w, &[run; 64]).expect("prove");
+        let (statement, proof) = prove(w, &CHAIN, &[run + 1; 64]).expect("prove");
         p.push(t.elapsed());
         size = proof.len();
         let t = Instant::now();
-        verify(&statement, &proof).expect("verify");
+        verify(&statement, &CHAIN, &proof).expect("verify");
         v.push(t.elapsed());
     }
     p.sort();
     v.sort();
     let _ = F::ZERO;
     println!(
-        "{name}, 128 proven bits: prove {:.1?}, verify {:.2?} (medians of 5), proof {} bytes",
+        "{name}, 132 proven bits: prove {:.1?}, verify {:.2?} (medians of 5), proof {} bytes",
         p[2], v[2], size
     );
 }

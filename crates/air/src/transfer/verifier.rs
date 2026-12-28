@@ -8,6 +8,7 @@ use super::shape::Shape;
 use super::transfer_public::TransferPublic;
 use super::verify_error::VerifyError;
 use super::verify_with::verify_with;
+use crate::config::CHAIN_ID_BYTES;
 
 pub struct Verifier {
     airs: [TransferAir; 3],
@@ -26,8 +27,13 @@ impl Verifier {
         }
     }
 
-    pub fn verify(&self, statement: &TransferPublic, proof: &[u8]) -> Result<(), VerifyError> {
+    pub fn verify(
+        &self,
+        statement: &TransferPublic,
+        chain: &[u8; CHAIN_ID_BYTES],
+        proof: &[u8],
+    ) -> Result<(), VerifyError> {
         let shape = statement.shape().map_err(VerifyError::Statement)?;
-        verify_with(&self.airs[shape.index()], statement, proof)
+        verify_with(&self.airs[shape.index()], statement, chain, proof)
     }
 }

@@ -8,6 +8,7 @@ use p3_field::PrimeField32;
 
 use crate::support::digest;
 use crate::support::unshield::witness;
+use crate::support::CHAIN;
 
 #[test]
 fn it_refuses_before_the_stark_check() {
@@ -18,16 +19,16 @@ fn it_refuses_before_the_stark_check() {
         let mut asset = s.clone();
         asset.asset = F::ORDER_U32;
         assert_eq!(
-            verifier.verify(&asset, &vec![0; MAX_PROOF_BYTES + 1]),
+            verifier.verify(&asset, &CHAIN, &vec![0; MAX_PROOF_BYTES + 1]),
             Err(VerifyError::Statement(StatementError::AssetOutOfRange))
         );
         for statement in [&s, &call] {
             assert_eq!(
-                verifier.verify(statement, &vec![0; MAX_PROOF_BYTES + 1]),
+                verifier.verify(statement, &CHAIN, &vec![0; MAX_PROOF_BYTES + 1]),
                 Err(VerifyError::TooLarge)
             );
             assert_eq!(
-                verifier.verify(statement, &[1, 2, 3]),
+                verifier.verify(statement, &CHAIN, &[1, 2, 3]),
                 Err(VerifyError::Malformed)
             );
         }

@@ -7,6 +7,6 @@ use crate::bindings::js::js;
 use crate::bindings::ProveResult;
 
 #[wasm_bindgen(js_name = proveTransfer)]
-pub fn prove_transfer(witness: &str, entropy: &[u8]) -> Result<ProveResult, JsError> {
-    js(api::prove_transfer(witness, entropy)).map(Into::into)
+pub fn prove_transfer(witness: &str, chain: &str, entropy: &[u8]) -> Result<ProveResult, JsError> {
+    js(api::prove_transfer(witness, chain, entropy)).map(Into::into)
 }

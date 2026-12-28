@@ -62,7 +62,9 @@ fn build() -> Value {
 
     let mut notes = vec![];
     let values = [0u128, 1, 5_000_000_000_000_000_000, u128::MAX, rng.u128()];
-    for (i, value) in values.into_iter().enumerate() {
+    let positions = [0u32, 1, 5, (1 << TREE_DEPTH) - 1, 0x5_a5a5];
+    let trees = [0u32, 0, 3, 4095, 1];
+    for (i, ((value, position), tree)) in values.into_iter().zip(positions).zip(trees).enumerate() {
         let sk = rng.digest();
         let blinding = rng.digest();
         let asset = if i == 3 { F::ORDER_U32 - 1 } else { i as u32 };
@@ -73,7 +75,8 @@ fn build() -> Value {
             note::commitment_from_hidden(&h, value, asset, &hidden).unwrap(),
             cm
         );
-        let nf = note::nullifier(&h, &cm, &sk);
+        let nk = note::nullifier_key(&h, &sk);
+        let nf = note::nullifier(&h, &cm, tree, position, &nk);
         notes.push(json!({
             "sk": els(&sk),
             "value": value.to_string(),
@@ -84,6 +87,9 @@ fn build() -> Value {
             "hidden_owner": els(&hidden),
             "commitment": els(&cm),
             "commitment_hex": hex(&cm),
+            "nullifier_key": els(&nk),
+            "tree": tree,
+            "position": position,
             "nullifier": els(&nf),
             "nullifier_hex": hex(&nf),
         }));
@@ -99,6 +105,7 @@ fn build() -> Value {
             })
             .collect();
         let root = merkle::root(&h, &leaf, &path).unwrap();
+        assert_eq!(merkle::position(&path), index);
         paths.push(json!({
             "leaf": els(&leaf),
             "index": index,
@@ -109,7 +116,7 @@ fn build() -> Value {
     }
 
     json!({
-        "version": 2,
+        "version": 4,
         "field": { "name": "KoalaBear", "modulus": F::ORDER_U32 },
         "hash": format!(
             "Poseidon1 width {WIDTH}, x^3, {} full + {PARTIAL_ROUNDS} partial rounds, Orbinum's Grain constants; compress(l, r) = permute(l ‖ r)[0..{DIGEST_ELEMS}]",
@@ -119,7 +126,7 @@ fn build() -> Value {
             "field elements as canonical u32; digests as {DIGEST_ELEMS} elements or {} bytes (u32 little-endian); u128 as decimal strings",
             4 * DIGEST_ELEMS
         ),
-        "tags": { "owner": 1, "note": 2, "nullifier": 3 },
+        "tags": { "owner": 1, "note": 2, "nullifier": 3, "nullifier_key": 6 },
         "permute": permute,
         "compress": compress,
         "notes": notes,

@@ -2,7 +2,8 @@
 //! tests use it to build consistent malicious traces.
 //!
 //! `out_hidden`: `C(owner_j, blinding_j)` of each output. `carries`: signed, as
-//! field elements.
+//! field elements. `tree`: the index of the tree each input's path climbs, which its
+//! nullifier hashes and the public values carry.
 //!
 //! `input_commitment`, `output_commitment`: input i's and output j's commitment.
 //!
@@ -14,6 +15,7 @@ use alloc::vec::Vec;
 use orbinum_primitives::merkle::{self, PathStep};
 use orbinum_primitives::value::LIMBS;
 use orbinum_primitives::{note, Digest, Hasher, F};
+use p3_field::PrimeCharacteristicRing;
 
 use super::shape::Shape;
 use crate::common::{bytes_to_limbs16, header};
@@ -24,6 +26,7 @@ pub struct RawTransfer {
     pub sk: Vec<Digest>,
     pub blinding: Vec<Digest>,
     pub path: Vec<Vec<PathStep>>,
+    pub tree: Vec<u32>,
     pub input: Vec<[F; LIMBS]>,
     pub output: Vec<[F; LIMBS]>,
     pub out_hidden: Vec<Digest>,
@@ -54,8 +57,14 @@ impl RawTransfer {
         for (cm, path) in cms.iter().zip(&self.path) {
             pv.extend(path.iter().fold(*cm, |cur, s| merkle::step(&h, &cur, s)));
         }
-        for (cm, sk) in cms.iter().zip(&self.sk) {
-            pv.extend(note::nullifier(&h, cm, sk));
+        for (((cm, sk), path), tree) in cms.iter().zip(&self.sk).zip(&self.path).zip(&self.tree) {
+            pv.extend(note::nullifier(
+                &h,
+                cm,
+                *tree,
+                merkle::position(path),
+                &note::nullifier_key(&h, sk),
+            ));
         }
         for j in 0..n {
             pv.extend(self.output_commitment(&h, j));
@@ -63,6 +72,7 @@ impl RawTransfer {
         pv.push(self.asset);
         pv.extend(self.fee);
         pv.extend(bytes_to_limbs16(&self.memo_hash));
+        pv.extend(self.tree.iter().map(|&t| F::from_u32(t)));
         pv
     }
 }

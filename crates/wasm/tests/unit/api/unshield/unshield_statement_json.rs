@@ -8,6 +8,7 @@ use orbinum_primitives::{digest_from_bytes, Digest};
 use orbinum_wasm::api::{self, Error, UnshieldStatementJson};
 
 use crate::support::hex48;
+use crate::support::CHAIN;
 
 type Change = fn(&mut UnshieldStatementJson, &str);
 
@@ -18,6 +19,7 @@ fn d(seed: u8) -> Digest {
 fn public(call: Option<Digest>) -> UnshieldPublic {
     UnshieldPublic {
         root: d(1),
+        tree: 0,
         nullifier: d(2),
         amount: 400,
         fee: u128::MAX,
@@ -36,6 +38,7 @@ fn it_is_the_airs_statement() {
         UnshieldStatementJson {
             air: unshield::AIR_ID.into(),
             root: hex48(1),
+            tree: 0,
             nullifier: hex48(2),
             amount: "400".into(),
             fee: u128::MAX.to_string(),
@@ -78,7 +81,7 @@ fn a_statement_for_another_air_is_refused() {
     let mut plain = UnshieldStatementJson::from(&public(None));
     plain.air = unshield::CALL_AIR_ID.into();
     assert_eq!(
-        api::verify_unshield(&serde_json::to_string(&plain).unwrap(), &[]),
+        api::verify_unshield(&serde_json::to_string(&plain).unwrap(), CHAIN, &[]),
         Err(Error(format!(
             "statement is for {}, not {}",
             unshield::CALL_AIR_ID,
@@ -88,7 +91,7 @@ fn a_statement_for_another_air_is_refused() {
     let mut call = UnshieldStatementJson::from(&public(Some(d(4))));
     call.air = unshield::AIR_ID.into();
     assert_eq!(
-        api::verify_unshield(&serde_json::to_string(&call).unwrap(), &[]),
+        api::verify_unshield(&serde_json::to_string(&call).unwrap(), CHAIN, &[]),
         Err(Error(format!(
             "statement is for {}, not {}",
             unshield::AIR_ID,
@@ -123,16 +126,13 @@ fn each_field_is_refused_by_name() {
             |s, _| s.recipient = "00".into(),
             "recipient: expected 32 bytes, got 1",
         ),
-        (
-            |s, _| s.memo_hash = "zz".into(),
-            "memoHash: InvalidHexCharacter { c: 'z', index: 0 }",
-        ),
+        (|s, _| s.memo_hash = "zz".repeat(32), "memoHash: not hex"),
     ];
     for (change, message) in cases {
         let mut s = UnshieldStatementJson::from(&public(None));
         change(&mut s, &bad);
         assert_eq!(
-            api::verify_unshield(&serde_json::to_string(&s).unwrap(), &[]),
+            api::verify_unshield(&serde_json::to_string(&s).unwrap(), CHAIN, &[]),
             Err(Error(message.into()))
         );
     }

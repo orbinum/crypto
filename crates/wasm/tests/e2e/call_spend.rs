@@ -8,13 +8,14 @@ use orbinum_wasm::api::{self, UnshieldStatementJson};
 use serde_json::json;
 
 use crate::support::unshield_witness;
+use crate::support::CHAIN;
 
 #[test]
 fn call_spend_round_trip() {
     let mut w = unshield_witness();
     w["callIndex"] = json!(3);
-    let (statement, proof) = api::prove_unshield(&w.to_string(), &[2u8; 64]).unwrap();
-    api::verify_unshield(&statement, &proof).unwrap();
+    let (statement, proof) = api::prove_unshield(&w.to_string(), CHAIN, &[2u8; 64]).unwrap();
+    api::verify_unshield(&statement, CHAIN, &proof).unwrap();
     let s: UnshieldStatementJson = serde_json::from_str(&statement).unwrap();
     let ids: serde_json::Value = serde_json::from_str(&api::air_ids()).unwrap();
     assert_eq!(s.air, ids["unshieldCall"]);
@@ -26,10 +27,10 @@ fn call_spend_round_trip() {
 
     let mut other = serde_json::from_str::<UnshieldStatementJson>(&statement).unwrap();
     other.call = Some(api::call_digest(&view, 4).unwrap());
-    assert!(api::verify_unshield(&serde_json::to_string(&other).unwrap(), &proof).is_err());
+    assert!(api::verify_unshield(&serde_json::to_string(&other).unwrap(), CHAIN, &proof).is_err());
     let mut plain = serde_json::from_str::<UnshieldStatementJson>(&statement).unwrap();
     plain.call = None;
-    assert!(api::verify_unshield(&serde_json::to_string(&plain).unwrap(), &proof).is_err());
+    assert!(api::verify_unshield(&serde_json::to_string(&plain).unwrap(), CHAIN, &proof).is_err());
     plain.air = ids["unshield"].as_str().unwrap().into();
-    assert!(api::verify_unshield(&serde_json::to_string(&plain).unwrap(), &proof).is_err());
+    assert!(api::verify_unshield(&serde_json::to_string(&plain).unwrap(), CHAIN, &proof).is_err());
 }

@@ -3,11 +3,11 @@
 
 use orbinum_wasm::api;
 
-use crate::support::{note, parse, ALICE, BOB};
+use crate::support::{hex48, note, parse, ALICE, BOB};
 
 #[test]
 fn tagged_handshake_or_nothing() {
-    let tagged = api::seal_tagged(&"77".repeat(32), 1, &note("1")).unwrap();
+    let tagged = api::seal_tagged(&"77".repeat(32), 1, &hex48(9), &note("1")).unwrap();
     assert_eq!(api::memo_format(&tagged).as_deref(), Some("tagged"));
     let bob = parse(&api::account_address(&BOB, 0).unwrap());
     let sealed = parse(

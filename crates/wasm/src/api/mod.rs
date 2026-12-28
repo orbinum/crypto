@@ -32,7 +32,7 @@ mod unshield;
 pub use air_ids::air_ids;
 pub use call::{call_account, call_digest};
 pub use error::Error;
-pub use keys::{account_address, bound_output, owner, spending_key, view_key};
+pub use keys::{account_address, bound_output, nullifier_key, owner, spending_key, view_key};
 pub use memo::{
     channel_tags, memo_format, memo_tag, open_handshake, open_outgoing, open_tagged, outgoing_tag,
     seal_handshake, seal_tagged, self_channel, NoteJson,

@@ -26,9 +26,17 @@ fn every_call_hashes_as_its_own_hasher_would() {
                 note::commitment(&Hasher::new(), 5, 0, &digest(&owner), &digest(&blinding))
                     .unwrap();
             assert_eq!(commitment, hex(&expected));
+            let nk = api::nullifier_key(&sk).unwrap();
+            assert_eq!(nk, hex(&note::nullifier_key(&Hasher::new(), &digest(&sk))));
             assert_eq!(
-                api::nullifier(&commitment, &sk).unwrap(),
-                hex(&note::nullifier(&Hasher::new(), &expected, &digest(&sk)))
+                api::nullifier(&commitment, 2, 3, &nk).unwrap(),
+                hex(&note::nullifier(
+                    &Hasher::new(),
+                    &expected,
+                    2,
+                    3,
+                    &digest(&nk)
+                ))
             );
         }
     }

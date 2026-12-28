@@ -1,7 +1,7 @@
 //! `Kind`: the two unshield statements. `Plain`: an unshield or a bound spend that
 //! names its recipient. `Call`: a bound spend whose recipient is a keyless call
 //! account; the proof also derives `view = C(tag(VIEW), SK)` and publishes
-//! `call = C(view, [CALL, index, 0…])` from the same `SK` the nullifier uses, so
+//! `call = C(view, [CALL, index, 0…])` from the same `SK` the nullifier key derives from, so
 //! only the note's owner can spend into, or from, that account.
 //!
 //! `air_id`: the name the node registers each under. `num_pv`: `Call` adds the

@@ -4,7 +4,8 @@
 //! `C_*`: column offsets inside the full `P2_FULL` layout (no S-box registers).
 //!
 //! `P2Air::eval`: the permutation constraints of the pair (`local` even, `next`
-//! odd), gated by `even`.
+//! odd), gated by `even`. The last full round binds only the digest's lanes: the
+//! others are not columns (`UNREAD`).
 
 use alloc::vec::Vec;
 
@@ -13,6 +14,8 @@ use p3_air::AirBuilder;
 use p3_field::PrimeCharacteristicRing;
 use p3_poseidon1::external::mds_multiply;
 use p3_poseidon1_air::{FullRoundConstants, PartialRoundConstants};
+
+use orbinum_primitives::DIGEST_ELEMS as DIGEST;
 
 use super::layout::{P2, P2_FULL, WIDTH};
 
@@ -48,13 +51,14 @@ impl P2Air {
         let full_round = |eqs: &mut Vec<(AB::Expr, AB::Expr)>,
                           state: &mut [AB::Expr; WIDTH],
                           rc: &[F; WIDTH],
-                          base: usize| {
+                          base: usize,
+                          lanes: usize| {
             for (s, r) in state.iter_mut().zip(rc) {
                 *s += *r;
                 *s = s.cube();
             }
             mds_multiply(state, &self.full.dense_mds);
-            for (i, s) in state.iter_mut().enumerate() {
+            for (i, s) in state.iter_mut().enumerate().take(lanes) {
                 let post = col(base + i);
                 eqs.push((s.clone(), post.clone()));
                 *s = post;
@@ -67,6 +71,7 @@ impl P2Air {
                 &mut state,
                 &self.full.initial[r],
                 C_BEGIN + r * WIDTH,
+                WIDTH,
             );
         }
 
@@ -104,6 +109,11 @@ impl P2Air {
                 &mut state,
                 &self.full.terminal[r],
                 C_END + r * WIDTH,
+                if r + 1 == HALF_FULL_ROUNDS {
+                    DIGEST
+                } else {
+                    WIDTH
+                },
             );
         }
         let mut b = b.when(even);

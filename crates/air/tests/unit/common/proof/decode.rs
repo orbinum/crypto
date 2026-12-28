@@ -5,10 +5,11 @@
 use orbinum_air::common::proof::{decode, encode};
 use orbinum_air::common::VerifyError;
 
+use crate::support::CHAIN;
 use crate::unit_support::{toy_proof, TOY_ROWS};
 
 fn bytes() -> Vec<u8> {
-    encode::<()>(&toy_proof(&[5; 64])).unwrap()
+    encode::<()>(&toy_proof("orbinum/test/steady", &CHAIN, &[5; 64])).unwrap()
 }
 
 #[test]

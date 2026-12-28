@@ -15,6 +15,7 @@
 use orbinum_wasm::api;
 use serde_json::json;
 
+use crate::support::CHAIN;
 use crate::support::{hex48, path, transfer_witness};
 
 #[test]
@@ -23,8 +24,8 @@ fn transfer_round_trip() {
     let owner = api::owner(&sk).unwrap();
     let w = json!({
         "inputs": [
-            { "value": "70", "sk": sk, "blinding": hex48(1), "path": path() },
-            { "value": "0", "sk": sk, "blinding": hex48(2), "path": path() },
+            { "value": "70", "sk": sk, "blinding": hex48(1), "path": path(), "tree": 2 },
+            { "value": "0", "sk": sk, "blinding": hex48(2), "path": path(), "tree": 2 },
         ],
         "outputs": [
             { "value": "50", "owner": owner, "blinding": hex48(3) },
@@ -34,11 +35,11 @@ fn transfer_round_trip() {
         "fee": "5",
         "memoHash": hex::encode([1u8; 32]),
     });
-    let (statement, proof) = api::prove_transfer(&w.to_string(), &[2u8; 64]).unwrap();
-    api::verify_transfer(&statement, &proof).unwrap();
-    assert!(api::verify_unshield(&statement, &proof).is_err());
+    let (statement, proof) = api::prove_transfer(&w.to_string(), CHAIN, &[2u8; 64]).unwrap();
+    api::verify_transfer(&statement, CHAIN, &proof).unwrap();
+    assert!(api::verify_unshield(&statement, CHAIN, &proof).is_err());
     let s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v1-n2"));
+    assert_eq!(s["air"], json!("orbinum/transfer/v2-n2"));
 }
 
 #[test]
@@ -46,7 +47,7 @@ fn transfer_of_four_round_trip() {
     let sk = api::spending_key(&[3u8; 32], 1).unwrap();
     let owner = api::owner(&sk).unwrap();
     let inputs: Vec<_> = (0..4)
-        .map(|i| json!({ "value": if i == 0 { "100" } else { "0" }, "sk": sk, "blinding": hex48(i + 1), "path": path() }))
+        .map(|i| json!({ "value": if i == 0 { "100" } else { "0" }, "sk": sk, "blinding": hex48(i + 1), "path": path(), "tree": 2 }))
         .collect();
     let outputs: Vec<_> = [40, 30, 20, 9]
         .iter()
@@ -60,17 +61,17 @@ fn transfer_of_four_round_trip() {
         "fee": "1",
         "memoHash": hex::encode([2u8; 32]),
     });
-    let (statement, proof) = api::prove_transfer(&w.to_string(), &[4u8; 64]).unwrap();
-    api::verify_transfer(&statement, &proof).unwrap();
+    let (statement, proof) = api::prove_transfer(&w.to_string(), CHAIN, &[4u8; 64]).unwrap();
+    api::verify_transfer(&statement, CHAIN, &proof).unwrap();
     let mut s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v1-n4"));
-    s["air"] = json!("orbinum/transfer/v1-n2");
-    assert!(api::verify_transfer(&s.to_string(), &proof).is_err());
+    assert_eq!(s["air"], json!("orbinum/transfer/v2-n4"));
+    s["air"] = json!("orbinum/transfer/v2-n2");
+    assert!(api::verify_transfer(&s.to_string(), CHAIN, &proof).is_err());
 
     let mut three = w.clone();
     three["inputs"].as_array_mut().unwrap().pop();
     three["outputs"].as_array_mut().unwrap().pop();
-    assert!(api::prove_transfer(&three.to_string(), &[4u8; 64])
+    assert!(api::prove_transfer(&three.to_string(), CHAIN, &[4u8; 64])
         .unwrap_err()
         .0
         .contains("3 → 3"));
@@ -79,13 +80,13 @@ fn transfer_of_four_round_trip() {
 #[test]
 fn transfer_of_eight_round_trip() {
     let w = transfer_witness(8);
-    let (statement, proof) = api::prove_transfer(&w.to_string(), &[8u8; 64]).unwrap();
-    api::verify_transfer(&statement, &proof).unwrap();
+    let (statement, proof) = api::prove_transfer(&w.to_string(), CHAIN, &[8u8; 64]).unwrap();
+    api::verify_transfer(&statement, CHAIN, &proof).unwrap();
     let mut s: serde_json::Value = serde_json::from_str(&statement).unwrap();
-    assert_eq!(s["air"], json!("orbinum/transfer/v1-n8"));
+    assert_eq!(s["air"], json!("orbinum/transfer/v2-n8"));
     for field in ["roots", "nullifiers", "commitments"] {
         assert_eq!(s[field].as_array().unwrap().len(), 8, "{field}");
     }
-    s["air"] = json!("orbinum/transfer/v1-n4");
-    assert!(api::verify_transfer(&s.to_string(), &proof).is_err());
+    s["air"] = json!("orbinum/transfer/v2-n4");
+    assert!(api::verify_transfer(&s.to_string(), CHAIN, &proof).is_err());
 }

@@ -12,6 +12,7 @@ fn every_label_is_distinct_and_versioned() {
         labels::MESSAGE_TAG,
         labels::OUTGOING_KEY,
         labels::OUTGOING_TAG,
+        labels::NOTE_KEY,
     ];
     for (i, a) in all.iter().enumerate() {
         assert!(a.starts_with(b"orbinum/v1/"));

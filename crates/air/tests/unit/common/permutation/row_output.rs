@@ -1,8 +1,9 @@
-//! `row_output`: permutation `p`'s output is read the same from a trace wider than
-//! the permutation's columns, at that trace's width.
+//! `row_output`: permutation `p`'s output, the digest's lanes of the native
+//! permutation, is read the same from a trace wider than the permutation's columns,
+//! at that trace's width.
 
 use orbinum_air::common::{p2_trace, row_output, P2, WIDTH};
-use orbinum_primitives::{Hasher, F};
+use orbinum_primitives::{Hasher, DIGEST_ELEMS as DIGEST, F};
 use p3_field::PrimeCharacteristicRing;
 use p3_matrix::dense::RowMajorMatrix;
 
@@ -22,6 +23,6 @@ fn it_reads_the_output_at_any_width() {
     let h = Hasher::new();
     for (p, input) in inputs.into_iter().enumerate() {
         assert_eq!(row_output(&wide, width, p), row_output(&narrow, P2, p));
-        assert_eq!(row_output(&wide, width, p), h.permute(input));
+        assert_eq!(row_output(&wide, width, p), h.permute(input)[..DIGEST]);
     }
 }

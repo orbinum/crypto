@@ -19,10 +19,10 @@ fn params_are_the_pinned_production_settings() {
             num_queries: 52,
             max_log_arity: 2,
             log_final_poly_len: 4,
-            batch_pow_bits: 12,
-            commit_pow_bits: 4,
-            query_pow_bits: 12,
-            ood_pow_bits: 12,
+            batch_pow_bits: 16,
+            commit_pow_bits: 8,
+            query_pow_bits: 16,
+            ood_pow_bits: 16,
         }
     );
 }

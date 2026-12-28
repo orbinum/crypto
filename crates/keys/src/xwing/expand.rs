@@ -3,7 +3,7 @@
 //! Every copy of the seed is wiped once used; the keys wipe themselves on drop (ml-kem's
 //! `zeroize` feature, x25519-dalek's).
 //!
-//! `Expanded`: what `expand` returns. `DkM`: ML-KEM-768's decapsulation key.
+//! `DkM`: ML-KEM-768's decapsulation key.
 
 use ml_kem::array::Array;
 use ml_kem::MlKem768;
@@ -11,15 +11,10 @@ use shake::{ExtendableOutput, Shake256, Update, XofReader};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroize;
 
+use super::expanded::Expanded;
 use super::sizes::SECRET_KEY_BYTES;
 
 pub(super) type DkM = ml_kem::DecapsulationKey<MlKem768>;
-
-pub(super) struct Expanded {
-    pub dk_m: DkM,
-    pub sk_x: StaticSecret,
-    pub pk_x: PublicKey,
-}
 
 pub(super) fn expand(sk: &[u8; SECRET_KEY_BYTES]) -> Expanded {
     let mut buf = [0u8; 96];

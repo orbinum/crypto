@@ -11,11 +11,12 @@ recipient, encrypted, next to the note's commitment on chain.
 | Block | Definition |
 |---|---|
 | `kdf(label, parts)` | `SHAKE256(len(label) ‖ label ‖ parts…)`, the same construction as key derivation |
-| `aead` | ChaCha20-Poly1305 with a zero nonce. Every key encrypts exactly one message, either a fresh ratchet key or a recovery key. The additional data binds the memo's public bytes. |
+| `aead` | ChaCha20-Poly1305 with a zero nonce. Every key encrypts exactly one message: a ratchet or recovery key bound to the commitment of the note it seals. The additional data binds the memo's public bytes. |
+| `note_key(key, cm)` | `kdf(NOTE_KEY, key ‖ cm)`, `cm` the 48-byte commitment of the sealed note. A commitment fixes its note, so a key repeats only with the same plaintext, even when the commitment lands at two leaves. |
 | Note plaintext | 68 bytes: value (16, `u128`) ‖ asset (4) ‖ blinding (48) |
 
 Labels: `orbinum/v1/channel`, `…/chain`, `…/message-key`, `…/message-tag`,
-`…/outgoing-key`, `…/outgoing-tag`.
+`…/outgoing-key`, `…/outgoing-tag`, `…/note-key`.
 
 ## Channels
 
@@ -33,6 +34,9 @@ ck_{n+1}   = kdf(CHAIN, ck_n)
   without trying every key.
 - Message 0 of every channel belongs to the handshake that opens it. Tagged memos start at
   message `FIRST_TAGGED` = 1.
+- A note is sealed under `note_key(mk_n, cm)`, never under `mk_n` itself. A wallet that
+  repeats a message index, as two devices restored from one mnemonic can before either
+  sees the other's memo, still seals each note under its own key.
 - The account's own channel (`self_channel`) carries shields and change. Its seed comes from
   the wallet root, so the wallet finds its own notes from the mnemonic alone.
 
@@ -40,7 +44,7 @@ ck_{n+1}   = kdf(CHAIN, ck_n)
 
 | Format | First byte | Length | Layout |
 |---|---|---|---|
-| Tagged | `0x11` | 101 | `0x11 ‖ tag_n (16) ‖ AEAD(mk_n, plaintext) (84)` |
+| Tagged | `0x11` | 101 | `0x11 ‖ tag_n (16) ‖ AEAD(note_key(mk_n, cm), plaintext) (84)` |
 | Handshake | `0x12` | 1317 | `0x12 ‖ ct_xwing (1120) ‖ out_tag (16) ‖ out_ct (96) ‖ note_ct (84)` |
 
 `format_of` names a memo's format from its first byte and its length. The chain refuses
@@ -48,21 +52,31 @@ any other combination.
 
 ### Tagged memo
 
-This is message `n ≥ 1` of an open channel. The format byte and the tag are the AEAD's
-additional data.
+This is message `n ≥ 1` of an open channel: `tagged::seal` and `tagged::open` refuse
+message 0, which is the handshake's. The format byte and the tag are the AEAD's
+additional data. The sealer computes `cm` from the note and its owner; the recipient
+opens with the commitment of the leaf the memo came with (`tagged::open(message, cm,
+memo)`).
+
+The channel key proves who sealed the memo, not which note it holds: whoever holds the
+channel can seal any note under any `cm`. After opening, the recipient recomputes the
+note's commitment under its own owner and drops the note unless it equals the leaf's
+commitment. A handshake's opener makes that check itself; `tagged::open` and
+`openTagged` leave it to the caller, which holds the owner.
 
 ### Handshake
 
 The handshake opens a channel to an `orbpq1` recipient and carries its first note.
 
-Sealing (`handshake::seal`):
+Sealing (`handshake::seal`) takes the sender's root, account and handshake index and
+derives from that one index both the encapsulation seed and the outgoing secret:
 1. Encapsulate to the recipient's checked X-Wing key, using the deterministic
    encapsulation seed. This gives `ct_xwing` and `ss`.
 2. Open the channel: `ck_0 = kdf(CHANNEL, ss)`.
-3. Seal the note as message 0. Its additional data is the header
-   `0x12 ‖ ct_xwing ‖ out_tag`.
+3. Seal the note as message 0, under `note_key(mk_0, cm)`. Its additional data is the
+   header `0x12 ‖ ct_xwing ‖ out_tag`.
 4. Seal the sender's recovery block, `ss ‖ recipient owner`:
-   - the key is `k_out = kdf(OUTGOING_KEY, outgoing_secret ‖ ct_xwing)`;
+   - the key is `k_out = note_key(kdf(OUTGOING_KEY, outgoing_secret ‖ ct_xwing), cm)`;
    - the additional data is the header and the sealed note (`recovery_aad`, 1221 bytes);
    - `out_tag = kdf(OUTGOING_TAG, outgoing_secret)` lets the sender find it.
 
@@ -74,7 +88,9 @@ Each side authenticates every byte it reads:
 | Sender | `open_outgoing`, then `open_sent_note` | the whole memo |
 
 Because the recovery key binds `ct_xwing`, an outgoing index reused for another recipient
-reuses no key. Only `out_tag` repeats, which links those two handshakes.
+reuses no key. Because every key binds `cm`, an index reused for the same recipient with
+another note reuses none either. Only `out_tag` repeats, which links those two handshakes.
+Both sides open with the commitment of the leaf the memo came with.
 
 ## Byte layout for the chain
 

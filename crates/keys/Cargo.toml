@@ -14,7 +14,7 @@ ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "ze
 x25519-dalek = { version = "3", default-features = false, features = ["static_secrets", "zeroize"] }
 # SHA3-256 is in sha3; SHAKE256 moved to shake in sha3 0.12.
 sha3 = { version = "0.12", default-features = false }
-shake = { version = "0.1", default-features = false }
+shake = { version = "0.1", default-features = false, features = ["zeroize"] }
 # The derives are named here: no dependency is relied on to turn them on.
 zeroize = { version = "1", default-features = false, features = ["derive"] }
 orbinum-primitives = { path = "../primitives" }

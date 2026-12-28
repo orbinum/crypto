@@ -43,9 +43,9 @@ fn each_shape_names_its_air() {
     assert_eq!(
         ids,
         [
-            "orbinum/transfer/v1-n2",
-            "orbinum/transfer/v1-n4",
-            "orbinum/transfer/v1-n8"
+            "orbinum/transfer/v2-n2",
+            "orbinum/transfer/v2-n4",
+            "orbinum/transfer/v2-n8"
         ]
     );
     for n in [2, 4, 8] {
@@ -69,7 +69,8 @@ fn columns_and_public_values_follow_each_other() {
         let n = s.notes();
         assert_eq!(s.bit(), CB + (LIMBS - 1) * s.carry_bits());
         assert_eq!((s.sib(), s.rb()), (s.bit() + 1, s.bit() + 1 + DIGEST));
-        assert_eq!(s.num_cols(), s.rb() + LIMB_BITS);
+        assert_eq!(s.pos(), s.rb() + LIMB_BITS);
+        assert_eq!(s.num_cols(), s.pos() + 1);
         assert_eq!(
             (s.pv_root(0), s.pv_nf(0), s.pv_cm(0)),
             (0, DIGEST * n, 2 * DIGEST * n)
@@ -80,7 +81,8 @@ fn columns_and_public_values_follow_each_other() {
             (s.pv_fee(), s.pv_memo()),
             (s.pv_asset() + 1, s.pv_asset() + 1 + LIMBS)
         );
-        assert_eq!(s.num_pv(), s.pv_memo() + 16);
+        assert_eq!(s.pv_tree(0), s.pv_memo() + 16);
+        assert_eq!(s.num_pv(), s.pv_tree(n - 1) + 1);
     }
 }
 

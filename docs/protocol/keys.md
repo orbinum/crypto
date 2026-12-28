@@ -32,10 +32,12 @@ sub(label, root, parts) = SHAKE256(len(label) ‖ label ‖ root ‖ parts…)
 | `bound_blinding(account, index)` | `orbinum/v1/bound-output` | Blinding of the notes the chain mints for an action (staking shares, an exit's ORB). They have no memo, and the wallet finds them as `C(owner, bound_blinding(i))`. |
 | `signing_key(account)` | `orbinum/v1/account-signing` | The account's ML-DSA-44 key: the 32 bytes are the seed ξ of `KeyGen_internal`. It signs extrinsics, and a classical account binds it to move to post-quantum signatures. |
 | `view_key(account)` | (`C(tag(VIEW), sk)`) | Held by watch-only wallets. It derives call accounts and cannot spend. |
+| `nullifier_key(account)` | (`C(tag(NULLIFIER_KEY), sk)`) | Computes the nullifiers of the account's notes, so a watch-only wallet or an auditor the holder chooses sees which are spent. It cannot spend. |
 
 ### Addresses of an account
 
-`spending_key_at(account, i)`, `kem_key_at(account, i)` and `view_key_at(account, i)` give
+`spending_key_at(account, i)`, `kem_key_at(account, i)`, `view_key_at(account, i)` and
+`nullifier_key_at(account, i)` give
 the keys of the account's `i`-th address: its own owner and X-Wing key, so no two
 addresses of an account can be linked, by the chain or by comparing payment requests,
 while every note to any of them is the account's to spend (a transfer proves each input
@@ -46,7 +48,7 @@ with its own `sk`).
 | `0`, the main address | `account` (the same keys as `spending_key`, `kem_key`, `view_key`) |
 | `i > 0` | `account ‖ i`, each a little-endian `u32` |
 
-Wallets use address 0 only for now: the derivation is fixed so later addresses are the
+Wallets use address 0: the derivation is fixed so later addresses are the
 same in every implementation (`vectors/subaddress.json`). An account with more addresses
 tries each address's X-Wing key on every handshake it receives, so wallets keep their
 number small.

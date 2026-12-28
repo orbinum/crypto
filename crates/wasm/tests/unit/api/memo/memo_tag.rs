@@ -4,11 +4,11 @@
 use orbinum_memo::{tagged, ChainKey};
 use orbinum_wasm::api;
 
-use crate::support::note;
+use crate::support::{hex48, note};
 
 #[test]
 fn the_tag_of_its_message() {
-    let memo = api::seal_tagged(&"88".repeat(32), 5, &note("1")).unwrap();
+    let memo = api::seal_tagged(&"88".repeat(32), 5, &hex48(9), &note("1")).unwrap();
     let tag = api::memo_tag(&memo).unwrap();
     assert_eq!(Some(tag.clone()), tagged::tag_of(&memo).map(hex::encode));
     assert_eq!(tag, hex::encode(ChainKey([0x88; 32]).message(5).tag));

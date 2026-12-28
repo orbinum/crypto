@@ -1,4 +1,5 @@
-//! `transfer`: two real inputs of 70 and 30 of asset 0 become 90 and 9, fee 1.
+//! `transfer`: two real inputs of 70 and 30 of asset 0, in trees 2 and 5, become 90 and 9,
+//! fee 1.
 
 use alloc::vec;
 
@@ -18,12 +19,14 @@ pub fn transfer() -> TransferWitness {
                 sk: digest(10),
                 blinding: digest(11),
                 path: path(12),
+                tree: 2,
             },
             InputNote {
                 value: 30,
                 sk: digest(10),
                 blinding: digest(13),
                 path: path(14),
+                tree: 5,
             },
         ],
         outputs: vec![

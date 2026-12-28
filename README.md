@@ -9,7 +9,7 @@ The post-quantum cryptography of Orbinum's shielded pool, in one Rust workspace.
 The wallets run the prover. Every node of the chain runs the verifier.
 
 - **Post-quantum by construction.** Ownership is knowledge of a Poseidon1 preimage. The
-  KEM is X-Wing (ML-KEM-768 + X25519). Proofs are hash-based STARKs with 128 proven bits.
+  KEM is X-Wing (ML-KEM-768 + X25519). Proofs are hash-based STARKs with at least 132 proven bits.
   No elliptic curve protects a note.
 - **One code base for both sides.** With a STARK the AIR *is* the verification key. The
   wallet's prover and the node's verifier must build from the same code at the same
@@ -29,7 +29,6 @@ Status: testnet. Version 0.3.1: the node pins its tag and wallets install
 | `orbinum-memo` | yes (+ `alloc`) | encrypted memos: hash-ratchet channels, tagged memos, X-Wing handshakes |
 | `orbinum-air` | yes (+ `alloc`) | the unshield, unshield-call and transfer (2/4/8) AIRs on Plonky3, their pinned parameters, `prove` and `verify` |
 | `orbinum-wasm` | no | the npm package `@orbinum/crypto` for the wallets |
-| `orbinum-arch` | no | the architecture rules, written as tests (not shipped) |
 
 Dependencies point one way: `primitives → keys → memo → air → wasm`, with `air`
 depending on `primitives` only.
@@ -58,7 +57,7 @@ depending on `primitives` only.
 ### Development: working on it
 
 - [Architecture](docs/development/architecture.md): the rules every crate follows, which
-  `crates/arch` enforces.
+  `orbinum-arch` enforces over `arch.toml`.
 - [Building and testing](docs/development/building-and-testing.md): toolchain, commands,
   `scripts/check.sh`, measurements.
 - [CI, releases and repository protection](docs/development/releasing.md): versioning, the
@@ -68,6 +67,12 @@ depending on `primitives` only.
 
 - [Threat model](docs/security/threat-model.md): principals, assets, surfaces and the
   invariants each one keeps.
+- [Soundness](SOUNDNESS.md): each claim graded as proved, checked, tested, argued, assumed
+  or trusted, the assumptions and trusted code under it, and its limitations.
+- [Ledger soundness](docs/security/ledger.md): what a verified proof and the pool's own
+  checks guarantee together: supply, spend authority, one spend per note, binding.
+- [Fuzzing](fuzz/README.md): libFuzzer targets for every decoder and verifier that takes
+  bytes from outside.
 
 ### Dependencies
 
@@ -92,10 +97,13 @@ The toolchain is pinned in `rust-toolchain.toml` to the node's (Rust 1.93.0).
 .github/     CI, release, Dependabot and the rulesets' source
 crates/      the six crates
 docs/        the documentation above
+fuzz/        libFuzzer targets (cargo-fuzz), their own workspace
 patches/     p3-air 0.8.0 with Orbinum's patch, applied through [patch.crates-io]
-scripts/     check, version, wasm build, rulesets, cross-repository e2e, round constants
+scripts/     check, version, wasm build, rulesets, cross-repository e2e, round constants,
+             soundness recalculation
 vectors/     the pinned outputs every implementation must reproduce
 CHANGELOG.md the changes of each version
+SOUNDNESS.md what each claim rests on
 deny.toml    the dependency policy CI enforces
 ```
 

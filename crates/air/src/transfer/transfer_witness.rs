@@ -7,7 +7,8 @@
 //! shape is the number of inputs, which must equal the number of outputs.
 //!
 //! `statement`: the statement as the pallet will see it: every input's nullifier,
-//! a dummy's too, and a dummy's root repeating the first real input's. Refuses a
+//! a dummy's too, and a dummy's root and tree repeating the first real input's (`raw`
+//! gives a dummy that tree, so its nullifier hashes it). Refuses a
 //! transfer with no real input (`NoRealInput`: an honest one spends a note) and
 //! two inputs with one nullifier (`SameNoteTwice`).
 
@@ -22,7 +23,6 @@ use super::input_note::InputNote;
 use super::output_note::OutputNote;
 use super::raw::RawTransfer;
 use super::shape::Shape;
-use super::statement_error::StatementError;
 use super::transfer_public::TransferPublic;
 use super::witness_error::WitnessError;
 
@@ -68,6 +68,10 @@ impl TransferWitness {
         if self.inputs.iter().any(|n| n.path.len() != TREE_DEPTH) {
             return Err(WitnessError::WrongPathLength);
         }
+        if self.inputs.iter().any(|n| n.tree >= F::ORDER_U32) {
+            return Err(WitnessError::TreeOutOfRange);
+        }
+        let first_tree = self.inputs.iter().find(|x| x.value != 0).map(|x| x.tree);
         let u = |v: u128| limbs(v).map(|f| f.as_canonical_u32() as i64);
         let mut d = u(self.fee);
         for o in &self.outputs {
@@ -90,6 +94,14 @@ impl TransferWitness {
             sk: self.inputs.iter().map(|x| x.sk).collect(),
             blinding: self.inputs.iter().map(|x| x.blinding).collect(),
             path: self.inputs.iter().map(|x| x.path.clone()).collect(),
+            tree: self
+                .inputs
+                .iter()
+                .map(|x| match first_tree {
+                    Some(t) if x.value == 0 => t,
+                    _ => x.tree,
+                })
+                .collect(),
             input: self.inputs.iter().map(|x| limbs(x.value)).collect(),
             output: self.outputs.iter().map(|o| limbs(o.value)).collect(),
             out_hidden: self
@@ -120,7 +132,13 @@ impl TransferWitness {
             roots.push(
                 merkle::root(&h, &cm, &raw.path[i]).map_err(|_| WitnessError::WrongPathLength)?,
             );
-            nullifiers.push(note::nullifier(&h, &cm, &raw.sk[i]));
+            nullifiers.push(note::nullifier(
+                &h,
+                &cm,
+                raw.tree[i],
+                merkle::position(&raw.path[i]),
+                &note::nullifier_key(&h, &raw.sk[i]),
+            ));
         }
         let first_root = roots[first];
         for (root, _) in roots.iter_mut().zip(&real).filter(|(_, &r)| !r) {
@@ -128,17 +146,14 @@ impl TransferWitness {
         }
         let statement = TransferPublic {
             roots,
+            trees: raw.tree.clone(),
             nullifiers,
             commitments: (0..n).map(|j| raw.output_commitment(&h, j)).collect(),
             asset: self.asset,
             fee: self.fee,
             memo_hash: self.memo_hash,
         };
-        match statement.public_values() {
-            Ok(_) => Ok(statement),
-            Err(StatementError::SameNoteTwice) => Err(WitnessError::SameNoteTwice),
-            Err(StatementError::AssetOutOfRange) => Err(WitnessError::AssetOutOfRange),
-            Err(StatementError::WrongShape) => Err(WitnessError::WrongShape),
-        }
+        statement.public_values()?;
+        Ok(statement)
     }
 }

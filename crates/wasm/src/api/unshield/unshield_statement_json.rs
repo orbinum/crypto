@@ -1,5 +1,5 @@
 //! `UnshieldStatementJson`: the statement the wallet gets back and the runtime checks,
-//! `{ air, root, nullifier, amount, fee, asset, changeCommitment, recipient, memoHash,
+//! `{ air, root, tree, nullifier, amount, fee, asset, changeCommitment, recipient, memoHash,
 //! call }`, built from the AIR's `UnshieldPublic`. `parse` refuses a statement whose
 //! `air` is not the one its `call` implies before decoding the rest.
 
@@ -14,6 +14,7 @@ use crate::api::error::{Error, Result};
 pub struct UnshieldStatementJson {
     pub air: String,
     pub root: String,
+    pub tree: u32,
     pub nullifier: String,
     pub amount: String,
     pub fee: String,
@@ -30,6 +31,7 @@ impl From<&unshield::UnshieldPublic> for UnshieldStatementJson {
         Self {
             air: s.kind().air_id().into(),
             root: hex_digest(&s.root),
+            tree: s.tree,
             nullifier: hex_digest(&s.nullifier),
             amount: s.amount.to_string(),
             fee: s.fee.to_string(),
@@ -63,6 +65,7 @@ impl UnshieldStatementJson {
         }
         Ok(unshield::UnshieldPublic {
             root: digest(&self.root, "root")?,
+            tree: self.tree,
             nullifier: digest(&self.nullifier, "nullifier")?,
             amount: u128_of(&self.amount, "amount")?,
             fee: u128_of(&self.fee, "fee")?,

@@ -4,6 +4,7 @@
 //! note_json        a note's JSON: `value`, `asset`, `blinding`, nothing else
 //! channel          a channel as its `ck_0`, and one of the wrong length refused
 //! note             a note's fields refused by name, and one the pool could not hold
+//! note_cm          the commitment a sealed memo is bound to: the note's, to its owner
 //! from_plaintext   an opened note as decimal value, asset and hex blinding
 //! to_json          compact JSON, its fields in order
 //! memo_format      tagged, handshake, or nothing
@@ -14,8 +15,8 @@
 //! open_tagged      its note at its own index only
 //! outgoing_tag     the tag a handshake carries for its sender
 //! seal_handshake   the memo crate's handshake, and a bundle or address refused
-//! open_handshake   the recipient's opening, nothing for anyone else
-//! open_outgoing    the sender's recovery, nothing at another index
+//! open_handshake   the recipient's opening, nothing for anyone else or a forged note
+//! open_outgoing    the sender's recovery, nothing at another index or for a forged note
 //! ```
 
 mod channel;
@@ -24,6 +25,7 @@ mod from_plaintext;
 mod memo_format;
 mod memo_tag;
 mod note;
+mod note_cm;
 mod note_json;
 mod open_handshake;
 mod open_outgoing;

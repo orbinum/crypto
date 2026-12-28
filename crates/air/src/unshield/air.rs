@@ -7,7 +7,9 @@
 //! 5. the spent note's and the change's headers are `[NOTE, limbs, asset, 0]`;
 //! 6. the spent note's commitment is CM;
 //! 7. the Merkle levels fold CM to the public root;
-//! 8. the nullifier is `C(C(tag(NF), CM), SK)` and public;
+//! 8. the nullifier key row hashes `tag(NK) ‖ SK` to NK; POS rebuilds the leaf's
+//!    position from the Merkle bits, and the nullifier is `C(C([NF, POS, TREE, 0…], CM), NK)`
+//!    and public;
 //! 9. NZ = 1 iff there is change; with change the public change commitment is
 //!    the computed one, without it is zero;
 //! 10. conservation, limb by limb: `AMOUNT + FEE + CHANGE + carry_in = NOTE +
@@ -39,10 +41,10 @@ use super::layout::*;
 use super::row_in::row_in;
 use super::row_out::row_out;
 use crate::common::constraints::{
-    chaining, constant, merkle_level, nonzero_flag, note_header, output_is, range, right_half_is,
-    tagged_input, Source,
+    chaining, constant, merkle_level, nonzero_flag, note_header, nullifier_input, output_is,
+    position, range, right_half_is, tagged_input, Source,
 };
-use crate::common::{even_column, p2_air, P2Air, Window, P2};
+use crate::common::{even_column, level_weights, p2_air, P2Air, Window, P2};
 
 pub struct UnshieldAir {
     kind: Kind,
@@ -82,6 +84,8 @@ impl UnshieldAir {
             set(P_MERKLE_NEXT, row_out(p));
         }
         set(P_ROOT_OUT, row_out(R_ROOT));
+        set(P_NK_IN, row_in(R_NK));
+        set(P_NK_OUT, row_out(R_NK));
         set(P_NF_IN, row_in(R_NF_IN));
         set(P_CHAIN_LEFT, row_out(R_NF_IN));
         set(P_NF_RH, row_in(R_NF_OUT));
@@ -98,6 +102,9 @@ impl UnshieldAir {
             set(P_CHAIN_LEFT, row_out(R_VIEW));
             set(P_CALL_HDR, row_in(R_CALL));
             set(P_CALL_OUT, row_out(R_CALL));
+        }
+        for (row, weight) in level_weights(R_CM) {
+            periodic[P_POW][row] = weight;
         }
         periodic[P_EVEN] = even_column();
         Self {
@@ -126,7 +133,11 @@ impl BaseAir<F> for UnshieldAir {
     }
 
     fn main_next_row_columns(&self) -> Vec<usize> {
-        (0..P2).chain(CONST_REGS).chain(BIT..RB).collect()
+        (0..P2)
+            .chain(CONST_REGS)
+            .chain(BIT..RB)
+            .chain([POS])
+            .collect()
     }
 
     fn max_constraint_degree(&self) -> Option<usize> {
@@ -148,8 +159,11 @@ impl<AB: AirBuilder<F = F>> Air<AB> for UnshieldAir {
         output_is(builder, &w, P_CM_OUT, Source::Register(CM));
         merkle_level(builder, &w, P_MERKLE_NEXT, BIT, SIB);
         output_is(builder, &w, P_ROOT_OUT, Source::Public(PV_ROOT));
-        tagged_input(builder, &w, P_NF_IN, tags::NULLIFIER, CM);
-        right_half_is(builder, &w, P_NF_RH, SK);
+        tagged_input(builder, &w, P_NK_IN, tags::NULLIFIER_KEY, SK);
+        output_is(builder, &w, P_NK_OUT, Source::Register(NK));
+        position(builder, &w, P_CM_OUT, P_POW, BIT, POS);
+        nullifier_input(builder, &w, P_NF_IN, POS, w.pv[PV_TREE].clone(), CM);
+        right_half_is(builder, &w, P_NF_RH, NK);
         output_is(builder, &w, P_NF_OUT, Source::Public(PV_NF));
 
         nonzero_flag(builder, &w, CHANGE, INV, NZ);

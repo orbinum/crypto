@@ -3,7 +3,8 @@
 //! constraint holds except the guard under test. Honest provers go through
 //! `UnshieldWitness`.
 //!
-//! `change_hidden`: `C(change_owner, change_blinding)`.
+//! `change_hidden`: `C(change_owner, change_blinding)`. `tree`: the index of the tree the
+//! path climbs, which the nullifier hashes and the public values carry.
 //!
 //! `call_index`: the index a call witness hashes into `[CALL, index, 0…]`; a
 //! free field element here, as the AIR leaves it.
@@ -31,6 +32,7 @@ pub struct RawUnshield {
     pub asset: F,
     pub blinding: Digest,
     pub path: Vec<PathStep>,
+    pub tree: u32,
     pub amount: [F; LIMBS],
     pub fee: [F; LIMBS],
     pub change: [F; LIMBS],
@@ -68,7 +70,13 @@ impl RawUnshield {
                 .iter()
                 .fold(cm, |cur, s| merkle::step(&h, &cur, s)),
         );
-        pv.extend(note::nullifier(&h, &cm, &self.sk));
+        pv.extend(note::nullifier(
+            &h,
+            &cm,
+            self.tree,
+            merkle::position(&self.path),
+            &note::nullifier_key(&h, &self.sk),
+        ));
         pv.extend(self.amount);
         pv.extend(self.fee);
         pv.push(self.asset);
@@ -79,6 +87,7 @@ impl RawUnshield {
         });
         pv.extend(bytes_to_limbs16(&self.recipient));
         pv.extend(bytes_to_limbs16(&self.memo_hash));
+        pv.push(F::from_u32(self.tree));
         if let Some(call) = self.call_digest(&h) {
             pv.extend(call);
         }

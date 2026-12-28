@@ -1,15 +1,41 @@
+# CI: what scripts/check.sh runs locally, split into jobs, plus the dependency policy
+# (deny.toml). `All Checks Passed` is the one status the main ruleset requires.
+#
+# - `changes`: whether the push or pull request touches more than documentation (`*.md`
+#   files and `docs/`). When it does not, every other job is skipped and `All Checks Passed`
+#   still reports, green, so a documentation change never waits on a build. A release
+#   commit changes the version in Cargo.toml, so CI always builds the package it releases.
+# - `fmt`: the toolchain rust-toolchain.toml pins (1.93.0, its components and targets).
+# - `arch`: the architecture rules (docs/development/architecture.md) over the crates
+#   arch.toml lists, with orbinum-arch at an exact version.
+# - `test`: in release, since production-parameter proofs are slow in debug; it includes the
+#   pinned vectors. Then the pinned proofs, which the sequential prover the wallet ships
+#   must reproduce byte for byte (parallel proofs differ); the proven bits recomputed apart
+#   from p3-security (scripts/soundness.py); and the SMT check that every AIR's constraints
+#   imply its specification for every trace (crates/air/tests/e2e/smt_specs.rs), with
+#   cvc5's static build pinned by digest.
+# - `no-std`: the crates the node's runtime builds, for the target it builds them for.
+# - `package`: no cache, so the package a release publishes is built from source and the
+#   lockfile only; wasm-bindgen-cli must match the wasm-bindgen crate exactly
+#   (crates/wasm/Cargo.toml). The wasm is loaded in Node and checked against
+#   vectors/memo.json, and the tarball uploaded is the one the release attaches: this exact
+#   build, never a rebuild.
+# - `deny`: advisories (OSV/RustSec), licences, bans and sources, as deny.toml sets them.
+# - `all-checks`: names each job and its actual result; a cancelled job is a superseded
+#   run, not a failing test.
+#
+# A newer push to a pull request supersedes its older run; a run on main is never cancelled,
+# because release.yml only takes a tag on a main commit whose run here passed. Every action
+# is pinned by its full commit SHA, and Dependabot moves them.
+
 name: CI
 
-# What scripts/check.sh runs locally, split into jobs, plus the dependency policy
-# (deny.toml). `All Checks Passed` is the one status the main ruleset requires.
 on:
     push:
         branches: [main]
     pull_request:
         branches: [main]
 
-# A newer push to a pull request supersedes its older run; a run on main is never cancelled,
-# because release.yml only takes a tag on a main commit whose run here passed.
 concurrency:
     group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -22,92 +48,139 @@ env:
     RUST_BACKTRACE: 1
 
 jobs:
+    changes:
+        name: Changes
+        runs-on: ubuntu-latest
+        outputs:
+            code: ${{ steps.diff.outputs.code }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: More than documentation
+              id: diff
+              env:
+                  BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+                  HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+              run: |
+                  if ! git cat-file -e "${BASE}^{commit}" 2> /dev/null; then
+                    echo "code=true" >> "$GITHUB_OUTPUT"
+                  elif git diff --name-only "${BASE}...${HEAD}" | grep -qvE '(\.md$|^docs/)'; then
+                    echo "code=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "Only documentation changed."
+                    echo "code=false" >> "$GITHUB_OUTPUT"
+                  fi
+
     fmt:
         name: Format
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-            # Installs what rust-toolchain.toml pins: 1.93.0, its components and targets.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
             - run: cargo fmt --all -- --check
 
     version:
         name: Version
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Cargo and npm declare one version
               run: bash scripts/check-version.sh
 
-    clippy:
-        name: Clippy
+    arch:
+        name: Architecture
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - name: Install orbinum-arch
+              run: cargo install orbinum-arch --version 0.2.0 --locked
+            - run: orbinum-arch
+
+    clippy:
+        name: Clippy
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+            - name: Install the pinned toolchain
+              run: rustup toolchain install && rustup show active-toolchain
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   save-if: ${{ github.ref == 'refs/heads/main' }}
             - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
     test:
         name: Test
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   save-if: ${{ github.ref == 'refs/heads/main' }}
-            # Release: production-parameter proofs are slow in debug. Includes the
-            # architecture tests (crates/arch) and the pinned vectors.
             - name: Every test
               run: cargo test --release --workspace --all-features --locked
-            # The sequential prover the wallet ships must reproduce the pinned proofs
-            # byte for byte (parallel proofs differ).
             - name: Pinned proofs
               run: cargo test --release -p orbinum-air --features samples --test e2e --locked pinned_proofs
+            - name: Independent soundness recalculation
+              run: python3 scripts/soundness.py
+            - name: Install cvc5
+              run: |
+                  curl -sSfLO https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
+                  echo "1627d6a1debbb64d1f7ae3659233d8e14e1ac53db22c1f4e5663da8972ddd6a6  cvc5-Linux-x86_64-static.zip" | sha256sum -c
+                  unzip -q cvc5-Linux-x86_64-static.zip
+                  echo "CVC5=$PWD/cvc5-Linux-x86_64-static/bin/cvc5" >> "$GITHUB_ENV"
+            - name: SMT check
+              run: cargo test --release -p orbinum-air --test e2e --locked smt_specs -- --ignored
 
     no-std:
         name: no_std (runtime)
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   save-if: ${{ github.ref == 'refs/heads/main' }}
-            # The crates the node's runtime builds, for the target it builds them for.
             - name: wasm32v1-none
               run: |
-                  for crate in orbinum-primitives orbinum-memo orbinum-air; do
+                  for crate in orbinum-primitives orbinum-keys orbinum-memo orbinum-air; do
                     cargo build --release --locked -p "$crate" --target wasm32v1-none
                   done
 
     package:
         name: Build package
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
             - name: Install the pinned toolchain
               run: rustup toolchain install && rustup show active-toolchain
-            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-              with:
-                  save-if: ${{ github.ref == 'refs/heads/main' }}
-                  cache-bin: true
-            # Must match the wasm-bindgen crate exactly (crates/wasm/Cargo.toml).
             - name: Install wasm-bindgen-cli
-              run: |
-                  if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.100" ]; then
-                    cargo install wasm-bindgen-cli --version 0.2.100 --locked --force
-                  fi
+              run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
             - name: Build @orbinum/crypto
               run: bash scripts/build-wasm.sh
-            # The tarball the release attaches: this exact build, never a rebuild.
+            - name: Smoke-test @orbinum/crypto
+              run: node scripts/smoke-wasm.mjs
             - name: Pack
               run: |
                   VERSION=$(bash scripts/check-version.sh)
@@ -115,7 +188,7 @@ jobs:
                   (cd crates/wasm/pkg && npm pack --pack-destination ../../../release)
                   cp crates/wasm/pkg/orbinum_crypto_bg.wasm release/
                   (cd release && sha256sum ./* > "checksums-v${VERSION}.txt" && cat "checksums-v${VERSION}.txt")
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
               with:
                   name: orbinum-crypto
                   path: release/
@@ -124,11 +197,12 @@ jobs:
 
     deny:
         name: Dependencies
+        needs: changes
+        if: needs.changes.outputs.code == 'true'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-            # Advisories (OSV/RustSec), licences, bans and sources, as deny.toml sets them.
-            - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+            - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
               with:
                   command: check
                   arguments: --all-features
@@ -136,17 +210,27 @@ jobs:
     all-checks:
         name: All Checks Passed
         runs-on: ubuntu-latest
-        needs: [fmt, version, clippy, test, no-std, package, deny]
+        needs: [changes, fmt, version, arch, clippy, test, no-std, package, deny]
         if: always()
         steps:
-            # Names the job and its actual result: a cancelled job is a superseded run,
-            # not a failing test.
             - name: Check status
+              env:
+                  CHANGES: ${{ needs.changes.result }}
+                  CODE: ${{ needs.changes.outputs.code }}
               run: |
+                  if [ "$CHANGES" != "success" ]; then
+                    echo "::error::changes failed (${CHANGES}): no job knows what to check."
+                    exit 1
+                  fi
+                  if [ "$CODE" != "true" ]; then
+                    echo "✅ Only documentation changed: nothing to build or test."
+                    exit 0
+                  fi
                   status=0
                   for job in \
                     fmt:${{ needs.fmt.result }} \
                     version:${{ needs.version.result }} \
+                    arch:${{ needs.arch.result }} \
                     clippy:${{ needs.clippy.result }} \
                     test:${{ needs.test.result }} \
                     no-std:${{ needs.no-std.result }} \

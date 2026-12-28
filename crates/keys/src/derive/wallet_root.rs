@@ -6,12 +6,12 @@
 //!
 //! `kem_key`: the account's X-Wing decapsulation key.
 //!
-//! `spending_key_at`, `kem_key_at`, `view_key_at`: the same keys for the account's
-//! `address`-th address, its own owner and X-Wing key so no two addresses of an account
-//! are linkable, and every note to any of them is the account's to spend. Address 0 is
-//! the account's main address, derived exactly as `spending_key`, `kem_key` and
-//! `view_key` derive it (no address in the hash); address `i > 0` adds `i` after the
-//! account. Wallets use address 0 only for now.
+//! `spending_key_at`, `kem_key_at`, `view_key_at`, `nullifier_key_at`: the same keys
+//! for the account's `address`-th address, its own owner and X-Wing key so no two
+//! addresses of an account are linkable, and every note to any of them is the account's
+//! to spend. Address 0 is the account's main address, derived exactly as
+//! `spending_key`, `kem_key`, `view_key` and `nullifier_key` derive it (no address in
+//! the hash); address `i > 0` adds `i` after the account. Wallets use address 0.
 //!
 //! `signing_key`: the account's ML-DSA-44 key, the one that signs its extrinsics and
 //! that a classical account binds to move to post-quantum signatures.
@@ -29,6 +29,10 @@
 //! recovery key also binds the handshake's X-Wing ciphertext, so an index repeated for
 //! another recipient reuses no key; only the outgoing tag repeats, linking the two.
 //!
+//! `self_channel_seed`, `outgoing_secret` and `encapsulation_seed` return their bytes
+//! in `Zeroizing`, wiped when the caller drops them. The `Digest` keys are `Copy` field
+//! elements and are not wiped.
+//!
 //! `bound_blinding`: the blinding of the account's `index`-th bound output, the note
 //! the chain mints for an action (private staking's shares, an exit's ORB). The chain
 //! stores no memo for it, so the wallet recognises it from the mnemonic alone: its
@@ -39,12 +43,17 @@
 //! derives the account's call accounts (`orbinum_primitives::call`), indexed by
 //! the bound output each private call reserves so a restore finds them in the same
 //! window, and it cannot spend: the call AIR derives it from the spending key.
+//!
+//! `nullifier_key`: `C(tag(NK), spending_key)`, from which the nullifiers of the
+//! account's notes derive (`orbinum_primitives::note::nullifier`). With it a wallet or
+//! an auditor the holder chooses sees which notes are spent, and cannot spend them:
+//! the spend AIRs derive it from the spending key.
 
 use alloc::vec::Vec;
-use orbinum_primitives::{call, Digest, Hasher, DIGEST_ELEMS, F};
+use orbinum_primitives::{call, note, Digest, Hasher, DIGEST_ELEMS, F};
 use p3_field::PrimeCharacteristicRing;
 use shake::{ExtendableOutput, Shake256, Update, XofReader};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::labels;
 use crate::{signing, xwing};
@@ -116,6 +125,14 @@ impl WalletRoot {
         call::view_key(&Hasher::new(), &self.spending_key_at(account, address))
     }
 
+    pub fn nullifier_key(&self, account: u32) -> Digest {
+        self.nullifier_key_at(account, 0)
+    }
+
+    pub fn nullifier_key_at(&self, account: u32, address: u32) -> Digest {
+        note::nullifier_key(&Hasher::new(), &self.spending_key_at(account, address))
+    }
+
     pub fn kem_key(&self, account: u32) -> xwing::SecretKey {
         self.kem_key_at(account, 0)
     }
@@ -144,18 +161,22 @@ impl WalletRoot {
         sk
     }
 
-    pub fn self_channel_seed(&self, account: u32) -> [u8; 32] {
-        let mut out = [0u8; 32];
-        self.sub(labels::SELF_CHANNEL, &[&account.to_le_bytes()], &mut out);
+    pub fn self_channel_seed(&self, account: u32) -> Zeroizing<[u8; 32]> {
+        let mut out = Zeroizing::new([0u8; 32]);
+        self.sub(
+            labels::SELF_CHANNEL,
+            &[&account.to_le_bytes()],
+            out.as_mut_slice(),
+        );
         out
     }
 
-    pub fn outgoing_secret(&self, account: u32, index: u64) -> [u8; 32] {
-        let mut out = [0u8; 32];
+    pub fn outgoing_secret(&self, account: u32, index: u64) -> Zeroizing<[u8; 32]> {
+        let mut out = Zeroizing::new([0u8; 32]);
         self.sub(
             labels::OUTGOING,
             &[&account.to_le_bytes(), &index.to_le_bytes()],
-            &mut out,
+            out.as_mut_slice(),
         );
         out
     }
@@ -165,8 +186,8 @@ impl WalletRoot {
         account: u32,
         counter: u64,
         recipient: &xwing::PublicKey1216,
-    ) -> [u8; xwing::ENCAPSULATION_SEED_BYTES] {
-        let mut out = [0u8; xwing::ENCAPSULATION_SEED_BYTES];
+    ) -> Zeroizing<[u8; xwing::ENCAPSULATION_SEED_BYTES]> {
+        let mut out = Zeroizing::new([0u8; xwing::ENCAPSULATION_SEED_BYTES]);
         self.sub(
             labels::ENCAPSULATION,
             &[
@@ -174,7 +195,7 @@ impl WalletRoot {
                 &counter.to_le_bytes(),
                 recipient.as_bytes(),
             ],
-            &mut out,
+            out.as_mut_slice(),
         );
         out
     }

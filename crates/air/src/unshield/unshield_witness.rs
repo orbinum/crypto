@@ -4,9 +4,12 @@
 //! witness that does not conserve value, an out-of-range asset, a path of the
 //! wrong length or a call index that is not a canonical field element.
 //!
+//! `tree`: the index of the pool's tree `path` climbs.
+//!
 //! `call_index`: `Some(i)` for a bound spend into call account `i` of `sk`.
 //!
-//! `statement`: the statement this witness proves.
+//! `statement`: the statement this witness proves, refused as `public_values` refuses
+//! it (a tree index at or above the field's order is `TreeOutOfRange`).
 
 use alloc::vec::Vec;
 
@@ -26,6 +29,7 @@ pub struct UnshieldWitness {
     pub asset: u32,
     pub blinding: Digest,
     pub path: Vec<PathStep>,
+    pub tree: u32,
     pub amount: u128,
     pub fee: u128,
     pub change_value: u128,
@@ -52,6 +56,9 @@ impl UnshieldWitness {
         if self.path.len() != TREE_DEPTH {
             return Err(WitnessError::WrongPathLength);
         }
+        if self.tree >= F::ORDER_U32 {
+            return Err(WitnessError::TreeOutOfRange);
+        }
         if self.call_index.is_some_and(|i| i >= F::ORDER_U32) {
             return Err(WitnessError::CallIndexOutOfRange);
         }
@@ -69,6 +76,7 @@ impl UnshieldWitness {
             asset: F::from_u32(self.asset),
             blinding: self.blinding,
             path: self.path.clone(),
+            tree: self.tree,
             amount: limbs(self.amount),
             fee: limbs(self.fee),
             change: limbs(self.change_value),
@@ -108,9 +116,16 @@ impl UnshieldWitness {
             .map(|i| call::call_digest(&h, &call::view_key(&h, &self.sk), i))
             .transpose()
             .map_err(|_| WitnessError::CallIndexOutOfRange)?;
-        Ok(UnshieldPublic {
+        let statement = UnshieldPublic {
             root: merkle::root(&h, &cm, &self.path).map_err(|_| WitnessError::WrongPathLength)?,
-            nullifier: note::nullifier(&h, &cm, &self.sk),
+            tree: self.tree,
+            nullifier: note::nullifier(
+                &h,
+                &cm,
+                self.tree,
+                merkle::position(&self.path),
+                &note::nullifier_key(&h, &self.sk),
+            ),
             amount: self.amount,
             fee: self.fee,
             asset: self.asset,
@@ -118,6 +133,8 @@ impl UnshieldWitness {
             recipient: self.recipient,
             memo_hash: self.memo_hash,
             call,
-        })
+        };
+        statement.public_values()?;
+        Ok(statement)
     }
 }

@@ -5,7 +5,7 @@
 //! ```text
 //! layout       the number of limbs and their widths
 //! limbs        a u128 as its five limbs
-//! from_limbs   five limbs back to the u128
+//! from_limbs   five limbs back to the u128, `None` past their ranges
 //! ```
 
 mod from_limbs;

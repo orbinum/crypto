@@ -1,0 +1,24 @@
+# This workspace's shape, checked by `orbinum-arch` (https://github.com/orbinum/rust-arch).
+tests = "mirror"
+
+# Plonky3's p3-air, patched and kept as it came; the fuzz targets, outside the workspace.
+ignore = ["patches/**", "fuzz"]
+
+[crates."crates/primitives"]
+layers = { field = 1, tags = 1, error = 1, round_constants = 1, digest = 2, value = 2, hasher = 3, note = 4, call = 4, merkle = 4 }
+
+[crates."crates/keys"]
+layers = { xwing = 1, signing = 1, address = 2, derive = 2 }
+
+[crates."crates/memo"]
+layers = { layout = 1, kdf = 2, aead = 2, plaintext = 2, channel = 3, handshake = 4, tagged = 4, account = 4 }
+
+[crates."crates/air"]
+layers = { config = 1, common = 2, unshield = 3, transfer = 3, samples = 4 }
+
+[crates."crates/wasm"]
+# `wasm-bindgen` exports expand to `unsafe` glue; the bindings only run inside wasm and
+# forward to `src/api/`, which is unit-tested.
+allow-unsafe = true
+layers = { api = 1, bindings = 2 }
+untested = ["src/bindings/"]
