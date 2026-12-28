@@ -60,7 +60,7 @@ impl TransferAir {
     pub fn with_rows(shape: Shape, rows: usize) -> Self {
         let n = shape.notes();
         assert!(rows.is_power_of_two() && rows > shape.final_row());
-        let mut periodic = vec![vec![F::ZERO; rows]; num_periodic(shape)];
+        let mut periodic = vec![vec![F::ZERO; rows]; shape.num_periodic()];
         for i in 0..n {
             for (row, weight) in level_weights(shape.perm_in(i) + R_CM) {
                 periodic[P_POW][row] = weight;
@@ -82,10 +82,10 @@ impl TransferAir {
             set(P_NK_IN, row_in(b + R_NK));
             set(P_NK_OUT, row_out(b + R_NK));
             set(P_NF_IN, row_in(b + R_NF_IN));
-            set(p_nf_in0(shape) + i, row_in(b + R_NF_IN));
+            set(shape.p_nf_in0() + i, row_in(b + R_NF_IN));
             set(P_CHAIN_LEFT, row_out(b + R_NF_IN));
             set(P_NF_RH, row_in(b + R_NF_OUT));
-            set(p_nf0(shape) + i, row_out(b + R_NF_OUT));
+            set(shape.p_nf0() + i, row_out(b + R_NF_OUT));
             set(P_ADD_IN, start);
             for k in 0..LIMBS {
                 set(P_LIMB0 + k, start + RANGE_OFFSET_IN + k);
@@ -95,7 +95,7 @@ impl TransferAir {
         for j in 0..n {
             let start = row_in(shape.perm_out(j));
             set(P_OUT_HDR, start);
-            set(p_out_cm0(shape) + j, row_out(shape.perm_out(j)));
+            set(shape.p_out_cm0() + j, row_out(shape.perm_out(j)));
             set(P_ADD_OUT, start);
             for k in 0..LIMBS {
                 set(P_LIMB0 + k, start + RANGE_OFFSET_OUT + k);
@@ -197,7 +197,7 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
         output_is(builder, &w, P_NK_OUT, Source::Register(NK));
         position(builder, &w, P_CM_REG, P_POW, s.bit(), s.pos());
         let tree = (0..n).fold(AB::Expr::ZERO, |acc, i| {
-            acc + w.per[p_nf_in0(s) + i].clone() * w.pv[s.pv_tree(i)].clone()
+            acc + w.per[s.p_nf_in0() + i].clone() * w.pv[s.pv_tree(i)].clone()
         });
         nullifier_input(builder, &w, P_NF_IN, s.pos(), tree, CM);
         right_half_is(builder, &w, P_NF_RH, NK);
@@ -208,11 +208,11 @@ impl<AB: AirBuilder<F = F>> Air<AB> for TransferAir {
                 let root = w.pv[s.pv_root(i) + k].clone();
                 builder.assert_zero(w.per[P_ROOT0 + i].clone() * nz.clone() * (w.output(k) - root));
                 let nf = w.pv[s.pv_nf(i) + k].clone();
-                builder.assert_zero(w.per[p_nf0(s) + i].clone() * (w.output(k) - nf));
+                builder.assert_zero(w.per[s.p_nf0() + i].clone() * (w.output(k) - nf));
             }
         }
         for j in 0..n {
-            output_is(builder, &w, p_out_cm0(s) + j, Source::Public(s.pv_cm(j)));
+            output_is(builder, &w, s.p_out_cm0() + j, Source::Public(s.pv_cm(j)));
         }
         nonzero_flag(builder, &w, LIMB, INV, NZ);
 

@@ -11,6 +11,7 @@
 //! ```text
 //! sizes                the byte lengths of keys, ciphertexts and seeds
 //! expand               a seed into the ML-KEM decapsulation key and the X25519 key pair
+//! expanded             what expand returns
 //! combine              the SHA3-256 combiner with X-Wing's label
 //! secret_key           the decapsulation key and decapsulation
 //! invalid_public_key   why an encapsulation key was refused
@@ -19,6 +20,7 @@
 
 mod combine;
 mod expand;
+mod expanded;
 mod invalid_public_key;
 mod public_key;
 mod secret_key;

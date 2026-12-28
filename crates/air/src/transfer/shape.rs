@@ -12,7 +12,9 @@
 //! `Shape::final_row`: the row conservation is checked on, after every segment.
 //! `Shape::rows`: the height of every proof of this shape: the schedule, and at
 //! least the ZK budget of `PARAMS`. `Shape::pv_*`, `num_pv`: where each public
-//! value starts (`layout`). `Shape::segments`: the rows of each note's
+//! value starts (`layout`). `Shape::p_nf0`, `p_out_cm0`, `p_nf_in0`, `num_periodic`:
+//! where each group of per-note periodic selectors starts, and how many periodic columns
+//! there are (`selectors`). `Shape::segments`: the rows of each note's
 //! segment, inputs then outputs.
 
 use core::ops::Range;
@@ -22,6 +24,7 @@ use orbinum_primitives::DIGEST_ELEMS as DIGEST;
 
 use super::layout::{CB, INPUT_PERMS, OUTPUT_PERMS};
 use super::row_in::row_in;
+use super::selectors::P_ROOT0;
 use crate::config::{rows_for_zk, PARAMS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -157,6 +160,22 @@ impl Shape {
 
     pub const fn num_pv(self) -> usize {
         self.pv_tree(self.0)
+    }
+
+    pub(super) const fn p_nf0(self) -> usize {
+        P_ROOT0 + self.0
+    }
+
+    pub(super) const fn p_out_cm0(self) -> usize {
+        self.p_nf0() + self.0
+    }
+
+    pub(super) const fn p_nf_in0(self) -> usize {
+        self.p_out_cm0() + self.0
+    }
+
+    pub(super) const fn num_periodic(self) -> usize {
+        self.p_nf_in0() + self.0
     }
 
     pub fn segments(self) -> impl Iterator<Item = Range<usize>> {
